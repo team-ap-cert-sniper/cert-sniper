@@ -1,3 +1,460 @@
-export default function ScheduleModal() {
+import { useEffect, useRef, useState } from 'react';
+import {
+  createBar,
+  createMilestone,
+  createPersonalSchedule,
+  deleteBar,
+  deleteMilestone,
+  updateBar,
+  updateMilestone,
+  updatePersonalSchedule,
+} from '@/api/plannerApi';
+import { updateTargetExam } from '@/api/targetExamApi';
+import ConfirmModal from '@/components/common/ConfirmModal';
+import { diffDays } from '@/pages/Planner/plannerDate';
+
+/** 고를 수 있는 일정 색 (피그마 시안 색 + 눈에 잘 띄는 색) */
+const COLORS = ['#E8BCCE', '#F3D9E3', '#4A5068', '#7A7290', '#6B3A5A', '#E5484D', '#30A46C', '#0091FF'];
+/** 당일 일정은 일정바 이름을 받지 않고 이 이름으로 저장 (타임라인에서 한 줄로 모임) */
+const SINGLE_DAY_TITLE = '당일 일정';
+const MAX_TEXT = 100;
+const MAX_SUBJECTS = 5;
+/** 개인 일정 이름 최대 길이 (서버와 같음) */
+const MAX_NAME = 20;
+
+let keySeq = 0;
+const newKey = () => `new-${(keySeq += 1)}`;
+
+const toCard = (bar) => ({
+  key: `bar-${bar.id}`,
+  id: bar.id,
+  title: bar.title,
+  start: bar.start_date,
+  end: bar.end_date,
+  single: bar.is_single_day,
+  // 휴식(AI가 넣은 쉬는 날)은 화면에 보이지 않게 두고 그대로 유지
+  milestones: bar.milestones
+    .filter((milestone) => !milestone.is_rest)
+    .map((milestone) => ({
+      key: `ms-${milestone.id}`,
+      id: milestone.id,
+      date: milestone.point_date,
+      content: milestone.content,
+    })),
+  restCount: bar.milestones.filter((milestone) => milestone.is_rest).length,
+  editing: false,
+});
+
+const emptyCard = () => ({
+  key: newKey(),
+  id: null,
+  title: '',
+  start: '',
+  end: '',
+  single: false,
+  milestones: [],
+  restCount: 0,
+  editing: true,
+});
+
+/** 저장할 때 서버로 보낼 일정바 값 */
+const barValues = (card) =>
+  card.single
+    ? { title: SINGLE_DAY_TITLE, start: card.start, end: card.start, single: true }
+    : { title: card.title.trim(), start: card.start, end: card.end, single: false };
+
+/** 입력 검사: 문제가 있으면 안내 문구, 없으면 null */
+function validate(cards, personal) {
+  const subjects = new Set(cards.map((card) => barValues(card).title));
+  if (!personal && subjects.size > MAX_SUBJECTS) return `학습 과목은 최대 ${MAX_SUBJECTS}개까지 만들 수 있습니다.`;
+
+  for (const card of cards) {
+    const { title, start, end, single } = barValues(card);
+    const name = single ? '당일 일정' : `'${title || '이름 없는 일정'}'`;
+    if (!single && !title) return '일정명을 입력해 주세요.';
+    if (title.length > MAX_TEXT) return `일정명은 ${MAX_TEXT}자까지 쓸 수 있습니다.`;
+    if (!start || !end) return `${name}의 ${single ? '날짜' : '시작일과 종료일'}을 선택해 주세요.`;
+    if (end < start) return `${name}의 종료일이 시작일보다 빠릅니다.`;
+    if (single && card.milestones.length === 0) return '당일 일정에 할 일을 하나 이상 적어 주세요.';
+    if (card.milestones.length + card.restCount > diffDays(start, end) + 1 && !single) {
+      return `${name}의 세부 일정은 기간 일수(${diffDays(start, end) + 1}일)까지만 만들 수 있습니다.`;
+    }
+    for (const milestone of card.milestones) {
+      const date = single ? start : milestone.date;
+      if (!milestone.content.trim()) return `${name}의 비어 있는 세부 일정을 채우거나 지워 주세요.`;
+      if (milestone.content.trim().length > MAX_TEXT) return `세부 일정은 ${MAX_TEXT}자까지 쓸 수 있습니다.`;
+      if (!date || date < start || date > end) return `${name}의 세부 일정 날짜가 기간 밖입니다.`;
+    }
+  }
   return null;
+}
+
+/**
+ * 일정바 관리 창 (CF-04-06~11). 일정바 전체를 카드로 보여 주고 한 번에 저장한다.
+ * - 목표 자격증: targetExam을 넘긴다 (맨 위에 자격증·시험 날짜·색)
+ * - 개인 일정: targetExam 없이 personalSchedule(없으면 저장할 때 새로 만든다)을 넘긴다 (맨 위에 일정 이름·색)
+ * bars: 그 일정의 일정바, focusTitle: 열 때 보여 줄 과목, usedColors: 이미 쓰는 색 (대문자)
+ */
+export default function ScheduleModal({
+  targetExam,
+  personalSchedule,
+  bars,
+  focusTitle,
+  usedColors,
+  onClose,
+  onSaved,
+}) {
+  const personal = !targetExam;
+  const originalColor = personal ? personalSchedule?.display_color : targetExam.display_color;
+  const [cards, setCards] = useState(() =>
+    [...bars].sort((a, b) => a.start_date.localeCompare(b.start_date) || a.id - b.id).map(toCard),
+  );
+  const [removedIds, setRemovedIds] = useState([]);
+  const [color, setColor] = useState(
+    () => originalColor ?? COLORS.find((choice) => !usedColors.has(choice)) ?? COLORS[0],
+  );
+  const [name, setName] = useState(personalSchedule?.name ?? '개인 일정');
+  const [removing, setRemoving] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState('');
+  const [failed, setFailed] = useState(false);
+  const cardRefs = useRef(new Map());
+
+  // 누른 과목 카드가 보이게 스크롤
+  useEffect(() => {
+    const card = bars.find((bar) => bar.title === focusTitle);
+    if (card) cardRefs.current.get(`bar-${card.id}`)?.scrollIntoView({ block: 'center' });
+  }, [bars, focusTitle]);
+
+  const colorChoices =
+    !originalColor || COLORS.includes(originalColor.toUpperCase()) ? COLORS : [originalColor, ...COLORS];
+  const changeCard = (key, patch) =>
+    setCards((list) => list.map((card) => (card.key === key ? { ...card, ...patch } : card)));
+  const changeMilestone = (cardKey, msKey, patch) =>
+    setCards((list) =>
+      list.map((card) =>
+        card.key === cardKey
+          ? { ...card, milestones: card.milestones.map((ms) => (ms.key === msKey ? { ...ms, ...patch } : ms)) }
+          : card,
+      ),
+    );
+  const addMilestone = (card) =>
+    changeCard(card.key, {
+      milestones: [...card.milestones, { key: newKey(), id: null, date: card.start, content: '' }],
+    });
+  const removeMilestone = (card, msKey) =>
+    changeCard(card.key, { milestones: card.milestones.filter((ms) => ms.key !== msKey) });
+
+  const confirmRemoveCard = () => {
+    const card = removing;
+    setRemoving(null);
+    if (card.id) setRemovedIds((ids) => [...ids, card.id]);
+    setCards((list) => list.filter((item) => item.key !== card.key));
+  };
+
+  /** 바뀐 것만 서버에 반영: 지운 일정바 → 수정·추가 → 세부 일정 → 색 */
+  const save = async () => {
+    const nameError = personal && (!name.trim() ? '일정 이름을 입력해 주세요.' : null);
+    const error = nameError || validate(cards, personal);
+    if (error) {
+      setMessage(error);
+      return;
+    }
+    setSaving(true);
+    setMessage('');
+    const original = new Map(bars.map((bar) => [bar.id, toCard(bar)]));
+    try {
+      // 개인 일정: 일정바를 붙이려면 개인 일정이 먼저 있어야 한다
+      let personalId = personalSchedule?.id ?? null;
+      if (personal) {
+        const scheduleRequest = { name: name.trim(), display_color: color };
+        if (!personalId) {
+          personalId = (await createPersonalSchedule(scheduleRequest)).id;
+        } else if (
+          scheduleRequest.name !== personalSchedule.name ||
+          color.toUpperCase() !== personalSchedule.display_color.toUpperCase()
+        ) {
+          await updatePersonalSchedule(personalId, scheduleRequest);
+        }
+      }
+
+      for (const id of removedIds) await deleteBar(id);
+
+      for (const card of cards) {
+        const { title, start, end, single } = barValues(card);
+        const request = {
+          target_exam_id: personal ? null : targetExam.id,
+          personal_schedule_id: personal ? personalId : null,
+          title,
+          start_date: start,
+          end_date: end,
+          is_single_day: single,
+        };
+        let barId = card.id;
+        const before = original.get(card.id);
+        if (!barId) {
+          barId = (await createBar(request)).id;
+        } else {
+          const prev = barValues(before);
+          if (prev.title !== title || prev.start !== start || prev.end !== end || prev.single !== single) {
+            await updateBar(barId, request);
+          }
+        }
+
+        const beforeMilestones = new Map((before?.milestones ?? []).map((ms) => [ms.id, ms]));
+        const keptIds = new Set(card.milestones.map((ms) => ms.id).filter(Boolean));
+        for (const ms of before?.milestones ?? []) {
+          // 기간을 줄이면 서버가 기간 밖 세부 일정을 이미 지웠을 수 있어 실패해도 넘어간다
+          if (!keptIds.has(ms.id)) await deleteMilestone(ms.id).catch(() => {});
+        }
+        for (const ms of card.milestones) {
+          const milestoneRequest = { point_date: single ? start : ms.date, content: ms.content.trim(), is_rest: false };
+          const prev = beforeMilestones.get(ms.id);
+          if (!ms.id) await createMilestone(barId, milestoneRequest);
+          else if (prev.date !== milestoneRequest.point_date || prev.content !== milestoneRequest.content) {
+            await updateMilestone(ms.id, milestoneRequest);
+          }
+        }
+      }
+
+      if (!personal && color.toUpperCase() !== targetExam.display_color.toUpperCase()) {
+        await updateTargetExam(targetExam.id, {
+          jmcd: targetExam.jmcd,
+          exam_schedule_id: targetExam.exam_schedule_id,
+          exam_date: targetExam.exam_date,
+          display_color: color,
+        });
+      }
+      onSaved();
+    } catch (e) {
+      // 중간에 실패하면 앞부분은 이미 저장됐을 수 있다 → 다시 저장하지 않게 막고, 닫을 때 새로 불러온다
+      setMessage(
+        `${e.response?.data?.message ?? '저장하지 못했습니다.'} 일부만 저장되었을 수 있으니 창을 닫고 다시 확인해 주세요.`,
+      );
+      setFailed(true);
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div
+      className="modal-backdrop schedule-modal__backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label={personal ? '개인 일정 관리' : '일정바 관리'}
+    >
+      <div className="schedule-modal">
+        <div className="schedule-modal__top">
+          {personal ? (
+            <label className="schedule-modal__field">
+              <span className="schedule-modal__label">일정 이름</span>
+              <input
+                className="schedule-modal__exam schedule-modal__name"
+                value={name}
+                maxLength={MAX_NAME}
+                placeholder="일정 이름을 입력하세요"
+                onChange={(event) => setName(event.target.value)}
+              />
+            </label>
+          ) : (
+            <>
+              <div className="schedule-modal__exam">{targetExam.jmfldnm}</div>
+              <div className="schedule-modal__field">
+                <span className="schedule-modal__label">시험 날짜</span>
+                <span className="schedule-modal__date">{targetExam.exam_date?.replaceAll('-', '/') ?? '미정'}</span>
+              </div>
+            </>
+          )}
+          <div className="schedule-modal__field">
+            <span className="schedule-modal__chip">색상 선택</span>
+            <div className="schedule-modal__colors" role="radiogroup" aria-label="일정 색상">
+              {colorChoices.map((choice) => {
+                const taken = usedColors.has(choice.toUpperCase()) && choice.toUpperCase() !== color.toUpperCase();
+                return (
+                  <button
+                    key={choice}
+                    type="button"
+                    role="radio"
+                    aria-checked={choice.toUpperCase() === color.toUpperCase()}
+                    aria-label={taken ? `${choice} (다른 일정에서 사용 중)` : choice}
+                    className={`schedule-modal__color${choice.toUpperCase() === color.toUpperCase() ? ' is-selected' : ''}`}
+                    style={{ background: choice }}
+                    disabled={taken}
+                    onClick={() => setColor(choice)}
+                  />
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        <h2 className="schedule-modal__title">일정바 관리</h2>
+
+        <div className="schedule-modal__cards">
+          {cards.map((card) => (
+            <div
+              key={card.key}
+              ref={(node) => (node ? cardRefs.current.set(card.key, node) : cardRefs.current.delete(card.key))}
+              className={`schedule-card${card.editing ? ' is-editing' : ''}`}
+            >
+              {card.single ? (
+                <p className="schedule-card__name">일정</p>
+              ) : (
+                <label className="schedule-card__name-row">
+                  <span className="schedule-card__name">일정명 :</span>
+                  <input
+                    className="schedule-card__input"
+                    value={card.title}
+                    maxLength={MAX_TEXT}
+                    placeholder={personal ? '예: 결혼식 참석' : '예: 1과목 핵심 이론'}
+                    disabled={!card.editing}
+                    onChange={(event) => changeCard(card.key, { title: event.target.value })}
+                  />
+                </label>
+              )}
+
+              <ul className="schedule-card__milestones">
+                {card.milestones.map((ms) => (
+                  <li key={ms.key} className="schedule-card__milestone">
+                    <span aria-hidden="true">·</span>
+                    <input
+                      className="schedule-card__milestone-text"
+                      value={ms.content}
+                      maxLength={MAX_TEXT}
+                      placeholder="할 일을 적어 주세요"
+                      disabled={!card.editing}
+                      onChange={(event) => changeMilestone(card.key, ms.key, { content: event.target.value })}
+                    />
+                    {!card.single && (
+                      <input
+                        type="date"
+                        className="schedule-card__date"
+                        value={ms.date}
+                        min={card.start || undefined}
+                        max={card.end || undefined}
+                        disabled={!card.editing}
+                        onChange={(event) => changeMilestone(card.key, ms.key, { date: event.target.value })}
+                      />
+                    )}
+                    {card.editing && (
+                      <button
+                        type="button"
+                        className="schedule-card__remove"
+                        onClick={() => removeMilestone(card, ms.key)}
+                        aria-label="세부 일정 삭제"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </li>
+                ))}
+                {card.milestones.length === 0 && !card.editing && (
+                  <li className="schedule-card__hint">세부 일정이 없어요.</li>
+                )}
+              </ul>
+              {card.editing && (
+                <button type="button" className="schedule-card__add-milestone" onClick={() => addMilestone(card)}>
+                  + 세부 일정 추가
+                </button>
+              )}
+              {card.restCount > 0 && (
+                <p className="schedule-card__hint">쉬는 날 {card.restCount}일은 그대로 유지됩니다.</p>
+              )}
+
+              <div className="schedule-card__footer">
+                <label className="schedule-card__field">
+                  <span>{card.single ? '날짜' : '시작일'}</span>
+                  <input
+                    type="date"
+                    className="schedule-card__date"
+                    value={card.start}
+                    disabled={!card.editing}
+                    onChange={(event) => changeCard(card.key, { start: event.target.value })}
+                  />
+                </label>
+                {!card.single && (
+                  <label className="schedule-card__field">
+                    <span>종료일</span>
+                    <input
+                      type="date"
+                      className="schedule-card__date"
+                      value={card.end}
+                      min={card.start || undefined}
+                      disabled={!card.editing}
+                      onChange={(event) => changeCard(card.key, { end: event.target.value })}
+                    />
+                  </label>
+                )}
+                <label className="schedule-card__check">
+                  <input
+                    type="checkbox"
+                    checked={card.single}
+                    disabled={!card.editing}
+                    onChange={(event) => changeCard(card.key, { single: event.target.checked })}
+                  />
+                  당일 일정
+                </label>
+                <button
+                  type="button"
+                  className="schedule-card__icon"
+                  onClick={() => changeCard(card.key, { editing: !card.editing })}
+                  aria-label={card.editing ? '수정 마치기' : '수정'}
+                  title={card.editing ? '수정 마치기' : '수정'}
+                >
+                  {card.editing ? '✓' : '✎'}
+                </button>
+                <button
+                  type="button"
+                  className="schedule-card__icon"
+                  onClick={() => setRemoving(card)}
+                  aria-label="일정바 삭제"
+                  title="삭제"
+                >
+                  🗑
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          className="schedule-modal__add"
+          onClick={() => setCards((list) => [...list, emptyCard()])}
+        >
+          + 일정 바 추가하기
+        </button>
+
+        {message && <p className="schedule-modal__message">{message}</p>}
+
+        <div className="schedule-modal__actions">
+          <button
+            type="button"
+            className="schedule-modal__button is-primary"
+            onClick={save}
+            disabled={saving || failed}
+          >
+            {saving ? '저장 중' : '저장'}
+          </button>
+          <button
+            type="button"
+            className="schedule-modal__button"
+            onClick={failed ? onSaved : onClose}
+            disabled={saving}
+          >
+            취소
+          </button>
+        </div>
+      </div>
+
+      {removing && (
+        <ConfirmModal
+          message="이 일정을 삭제할까요? 저장을 누르면 세부 일정까지 함께 삭제됩니다."
+          confirmText="삭제"
+          onConfirm={confirmRemoveCard}
+          onCancel={() => setRemoving(null)}
+        />
+      )}
+    </div>
+  );
 }

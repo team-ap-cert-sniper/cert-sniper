@@ -48,7 +48,7 @@ public class AiPlannerService {
     }
 
     private AiPlanResponse generateAndSave(Long userId, SurveyRequest request) {
-        // 1. AI 부르기 전 검사 (날짜, 자격증, 회차·시험일, 6개 제한)
+        // 1. AI 부르기 전 검사 (날짜, 자격증, 회차·시험일, 목표 자격증 5개 제한)
         aiPlanValidator.validateSurvey(request);
         QualificationDetailResponse.QualificationInfo info = qualificationService.getInfo(request.jmcd());
         targetExamService.validateBeforeAiPlan(userId, info.jmcd(), request.examScheduleId(), request.examDate());

@@ -85,7 +85,7 @@ class AiPlannerServiceTest {
     }
 
     @Test
-    void 회차나_6개_제한에_걸리면_AI를_부르지_않는다() {
+    void 회차나_개수_제한에_걸리면_AI를_부르지_않는다() {
         doThrow(new BusinessException(ErrorCode.LIMIT_EXCEEDED))
                 .when(targetExamService).validateBeforeAiPlan(any(), any(), any(), any());
 

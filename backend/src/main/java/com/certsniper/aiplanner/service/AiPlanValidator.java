@@ -22,7 +22,7 @@ import org.springframework.stereotype.Component;
 public class AiPlanValidator {
 
     static final int MAX_PLAN_DAYS = 365;
-    static final int MAX_BARS = 8;
+    static final int MAX_BARS = 5;
     static final int MAX_TOPICS = 10;
 
     /** ① 설문 날짜 검사: 시작일은 오늘 이후, 시험일보다 앞, 기간은 1년 이내, 기간 안에 공부 가능 요일이 하루 이상 */
@@ -45,7 +45,7 @@ public class AiPlanValidator {
         }
     }
 
-    /** ② AI 초안 다듬기: 일정바 최대 8개, 빈 제목은 "n단계 학습", 주제는 빈 것을 빼고 최대 10개 */
+    /** ② AI 초안 다듬기: 일정바 최대 5개 (타임라인 학습 과목 5줄), 빈 제목은 "n단계 학습", 주제는 빈 것을 빼고 최대 10개 */
     public AiDraft sanitize(AiDraft draft) {
         List<AiDraft.Bar> bars = new ArrayList<>();
         for (AiDraft.Bar bar : draft.bars()) {

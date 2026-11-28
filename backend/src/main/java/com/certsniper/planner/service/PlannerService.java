@@ -93,7 +93,7 @@ public class PlannerService {
 
     /** 일정바 추가: 목표 자격증 또는 개인 일정 중 하나에만 속한다 (내 것만, 날짜 검사) */
     @Transactional
-    public void createBar(Long userId, BarRequest request) {
+    public Long createBar(Long userId, BarRequest request) {
         boolean forTargetExam = request.targetExamId() != null;
         if (forTargetExam == (request.personalScheduleId() != null)) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "목표 자격증 또는 개인 일정 중 하나를 선택해 주세요.");
@@ -104,8 +104,10 @@ public class PlannerService {
             findOwnedPersonalSchedule(userId, request.personalScheduleId());
         }
         validateBarDates(request);
-        plannerBarRepository.save(PlannerBar.create(userId, request.targetExamId(), request.personalScheduleId(),
-                request.title().strip(), request.startDate(), request.endDate(), request.isSingleDay(), "MANUAL"));
+        PlannerBar bar = PlannerBar.create(userId, request.targetExamId(), request.personalScheduleId(),
+                request.title().strip(), request.startDate(), request.endDate(), request.isSingleDay(), "MANUAL");
+        plannerBarRepository.save(bar);
+        return bar.getId();
     }
 
     /** 일정바 수정: 소속은 못 바꾼다. 기간을 줄이면 기간 밖 세부 일정은 같이 삭제 */
@@ -188,13 +190,14 @@ public class PlannerService {
         }
     }
 
-    /** 개인 일정 추가: 다른 일정과 같은 색 불가(409), 목표 자격증+개인 일정 6개 제한(409) */
+    /** 개인 일정 추가: 다른 일정과 같은 색 불가(409), 개인 일정은 하나만(409) */
     @Transactional
-    public void createPersonalSchedule(Long userId, PersonalScheduleRequest request) {
+    public Long createPersonalSchedule(Long userId, PersonalScheduleRequest request) {
         validateColorUnused(userId, request.displayColor(), null);
-        scheduleLimitValidator.validateCanAdd(userId);
-        personalScheduleRepository.save(
-                PersonalSchedule.create(userId, request.name().strip(), request.displayColor()));
+        scheduleLimitValidator.validateCanAddPersonalSchedule(userId);
+        PersonalSchedule schedule = PersonalSchedule.create(userId, request.name().strip(), request.displayColor());
+        personalScheduleRepository.save(schedule);
+        return schedule.getId();
     }
 
     /** 개인 일정 이름·색 수정 (없음 404, 남의 것 403, 색 중복 409) */

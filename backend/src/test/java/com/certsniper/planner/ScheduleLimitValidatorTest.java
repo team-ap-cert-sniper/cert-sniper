@@ -20,17 +20,29 @@ class ScheduleLimitValidatorTest {
     private final ScheduleLimitValidator validator = new ScheduleLimitValidator(targetExamRepo, personalRepo);
 
     @Test
-    void 합계가_5개면_추가_가능() {
-        when(targetExamRepo.countByUserId(1L)).thenReturn(3L);
-        when(personalRepo.countByUserId(1L)).thenReturn(2L);
-        assertDoesNotThrow(() -> validator.validateCanAdd(1L));
+    void 목표_자격증이_4개면_추가_가능() {
+        when(targetExamRepo.countByUserId(1L)).thenReturn(4L);
+        assertDoesNotThrow(() -> validator.validateCanAddTargetExam(1L));
     }
 
     @Test
-    void 합계가_6개면_LIMIT_EXCEEDED() {
-        when(targetExamRepo.countByUserId(1L)).thenReturn(4L);
-        when(personalRepo.countByUserId(1L)).thenReturn(2L);
-        BusinessException e = assertThrows(BusinessException.class, () -> validator.validateCanAdd(1L));
+    void 목표_자격증이_5개면_LIMIT_EXCEEDED() {
+        when(targetExamRepo.countByUserId(1L)).thenReturn(5L);
+        BusinessException e = assertThrows(BusinessException.class, () -> validator.validateCanAddTargetExam(1L));
+        assertEquals(ErrorCode.LIMIT_EXCEEDED, e.getErrorCode());
+    }
+
+    @Test
+    void 개인_일정이_없으면_추가_가능() {
+        when(personalRepo.countByUserId(1L)).thenReturn(0L);
+        assertDoesNotThrow(() -> validator.validateCanAddPersonalSchedule(1L));
+    }
+
+    @Test
+    void 개인_일정이_이미_있으면_LIMIT_EXCEEDED() {
+        when(personalRepo.countByUserId(1L)).thenReturn(1L);
+        BusinessException e = assertThrows(BusinessException.class,
+                () -> validator.validateCanAddPersonalSchedule(1L));
         assertEquals(ErrorCode.LIMIT_EXCEEDED, e.getErrorCode());
     }
 }

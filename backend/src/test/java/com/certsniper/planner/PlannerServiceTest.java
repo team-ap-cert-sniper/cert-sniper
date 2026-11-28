@@ -229,10 +229,10 @@ class PlannerServiceTest {
     }
 
     @Test
-    void 개인_일정_추가하면_6개_제한을_검사하고_저장() {
+    void 개인_일정_추가하면_하나_제한을_검사하고_저장() {
         service.createPersonalSchedule(1L, new PersonalScheduleRequest("  알바  ", "#0091FF"));
 
-        verify(limitValidator).validateCanAdd(1L);
+        verify(limitValidator).validateCanAddPersonalSchedule(1L);
         ArgumentCaptor<PersonalSchedule> saved = ArgumentCaptor.forClass(PersonalSchedule.class);
         verify(personalRepo).save(saved.capture());
         assertEquals("알바", saved.getValue().getName());
@@ -253,8 +253,8 @@ class PlannerServiceTest {
     }
 
     @Test
-    void 일정이_6개면_개인_일정_추가_안_됨() {
-        doThrow(new BusinessException(ErrorCode.LIMIT_EXCEEDED)).when(limitValidator).validateCanAdd(1L);
+    void 개인_일정이_이미_있으면_추가_안_됨() {
+        doThrow(new BusinessException(ErrorCode.LIMIT_EXCEEDED)).when(limitValidator).validateCanAddPersonalSchedule(1L);
 
         BusinessException e = assertThrows(BusinessException.class,
                 () -> service.createPersonalSchedule(1L, new PersonalScheduleRequest("알바", "#0091FF")));
@@ -310,6 +310,17 @@ class PlannerServiceTest {
         verify(barRepo).save(saved.capture());
         assertEquals("1과목 이론", saved.getValue().getTitle());
         assertEquals("MANUAL", saved.getValue().getSource());
+    }
+
+    @Test
+    void 일정바_추가하면_새_ID를_돌려준다() {
+        when(barRepo.save(any())).thenAnswer(invocation -> {
+            PlannerBar bar = invocation.getArgument(0);
+            ReflectionTestUtils.setField(bar, "id", 77L);
+            return bar;
+        });
+
+        assertEquals(77L, service.createBar(1L, new BarRequest(10L, null, "1과목 이론", D1, D1.plusDays(4), false)));
     }
 
     @Test

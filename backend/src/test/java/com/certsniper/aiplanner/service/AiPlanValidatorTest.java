@@ -80,12 +80,12 @@ class AiPlanValidatorTest {
     }
 
     @Test
-    void 일정바는_최대_8개() {
+    void 일정바는_최대_5개() {
         List<AiDraft.Bar> many = new ArrayList<>();
         for (int i = 0; i < 12; i++) {
             many.add(new AiDraft.Bar("단계" + i, 3, List.of("주제")));
         }
-        assertEquals(8, validator.sanitize(new AiDraft(many)).bars().size());
+        assertEquals(5, validator.sanitize(new AiDraft(many)).bars().size());
     }
 
     // ===== ③ 최종 플랜 =====

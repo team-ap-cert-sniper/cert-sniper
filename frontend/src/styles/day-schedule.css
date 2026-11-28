@@ -1,0 +1,57 @@
+/* 그날의 일정 목록 (메인·플래너 사이드바 공통 부품) */
+.day-schedule {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+/* 메인 사이드바: 달력 → 사자성어 → 날짜 → 일정 순서 */
+.today-panel .day-schedule {
+  order: 3;
+}
+
+.day-schedule__empty {
+  color: #585e72;
+  font-size: 13px;
+  text-align: center;
+}
+
+.day-schedule__empty.is-error {
+  color: var(--color-error);
+}
+
+.day-schedule__group {
+  padding: 12px 14px;
+  border-left: 4px solid var(--group-color, var(--color-brand-pink));
+  border-radius: 4px;
+  background: #f1f3ff;
+}
+
+.day-schedule__name {
+  margin: 0 0 4px;
+  color: #775464;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.day-schedule__items {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #151b29;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.day-schedule__items .is-rest {
+  color: #585e72;
+}

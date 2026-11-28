@@ -2,6 +2,7 @@ package com.certsniper.planner.controller;
 
 import com.certsniper.global.security.LoginUser;
 import com.certsniper.planner.dto.BarRequest;
+import com.certsniper.planner.dto.IdResponse;
 import com.certsniper.planner.dto.MilestoneRequest;
 import com.certsniper.planner.dto.PersonalScheduleRequest;
 import com.certsniper.planner.dto.PlannerResponse;
@@ -54,10 +55,10 @@ public class PlannerController {
     @Operation(summary = "일정바 등록")
     @PostMapping("/bars")
     @ResponseStatus(HttpStatus.CREATED)
-    public void createBar(
+    public IdResponse createBar(
             @LoginUser Long userId,
             @Valid @RequestBody BarRequest request) {
-        plannerService.createBar(userId, request);
+        return new IdResponse(plannerService.createBar(userId, request));
     }
 
     @Operation(summary = "일정바 수정")
@@ -111,10 +112,10 @@ public class PlannerController {
     @Operation(summary = "개인 일정 등록")
     @PostMapping("/personal-schedules")
     @ResponseStatus(HttpStatus.CREATED)
-    public void createPersonalSchedule(
+    public IdResponse createPersonalSchedule(
             @LoginUser Long userId,
             @Valid @RequestBody PersonalScheduleRequest request) {
-        plannerService.createPersonalSchedule(userId, request);
+        return new IdResponse(plannerService.createPersonalSchedule(userId, request));
     }
 
     @Operation(summary = "개인 일정 수정")

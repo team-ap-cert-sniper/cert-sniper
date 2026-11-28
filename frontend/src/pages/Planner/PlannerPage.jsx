@@ -3,11 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { getTargetExams } from '@/api/targetExamApi';
 import MiniCalendar from '@/components/planner/MiniCalendar';
 import DailyQuote from '@/components/planner/DailyQuote';
+import DaySchedule from '@/components/planner/DaySchedule';
 import Loading from '@/components/common/Loading';
 import TargetExamDropdown from '@/pages/Planner/components/TargetExamDropdown';
 import DdayBadge from '@/pages/Planner/components/DdayBadge';
 import MemoPanel from '@/pages/Planner/components/MemoPanel';
-import { toDateString } from '@/utils/date';
+import Timeline from '@/pages/Planner/components/Timeline';
+import { todayString } from '@/pages/Planner/plannerDate';
 import '@/styles/planner.css';
 
 // 플래너 다이어리 (VIEW-07, 담당: 박준성)
@@ -18,7 +20,9 @@ export default function PlannerPage() {
   const [selectedId, setSelectedId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [selectedDate, setSelectedDate] = useState(() => toDateString(new Date()));
+  const [selectedDate, setSelectedDate] = useState(todayString);
+  const [examsVersion, setExamsVersion] = useState(0);
+  const [scheduleVersion, setScheduleVersion] = useState(0);
 
   useEffect(() => {
     let ignore = false;
@@ -38,7 +42,7 @@ export default function PlannerPage() {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [examsVersion]);
 
   const selected = targetExams.find((exam) => exam.id === selectedId);
   const [, month, day] = selectedDate.split('-').map(Number);
@@ -76,10 +80,15 @@ export default function PlannerPage() {
           {/* 메모: 자격증을 바꾸면 key가 바뀌어 새로 불러온다 */}
           {selected && <MemoPanel key={selected.id} targetExamId={selected.id} name={selected.jmfldnm} />}
 
-          {/* 타임라인 (F2에서 구현) */}
-          <section className="planner-card planner-timeline">
-            <p className="planner-timeline__placeholder">학습 일정 타임라인 준비 중</p>
-          </section>
+          {/* 타임라인: 작은 캘린더에서 고른 날짜가 있는 주를 보여 준다 */}
+          <Timeline
+            targetExam={selected}
+            examColors={targetExams.map((exam) => exam.display_color)}
+            selectedDate={selectedDate}
+            onSelectDate={setSelectedDate}
+            onExamChanged={() => setExamsVersion((version) => version + 1)}
+            onScheduleChanged={() => setScheduleVersion((version) => version + 1)}
+          />
         </div>
 
         <aside className="planner__side">
@@ -89,7 +98,7 @@ export default function PlannerPage() {
               {month}월 {day}일 일정
             </h2>
             <DailyQuote />
-            {/* 그날의 일정 목록 (F6에서 구현) */}
+            <DaySchedule date={selectedDate} refreshKey={scheduleVersion} />
           </section>
         </aside>
       </div>

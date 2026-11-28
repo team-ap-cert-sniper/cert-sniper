@@ -29,7 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class TargetExamService {
 
-    /** AI 플랜으로 추가할 때 자동으로 고르는 색 (일정 최대 6개라 6색) */
+    /** AI 플랜으로 추가할 때 자동으로 고르는 색 (목표 자격증 최대 5개라 6색이면 충분) */
     static final List<String> PALETTE = List.of("#E5484D", "#F5A524", "#30A46C", "#0091FF", "#8E4EC6", "#E93D82");
 
     private final TargetExamRepository targetExamRepository;
@@ -45,7 +45,7 @@ public class TargetExamService {
                 .toList();
     }
 
-    /** 플래너 검색 팝업에서 직접 추가 (없는 종목 404, 회차·시험일 오류 400, 같은 자격증·같은 색 409, 일정 6개 초과 409) */
+    /** 플래너 검색 팝업에서 직접 추가 (없는 종목 404, 회차·시험일 오류 400, 같은 자격증·같은 색 409, 목표 자격증 5개 초과 409) */
     @Transactional
     public TargetExamResponse addTargetExam(Long userId, TargetExamRequest request) {
         String jmcd = qualificationService.getInfo(request.jmcd()).jmcd();
@@ -54,7 +54,7 @@ public class TargetExamService {
             throw new BusinessException(ErrorCode.DUPLICATE, "이미 목표로 추가한 자격증입니다.");
         }
         validateColorUnused(userId, request.displayColor(), null);
-        scheduleLimitValidator.validateCanAdd(userId);
+        scheduleLimitValidator.validateCanAddTargetExam(userId);
         TargetExam saved = targetExamRepository.save(TargetExam.create(
                 userId, jmcd, request.examScheduleId(), request.examDate(), request.displayColor()));
         return toResponse(saved);
@@ -86,12 +86,12 @@ public class TargetExamService {
         targetExamRepository.delete(findOwned(userId, targetExamId));
     }
 
-    /** AI 플랜 생성 전에 미리 검사: 회차·시험일, 새 목표라면 6개 제한 (잘못된 요청에 AI 시간을 쓰지 않게) */
+    /** AI 플랜 생성 전에 미리 검사: 회차·시험일, 새 목표라면 목표 자격증 5개 제한 (잘못된 요청에 AI 시간을 쓰지 않게) */
     public void validateBeforeAiPlan(Long userId, String rawJmcd, Long examScheduleId, LocalDate examDate) {
         String jmcd = qualificationService.getInfo(rawJmcd).jmcd();
         validateExam(jmcd, examScheduleId, examDate);
         if (!targetExamRepository.existsByUserIdAndJmcd(userId, jmcd)) {
-            scheduleLimitValidator.validateCanAdd(userId);
+            scheduleLimitValidator.validateCanAddTargetExam(userId);
         }
     }
 
@@ -106,7 +106,7 @@ public class TargetExamService {
                     return existing.getId();
                 })
                 .orElseGet(() -> {
-                    scheduleLimitValidator.validateCanAdd(userId);
+                    scheduleLimitValidator.validateCanAddTargetExam(userId);
                     String color = pickUnusedColor(userId);
                     return targetExamRepository
                             .save(TargetExam.create(userId, jmcd, examScheduleId, examDate, color))
@@ -119,7 +119,7 @@ public class TargetExamService {
         findOwned(userId, targetExamId);
     }
 
-    /** planner 일정 6개 제한 검사: 목표 자격증 수 */
+    /** 목표 자격증 수 */
     public long countByUser(Long userId) {
         return targetExamRepository.countByUserId(userId);
     }
