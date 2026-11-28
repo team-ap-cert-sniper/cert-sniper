@@ -1,0 +1,455 @@
+/* 플래너 다이어리 (VIEW-07). Figma "플래너 다이어리" 밝은 테마 시안 기준. 값은 이 화면 안에서만 사용 */
+.planner {
+  --planner-bg: var(--color-brand-lavender);
+  --planner-card: #ffffff;
+  --planner-line: #dde2f4;
+  --planner-ink: #151b29;
+  --planner-ink-sub: #585e72;
+  --planner-pill: #eef1ff;
+  --planner-pill-line: #cdd5f2;
+  --planner-pink: var(--color-brand-pink);
+  --planner-pink-dark: var(--color-brand-pink-dark);
+  --planner-pink-ink: #2a1520;
+  --planner-plum: #775464;
+
+  margin: calc(-1 * var(--space-lg)) calc(-1 * var(--space-md));
+  padding: 32px var(--space-md) 40px;
+  background: var(--planner-bg);
+  color: var(--planner-ink);
+}
+
+.planner h2,
+.planner p {
+  margin: 0;
+}
+
+.planner__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: 24px;
+  align-items: start;
+  max-width: var(--content-width);
+  margin: 0 auto;
+}
+
+.planner__main,
+.planner__side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.planner-card {
+  border: 1px solid var(--planner-line);
+  border-radius: 16px;
+  background: var(--planner-card);
+}
+
+.planner__error,
+.planner__empty {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--planner-pill);
+  color: var(--planner-ink-sub);
+  font-size: 14px;
+}
+
+.planner__error {
+  color: var(--color-error);
+}
+
+/* 상단 바 */
+.planner-top {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  min-height: 126px;
+  padding: 24px;
+}
+
+.planner-top__field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.planner-top__label {
+  color: var(--planner-ink-sub);
+  font-size: 13px;
+}
+
+.planner-top__ai {
+  margin-left: auto;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--planner-pink);
+  color: var(--planner-pink-ink);
+  font-size: 18px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.planner-top__ai:hover {
+  background: var(--planner-pink-dark);
+}
+
+/* 목표 자격증 드롭다운 */
+.exam-dropdown {
+  position: relative;
+}
+
+.exam-dropdown__button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 180px;
+  height: 52px;
+  padding: 0 14px 0 16px;
+  border: 1px solid var(--planner-line);
+  border-radius: 12px;
+  background: var(--planner-card);
+  color: var(--planner-ink);
+  font-size: 18px;
+  text-align: left;
+}
+
+.exam-dropdown__button:disabled {
+  color: var(--planner-ink-sub);
+  cursor: default;
+}
+
+.exam-dropdown__name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.exam-dropdown__arrow {
+  color: var(--planner-ink-sub);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.exam-dropdown__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.exam-dropdown__list {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 100%;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--planner-line);
+  border-radius: 12px;
+  background: var(--planner-card);
+  box-shadow: 0 8px 24px rgba(21, 27, 41, 0.08);
+}
+
+.exam-dropdown__option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--planner-ink);
+  font-size: 15px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.exam-dropdown__option:hover,
+.exam-dropdown__option.is-selected {
+  background: var(--planner-pill);
+}
+
+.exam-dropdown__option--add {
+  color: var(--planner-plum);
+  font-weight: 600;
+}
+
+/* 잔여일자·시험일 */
+.dday-badge {
+  display: flex;
+  gap: 16px;
+}
+
+.dday-badge__item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dday-badge__value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 110px;
+  height: 52px;
+  border: 1px solid var(--planner-pill-line);
+  border-radius: 12px;
+  background: var(--planner-pill);
+  color: var(--planner-plum);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 14px;
+}
+
+/* 메모 */
+.planner-memo {
+  overflow: hidden;
+}
+
+.planner-memo__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 20px 14px 24px;
+  background: var(--planner-pink);
+}
+
+.planner-memo__title {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.planner-memo__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding-bottom: 6px;
+  border: 1px solid var(--planner-line);
+  border-radius: 10px;
+  background: var(--planner-card);
+  color: var(--planner-ink);
+  font-size: 18px;
+  line-height: 1;
+  transition: transform 0.2s;
+}
+
+.planner-memo__toggle.is-open {
+  transform: rotate(180deg);
+}
+
+.planner-memo__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+}
+
+.planner-memo__toolbar {
+  display: flex;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--planner-line);
+}
+
+.planner-memo__tool {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--planner-pill);
+  color: var(--planner-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.planner-memo__tool:hover {
+  background: var(--planner-pill-line);
+}
+
+.planner-memo__tool--italic {
+  font-style: italic;
+  font-family: Georgia, serif;
+}
+
+.planner-memo__tool--underline {
+  text-decoration: underline;
+}
+
+.planner-memo__editor,
+.planner-memo__view {
+  min-height: 120px;
+  padding: 16px;
+  border: 1px solid var(--planner-line);
+  border-radius: 4px;
+  line-height: 1.6;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.planner-memo__editor {
+  background: #f7f8ff;
+  outline: none;
+}
+
+.planner-memo__editor:focus {
+  border-color: var(--planner-pink-dark);
+}
+
+.planner-memo__view {
+  border-color: transparent;
+  background: #f7f8ff;
+}
+
+.planner-memo__editor p,
+.planner-memo__content p {
+  margin: 0;
+}
+
+.planner-memo__editor ul,
+.planner-memo__editor ol,
+.planner-memo__content ul,
+.planner-memo__content ol {
+  margin: 0;
+  padding-left: 22px;
+}
+
+.planner-memo__empty {
+  color: var(--planner-ink-sub);
+  font-size: 14px;
+}
+
+.planner-memo__message {
+  color: var(--color-error);
+  font-size: 13px;
+}
+
+.planner-memo__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.planner-memo__count {
+  color: var(--planner-ink-sub);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 13px;
+}
+
+.planner-memo__count.is-over {
+  color: var(--color-error);
+}
+
+.planner-memo__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.planner-memo__button {
+  padding: 10px 16px;
+  border: 1px solid var(--planner-line);
+  border-radius: 14px;
+  background: var(--planner-card);
+  color: var(--planner-ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.planner-memo__button--primary {
+  border-color: transparent;
+  background: var(--planner-pink);
+  color: var(--planner-pink-ink);
+  font-weight: 700;
+}
+
+.planner-memo__button--primary:hover:not(:disabled) {
+  background: var(--planner-pink-dark);
+}
+
+.planner-memo__button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.planner-memo__edit {
+  margin-left: auto;
+}
+
+/* 타임라인 (F2) */
+.planner-timeline {
+  min-height: 290px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.planner-timeline__placeholder {
+  color: var(--planner-ink-sub);
+  font-size: 14px;
+}
+
+/* 오른쪽: 작은 캘린더 · 그날의 일정 */
+.planner__side .mini-calendar {
+  width: 100%;
+  border: 1px solid var(--planner-line);
+  border-radius: 16px;
+}
+
+.planner-today {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 16px;
+  text-align: center;
+}
+
+.planner-today__title {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.planner-today .daily-quote {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--planner-line);
+}
+
+.planner-today .daily-quote__label {
+  display: none;
+}
+
+.planner-today .daily-quote__idiom {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.planner-today .daily-quote__idiom span {
+  display: block;
+}
+
+.planner-today .daily-quote__meaning {
+  margin-top: 6px;
+  color: var(--planner-ink-sub);
+  font-size: 14px;
+}
+
+@media (max-width: 960px) {
+  .planner__inner {
+    grid-template-columns: 1fr;
+  }
+
+  .planner-top {
+    flex-wrap: wrap;
+  }
+
+  .planner-top__ai {
+    margin-left: 0;
+  }
+}
