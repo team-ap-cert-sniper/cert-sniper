@@ -32,6 +32,8 @@ export default function PlannerPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedDate, setSelectedDate] = useState(todayString);
+  // 작은 캘린더에서 날짜를 누른 횟수: 이미 선택된 날짜(예: 오늘)를 다시 눌러도 타임라인이 그 주로 돌아가게
+  const [calendarPick, setCalendarPick] = useState(0);
   const [examsVersion, setExamsVersion] = useState(0);
   const [scheduleVersion, setScheduleVersion] = useState(0);
   const [adding, setAdding] = useState(false);
@@ -149,12 +151,13 @@ export default function PlannerPage() {
           {/* 메모: 자격증을 바꾸면 key가 바뀌어 새로 불러온다 */}
           {selected && <MemoPanel key={selected.id} targetExamId={selected.id} name={selected.jmfldnm} />}
 
-          {/* 타임라인: 작은 캘린더에서 고른 날짜가 있는 주를 보여 준다 */}
+          {/* 타임라인: 작은 캘린더에서 고른 날짜가 화면에 없으면 그 날짜가 있는 주로 이동한다 */}
           <Timeline
             targetExam={selected}
             refreshKey={scheduleVersion}
             examColors={targetExams.map((exam) => exam.display_color)}
             selectedDate={selectedDate}
+            calendarPick={calendarPick}
             onSelectDate={setSelectedDate}
             onExamChanged={() => setExamsVersion((version) => version + 1)}
             onScheduleChanged={() => setScheduleVersion((version) => version + 1)}
@@ -163,7 +166,13 @@ export default function PlannerPage() {
         </div>
 
         <aside className="planner__side">
-          <MiniCalendar selectedDate={selectedDate} onSelectDate={setSelectedDate} />
+          <MiniCalendar
+            selectedDate={selectedDate}
+            onSelectDate={(date) => {
+              setSelectedDate(date);
+              setCalendarPick((count) => count + 1);
+            }}
+          />
           <section className="planner-card planner-today">
             <h2 className="planner-today__title">
               {month}월 {day}일 일정

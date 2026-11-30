@@ -27,13 +27,17 @@ const FETCH_BEFORE = 150;
 const FETCH_AFTER = 215;
 const bucketOf = (date) => addDays(BUCKET_BASE, Math.floor(diffDays(BUCKET_BASE, date) / BUCKET_DAYS) * BUCKET_DAYS);
 
-/** 끌어서 주 넘기기: 너비의 18% 넘게 끌면 넘어가고, 넘어가는 애니메이션 시간 */
-const SWIPE_RATIO = 0.18;
-const SWIPE_MS = 220;
+/** 이만큼 움직여야 끌기로 본다 (그보다 적으면 클릭), ‹ › 버튼으로 7일 넘길 때 움직이는 시간 */
 const DRAG_START_PX = 8;
+const MOVE_MS = 260;
+
+/** 날짜 ↔ 숫자 (BUCKET_BASE부터 며칠째). 보이는 위치를 소수로 다루기 위해 쓴다 */
+const toDay = (date) => diffDays(BUCKET_BASE, date);
+const fromDay = (day) => addDays(BUCKET_BASE, day);
 
 /**
- * 끌어서 넘길 때 옆 주가 이어서 보이도록 지난주·이번 주·다음 주 3주를 한 줄(띠)로 그리고, 가운데 주만 보여 준다
+ * 끌거나 스크롤하는 동안 앞뒤 날짜가 이어서 보이도록, 보이는 7일 앞뒤로 7일씩 더해 21일을 한 줄(띠)로 그리고
+ * 가운데 7일만 보여 준다
  */
 const STRIP_DAYS = VIEW_DAYS * 3;
 /** 학습 과목 줄 수 (비어 있어도 이만큼 빈 줄을 깐다) */
@@ -62,12 +66,31 @@ export default function Timeline({
   refreshKey = 0,
   examColors = [],
   selectedDate,
+  calendarPick = 0,
   onSelectDate,
   onExamChanged,
   onScheduleChanged,
   onAddExam,
 }) {
-  const viewStart = weekStart(selectedDate);
+  /**
+   * 보이는 범위의 왼쪽 끝 (BUCKET_BASE부터 며칠째, 소수면 칸 중간에서 멈춘 상태).
+   * 끌기·스크롤로 움직인 자리에 그대로 멈추고, 선택 날짜와는 따로 움직인다
+   */
+  const [position, setPosition] = useState(() => toDay(weekStart(selectedDate)));
+  /**
+   * 선택 날짜가 바뀌거나 작은 캘린더에서 날짜를 누르면(같은 날짜를 다시 눌러도) 그 날짜가 화면에 다 보이는지 보고,
+   * 아니면 그 날짜가 있는 주(일~토)로 옮긴다. 타임라인 날짜 칸을 누른 경우는 이미 보이므로 그대로
+   */
+  const pickKey = `${selectedDate}#${calendarPick}`;
+  const [shownPick, setShownPick] = useState(pickKey);
+  if (pickKey !== shownPick) {
+    setShownPick(pickKey);
+    const day = toDay(selectedDate);
+    if (day < position || day + 1 > position + VIEW_DAYS) setPosition(toDay(weekStart(selectedDate)));
+  }
+  const firstDay = Math.floor(position);
+  const shift = position - firstDay; // 칸 중간에 멈췄을 때 왼쪽 칸이 가려진 비율 (0~1)
+  const viewStart = fromDay(firstDay);
   const stripStart = addDays(viewStart, -VIEW_DAYS);
   const stripEnd = addDays(stripStart, STRIP_DAYS - 1);
   const [reloadCount, setReloadCount] = useState(0);
@@ -98,70 +121,67 @@ export default function Timeline({
   // (불러온 범위가 넉넉해서 넘긴 주도 대부분 이미 들어 있다 → 주를 넘길 때 화면이 비지 않게)
   const loading = result.key === null;
 
-  // ===== 끌어서(마우스·트랙패드) 주 넘기기 =====
+  // ===== 끌기(마우스)·가로 스크롤(트랙패드)로 날짜 넘기기: 움직인 만큼 이동하고 그 자리에 멈춘다 =====
   const gridRef = useRef(null);
   const daysRef = useRef(null);
-  const gesture = useRef({ down: false, active: false, startX: 0, wheelDx: 0, wheelTimer: null, busy: false });
+  const gesture = useRef({ down: false, active: false, startX: 0, startPosition: 0, target: 0 });
+  const animation = useRef(null);
   const suppressClick = useRef(false);
-  const [swipe, setSwipe] = useState({ dx: 0, animate: false });
+  const [dragging, setDragging] = useState(false);
 
-  /** 보이는 1주의 너비 (최대 이만큼만 끌 수 있다) */
-  const weekWidth = () => daysRef.current?.offsetWidth || 1;
-  const clampDx = (dx) => Math.max(-weekWidth(), Math.min(weekWidth(), dx));
+  /** 날짜 한 칸의 너비 (px) */
+  const dayWidth = () => (daysRef.current?.offsetWidth || VIEW_DAYS) / VIEW_DAYS;
 
-  /**
-   * 손을 뗐을 때: 충분히 끌었으면 옆 주가 다 보일 때까지 밀고, 끝나면 그 주를 가운데로 다시 그린다
-   * (띠를 제자리로 돌리면서 날짜를 바꾸므로 화면은 그대로 이어진다). 아니면 제자리로
-   */
-  const finishSwipe = (dx) => {
-    const width = weekWidth();
-    const direction = Math.abs(dx) > width * SWIPE_RATIO ? (dx < 0 ? 1 : -1) : 0; // 1 = 다음 주
-    if (direction === 0) {
-      setSwipe({ dx: 0, animate: true });
-      return;
-    }
-    const g = gesture.current;
-    g.busy = true;
-    setSwipe({ dx: -direction * width, animate: true });
-    window.setTimeout(() => {
-      onSelectDate(addDays(selectedDate, direction * 7));
-      setSwipe({ dx: 0, animate: false });
-      // 트랙패드 관성 스크롤이 한 번 더 넘기지 않게 잠깐 쉰다
-      window.setTimeout(() => {
-        g.busy = false;
-      }, 400);
-    }, SWIPE_MS);
+  const stopAnimation = () => {
+    if (animation.current) window.cancelAnimationFrame(animation.current);
+    animation.current = null;
   };
+  useEffect(() => {
+    const running = animation;
+    return () => window.cancelAnimationFrame(running.current);
+  }, []);
 
-  /** ‹ › 버튼: 끌어서 넘긴 것과 똑같이 옆 주로 넘어간다 (1 = 다음 주, -1 = 지난주) */
+  /** ‹ › 버튼: 7일씩 부드럽게 이동 (1 = 다음, -1 = 이전). 움직이는 중에 또 누르면 이어서 7일 더 */
   const moveWeek = (direction) => {
-    if (gesture.current.busy) return;
-    finishSwipe(-direction * weekWidth());
+    const g = gesture.current;
+    const from = position;
+    const to = (animation.current ? g.target : position) + direction * VIEW_DAYS;
+    stopAnimation();
+    g.target = to;
+    const startTime = window.performance.now();
+    const step = (now) => {
+      const t = Math.min((now - startTime) / MOVE_MS, 1);
+      setPosition(from + (to - from) * (1 - (1 - t) ** 3));
+      animation.current = t < 1 ? window.requestAnimationFrame(step) : null;
+    };
+    animation.current = window.requestAnimationFrame(step);
   };
 
   const onPointerDown = (event) => {
-    if (event.button !== 0 || gesture.current.busy) return;
-    Object.assign(gesture.current, { down: true, active: false, startX: event.clientX });
+    if (event.button !== 0) return;
+    stopAnimation();
+    Object.assign(gesture.current, { down: true, active: false, startX: event.clientX, startPosition: position });
   };
   const onPointerMove = (event) => {
     const g = gesture.current;
     if (!g.down) return;
-    const dx = event.clientX - g.startX;
     if (!g.active) {
-      if (Math.abs(dx) < DRAG_START_PX) return;
+      if (Math.abs(event.clientX - g.startX) < DRAG_START_PX) return;
       g.active = true;
+      g.startX = event.clientX; // 끌기로 바뀐 지점부터 따라 움직인다 (화면이 툭 튀지 않게)
+      setDragging(true);
       event.currentTarget.setPointerCapture(event.pointerId);
     }
-    setSwipe({ dx: clampDx(dx), animate: false });
+    setPosition(g.startPosition - (event.clientX - g.startX) / dayWidth());
   };
-  const onPointerUp = (event) => {
+  const onPointerUp = () => {
     const g = gesture.current;
     if (!g.down) return;
     g.down = false;
     if (!g.active) return;
     g.active = false;
+    setDragging(false);
     suppressClick.current = true; // 끌기 끝에 생기는 클릭은 무시
-    finishSwipe(clampDx(event.clientX - g.startX));
   };
   const onClickCapture = (event) => {
     if (!suppressClick.current) return;
@@ -170,23 +190,16 @@ export default function Timeline({
     event.preventDefault();
   };
 
-  // 트랙패드 두 손가락 가로 스크롤 (브라우저 뒤로 가기 대신 주 넘기기)
+  // 트랙패드 두 손가락 가로 스크롤 (브라우저 뒤로 가기 대신 날짜 넘기기)
   useEffect(() => {
     const element = gridRef.current;
     if (!element) return undefined;
     const onWheel = (event) => {
       if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
       event.preventDefault();
-      const g = gesture.current;
-      if (g.busy) return;
-      g.wheelDx = clampDx(g.wheelDx - event.deltaX);
-      setSwipe({ dx: g.wheelDx, animate: false });
-      window.clearTimeout(g.wheelTimer);
-      g.wheelTimer = window.setTimeout(() => {
-        const dx = g.wheelDx;
-        g.wheelDx = 0;
-        finishSwipe(dx);
-      }, 120);
+      stopAnimation();
+      const width = dayWidth();
+      setPosition((current) => current + event.deltaX / width);
     };
     element.addEventListener('wheel', onWheel, { passive: false });
     return () => element.removeEventListener('wheel', onWheel);
@@ -226,14 +239,18 @@ export default function Timeline({
   };
 
   // 세로줄: 사이드바·날짜 칸에서 고른 날짜를 따라 움직인다 (오늘은 날짜 칸 밑줄)
-  const todayLine = <span className="timeline__today-line" style={{ gridColumn: selectedColumn + 1 }} />;
+  // (선택 날짜가 그려 둔 21일 밖이면 세로줄 없음)
+  const todayLine =
+    selectedColumn >= 0 && selectedColumn < STRIP_DAYS ? (
+      <span className="timeline__today-line" style={{ gridColumn: selectedColumn + 1 }} />
+    ) : null;
 
   return (
     <section className="planner-card timeline">
       <div
         ref={gridRef}
-        className={`timeline__grid${swipe.dx !== 0 && !swipe.animate ? ' is-dragging' : ''}`}
-        style={{ '--swipe-x': `${swipe.dx}px`, '--swipe-ms': swipe.animate ? `${SWIPE_MS}ms` : '0ms' }}
+        className={`timeline__grid${dragging ? ' is-dragging' : ''}`}
+        style={{ '--strip-shift': shift }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -247,7 +264,7 @@ export default function Timeline({
             className="timeline__nav timeline__nav--prev"
             onClick={() => moveWeek(-1)}
             aria-label="지난주"
-            title="지난주 (옆으로 끌어서 넘길 수도 있어요)"
+            title="7일 전 (옆으로 끌거나 스크롤해도 넘어가요)"
           >
             ‹
           </button>
@@ -256,14 +273,14 @@ export default function Timeline({
             className="timeline__nav timeline__nav--next"
             onClick={() => moveWeek(1)}
             aria-label="다음 주"
-            title="다음 주 (옆으로 끌어서 넘길 수도 있어요)"
+            title="7일 후 (옆으로 끌거나 스크롤해도 넘어가요)"
           >
             ›
           </button>
           <div className="timeline__strip">
             {days.map((date, index) => {
-              // 주의 첫 칸과 1일에만 월 표시
-              const showMonth = index % VIEW_DAYS === 0 || date.endsWith('-01');
+              // 보이는 첫 칸·일요일·1일에만 월 표시
+              const showMonth = index === VIEW_DAYS || weekdayOf(date) === 0 || date.endsWith('-01');
               const className = [
                 'timeline__day',
                 weekdayOf(date) === 0 && 'is-sunday',

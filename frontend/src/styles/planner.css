@@ -415,8 +415,8 @@
 }
 
 /*
- * 끌어서 주 넘기기: 날짜 칸·일정바는 지난주·이번 주·다음 주 3주 띠(.timeline__strip)로 그리고
- * 가운데 주만 보이게 한 칸(1주) 왼쪽으로 옮겨 둔다. 끄는 만큼 띠가 따라 움직여 옆 주가 이어서 보인다
+ * 끌기·스크롤로 날짜 넘기기: 날짜 칸·일정바는 보이는 7일 앞뒤로 7일씩 더한 21일 띠(.timeline__strip)로 그리고
+ * 가운데 7일만 보이게 왼쪽으로 옮겨 둔다. 칸 중간에서 멈추면(--strip-shift) 그만큼 더 옮긴다
  */
 .timeline__days,
 .timeline__track {
@@ -464,8 +464,7 @@
   display: grid;
   grid-template-columns: repeat(21, minmax(0, 1fr));
   width: 300%;
-  transform: translateX(calc(-100% / 3 + var(--swipe-x, 0px)));
-  transition: transform var(--swipe-ms, 0ms) ease-out;
+  transform: translateX(calc(-100% / 3 - var(--strip-shift, 0) * 100% / 21));
 }
 
 .timeline__grid.is-dragging {
