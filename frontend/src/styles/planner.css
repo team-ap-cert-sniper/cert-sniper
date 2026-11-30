@@ -174,6 +174,29 @@
   background: var(--planner-pill);
 }
 
+.exam-dropdown__item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.exam-dropdown__delete {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+.exam-dropdown__delete:hover {
+  background: var(--planner-pink);
+  opacity: 1;
+}
+
 .exam-dropdown__option--add {
   color: var(--planner-plum);
   font-weight: 600;
@@ -796,17 +819,18 @@
   font-size: 14px;
 }
 
-/* 일정바 관리 창 */
-.schedule-modal__backdrop {
-  align-items: flex-start;
-  overflow-y: auto;
-  padding: 40px 16px;
+/* 일정바 관리 창: 화면 안에 고정된 크기. 위(자격증·날짜·색)와 아래(저장·취소)는 그대로, 가운데만 스크롤 */
+.modal-backdrop.schedule-modal__backdrop {
+  align-items: center;
+  padding: 24px 16px;
 }
 
 .schedule-modal {
+  display: flex;
+  flex-direction: column;
   width: min(1040px, 100%);
-  margin: 0 auto;
-  padding: 24px;
+  max-height: calc(100vh - 48px);
+  overflow: hidden;
   border: 1px solid #dde2f4;
   border-radius: 16px;
   background: #ffffff;
@@ -814,12 +838,23 @@
   text-align: left;
 }
 
+.schedule-modal__body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 24px 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .schedule-modal__top {
+  position: relative;
+  z-index: 3;
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 16px;
-  padding-bottom: 16px;
+  padding: 24px 24px 16px;
   border-bottom: 1px solid #dde2f4;
 }
 
@@ -1054,7 +1089,7 @@
 
 .schedule-modal__add {
   width: 100%;
-  margin-top: 16px;
+  margin: 16px 0 8px;
   padding: 14px;
   border: 1px dashed #a9a3b8;
   border-radius: 12px;
@@ -1065,16 +1100,115 @@
 }
 
 .schedule-modal__message {
-  margin: 12px 0 0;
+  margin: 12px 0 8px;
   color: var(--color-error);
   font-size: 14px;
 }
 
 .schedule-modal__actions {
+  flex: none;
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: 20px;
+  padding: 16px 24px 20px;
+  border-top: 1px solid #dde2f4;
+}
+
+/* 목표 자격증 추가: 자격증 검색 · 시험 회차 */
+.schedule-modal__search {
+  position: relative;
+}
+
+.schedule-modal__results {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 4px);
+  left: 0;
+  width: 100%;
+  max-height: 280px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid #dde2f4;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(21, 27, 41, 0.1);
+}
+
+.schedule-modal__results button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #151b29;
+  font-size: 15px;
+  text-align: left;
+}
+
+.schedule-modal__results button:hover:not(:disabled) {
+  background: #eef1ff;
+}
+
+.schedule-modal__results button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.schedule-modal__results small,
+.schedule-modal__result-hint {
+  color: #585e72;
+  font-size: 12px;
+}
+
+.schedule-modal__result-hint {
+  padding: 10px 12px;
+}
+
+.schedule-modal__picked {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.schedule-modal__change {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: #775464;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.exam-round-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.schedule-modal__select,
+.schedule-modal__date-input {
+  padding: 8px 12px;
+  border: 1px solid #cdd5f2;
+  border-radius: 12px;
+  background: #eef1ff;
+  color: #151b29;
+  font: inherit;
+  font-size: 13px;
+}
+
+.schedule-modal__select {
+  max-width: 320px;
+}
+
+.schedule-modal__inline-error {
+  color: var(--color-error);
+  font-size: 12px;
 }
 
 .schedule-modal__button {

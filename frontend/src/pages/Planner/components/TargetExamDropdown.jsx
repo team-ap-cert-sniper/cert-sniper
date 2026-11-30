@@ -4,8 +4,9 @@ import { useEffect, useRef, useState } from 'react';
  * 목표 자격증 선택 드롭다운 (CF-04-01)
  * exams: 목표 자격증 목록, selectedId: 고른 목표 자격증 ID
  * onSelect(id): 다른 자격증을 고르면 호출, onAdd: 있으면 맨 아래에 "목표 자격증 추가" 표시
+ * onDelete(exam): 있으면 자격증마다 🗑 (지울지는 부모가 확인 창으로 묻는다)
  */
-export default function TargetExamDropdown({ exams, selectedId, onSelect, onAdd }) {
+export default function TargetExamDropdown({ exams, selectedId, onSelect, onAdd, onDelete }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
   const selected = exams.find((exam) => exam.id === selectedId);
@@ -45,7 +46,7 @@ export default function TargetExamDropdown({ exams, selectedId, onSelect, onAdd 
       {open && (
         <ul className="exam-dropdown__list" role="listbox" aria-label="목표 자격증">
           {exams.map((exam) => (
-            <li key={exam.id} role="option" aria-selected={exam.id === selectedId}>
+            <li key={exam.id} role="option" aria-selected={exam.id === selectedId} className="exam-dropdown__item">
               <button
                 type="button"
                 className={`exam-dropdown__option${exam.id === selectedId ? ' is-selected' : ''}`}
@@ -54,6 +55,20 @@ export default function TargetExamDropdown({ exams, selectedId, onSelect, onAdd 
                 <span className="exam-dropdown__dot" style={{ background: exam.display_color }} />
                 {exam.jmfldnm}
               </button>
+              {onDelete && (
+                <button
+                  type="button"
+                  className="exam-dropdown__delete"
+                  aria-label={`${exam.jmfldnm} 목표에서 삭제`}
+                  title="목표에서 삭제"
+                  onClick={() => {
+                    setOpen(false);
+                    onDelete(exam);
+                  }}
+                >
+                  🗑
+                </button>
+              )}
             </li>
           ))}
           {onAdd && (

@@ -213,7 +213,11 @@ export default function AiPlannerPage() {
     <div className="ai-planner">
       <div className="ai-planner__inner">
         <div className="ai-planner__top">
-          <button type="button" className="ai-planner__direct" onClick={() => navigate('/planner')}>
+          <button
+            type="button"
+            className="ai-planner__direct"
+            onClick={() => navigate('/planner', { state: { openAdd: true } })}
+          >
             직접 플래너 생성하기 ›
           </button>
         </div>

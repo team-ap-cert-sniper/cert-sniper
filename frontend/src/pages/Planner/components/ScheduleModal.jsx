@@ -9,12 +9,15 @@ import {
   updateMilestone,
   updatePersonalSchedule,
 } from '@/api/plannerApi';
-import { updateTargetExam } from '@/api/targetExamApi';
+import { addTargetExam, updateTargetExam } from '@/api/targetExamApi';
 import ConfirmModal from '@/components/common/ConfirmModal';
+import useDebounce from '@/hooks/useDebounce';
+import useOptions from '@/hooks/useOptions';
+import ExamRoundPicker from '@/pages/Planner/components/ExamRoundPicker';
 import { diffDays } from '@/pages/Planner/plannerDate';
 
-/** 고를 수 있는 일정 색 (피그마 시안 색 + 눈에 잘 띄는 색) */
-const COLORS = ['#E8BCCE', '#F3D9E3', '#4A5068', '#7A7290', '#6B3A5A', '#E5484D', '#30A46C', '#0091FF'];
+/** 고를 수 있는 일정 색: 팀 화면의 분홍·라벤더 톤에 맞춘 8색 (채도·밝기를 비슷하게). 앞 6색은 AI 자동 색과 같음 */
+const COLORS = ['#D98BA6', '#A98BD9', '#7FA3E0', '#6CC3B9', '#F2B36B', '#E88A7D', '#93C08A', '#8C93A8'];
 /** 당일 일정은 일정바 이름을 받지 않고 이 이름으로 저장 (타임라인에서 한 줄로 모임) */
 const SINGLE_DAY_TITLE = '당일 일정';
 const MAX_TEXT = 100;
@@ -97,6 +100,8 @@ function validate(cards, personal) {
  */
 export default function ScheduleModal({
   targetExam,
+  adding = false,
+  existingJmcds = [],
   personalSchedule,
   bars,
   focusTitle,
@@ -104,8 +109,17 @@ export default function ScheduleModal({
   onClose,
   onSaved,
 }) {
-  const personal = !targetExam;
-  const originalColor = personal ? personalSchedule?.display_color : targetExam.display_color;
+  // 세 가지 모드: 목표 자격증 수정(targetExam) · 목표 자격증 추가(adding) · 개인 일정(둘 다 없음)
+  const personal = !targetExam && !adding;
+  const originalColor = adding ? null : personal ? personalSchedule?.display_color : targetExam.display_color;
+  const [picked, setPicked] = useState(null); // 추가할 자격증 { jmcd, jmfldnm }
+  const [keyword, setKeyword] = useState('');
+  const debouncedKeyword = useDebounce(keyword.trim(), 300);
+  const searchResults = useOptions(
+    'qualifications',
+    adding && !picked && debouncedKeyword ? { query: debouncedKeyword, limit: 8 } : null,
+  );
+  const [round, setRound] = useState({ scheduleId: '', examDate: '' });
   const [cards, setCards] = useState(() =>
     [...bars].sort((a, b) => a.start_date.localeCompare(b.start_date) || a.id - b.id).map(toCard),
   );
@@ -119,11 +133,14 @@ export default function ScheduleModal({
   const [message, setMessage] = useState('');
   const [failed, setFailed] = useState(false);
   const cardRefs = useRef(new Map());
+  const bodyRef = useRef(null);
 
   // 누른 과목 카드가 보이게 스크롤
   useEffect(() => {
     const card = bars.find((bar) => bar.title === focusTitle);
-    if (card) cardRefs.current.get(`bar-${card.id}`)?.scrollIntoView({ block: 'center' });
+    const node = card && cardRefs.current.get(`bar-${card.id}`);
+    // 창 안의 가운데 영역만 스크롤 (페이지·배경은 움직이지 않게)
+    if (node && bodyRef.current) bodyRef.current.scrollTop = node.offsetTop - bodyRef.current.offsetTop - 16;
   }, [bars, focusTitle]);
 
   const colorChoices =
@@ -155,7 +172,16 @@ export default function ScheduleModal({
   /** 바뀐 것만 서버에 반영: 지운 일정바 → 수정·추가 → 세부 일정 → 색 */
   const save = async () => {
     const nameError = personal && (!name.trim() ? '일정 이름을 입력해 주세요.' : null);
-    const error = nameError || validate(cards, personal);
+    const addError =
+      adding &&
+      (!picked
+        ? '추가할 자격증을 검색해서 골라 주세요.'
+        : existingJmcds.includes(picked.jmcd)
+          ? '이미 목표로 추가한 자격증입니다.'
+          : round.scheduleId && !round.examDate
+            ? '시험 회차를 골랐다면 시험일도 선택해 주세요.'
+            : null);
+    const error = nameError || addError || validate(cards, personal);
     if (error) {
       setMessage(error);
       return;
@@ -164,6 +190,18 @@ export default function ScheduleModal({
     setMessage('');
     const original = new Map(bars.map((bar) => [bar.id, toCard(bar)]));
     try {
+      // 목표 자격증 추가: 일정바를 붙이려면 목표 자격증이 먼저 있어야 한다
+      let examId = targetExam?.id ?? null;
+      if (adding) {
+        const created = await addTargetExam({
+          jmcd: picked.jmcd,
+          exam_schedule_id: round.scheduleId ? Number(round.scheduleId) : null,
+          exam_date: round.examDate || null,
+          display_color: color,
+        });
+        examId = created.id;
+      }
+
       // 개인 일정: 일정바를 붙이려면 개인 일정이 먼저 있어야 한다
       let personalId = personalSchedule?.id ?? null;
       if (personal) {
@@ -183,7 +221,7 @@ export default function ScheduleModal({
       for (const card of cards) {
         const { title, start, end, single } = barValues(card);
         const request = {
-          target_exam_id: personal ? null : targetExam.id,
+          target_exam_id: personal ? null : examId,
           personal_schedule_id: personal ? personalId : null,
           title,
           start_date: start,
@@ -217,7 +255,7 @@ export default function ScheduleModal({
         }
       }
 
-      if (!personal && color.toUpperCase() !== targetExam.display_color.toUpperCase()) {
+      if (targetExam && color.toUpperCase() !== targetExam.display_color.toUpperCase()) {
         await updateTargetExam(targetExam.id, {
           jmcd: targetExam.jmcd,
           exam_schedule_id: targetExam.exam_schedule_id,
@@ -225,7 +263,7 @@ export default function ScheduleModal({
           display_color: color,
         });
       }
-      onSaved();
+      onSaved(examId);
     } catch (e) {
       // 중간에 실패하면 앞부분은 이미 저장됐을 수 있다 → 다시 저장하지 않게 막고, 닫을 때 새로 불러온다
       setMessage(
@@ -241,11 +279,74 @@ export default function ScheduleModal({
       className="modal-backdrop schedule-modal__backdrop"
       role="dialog"
       aria-modal="true"
-      aria-label={personal ? '개인 일정 관리' : '일정바 관리'}
+      aria-label={adding ? '목표 자격증 추가' : personal ? '개인 일정 관리' : '일정바 관리'}
     >
       <div className="schedule-modal">
         <div className="schedule-modal__top">
-          {personal ? (
+          {adding ? (
+            <>
+              {picked ? (
+                <div className="schedule-modal__exam schedule-modal__picked">
+                  {picked.jmfldnm}
+                  <button
+                    type="button"
+                    className="schedule-modal__change"
+                    onClick={() => {
+                      setPicked(null);
+                      setRound({ scheduleId: '', examDate: '' });
+                    }}
+                  >
+                    변경
+                  </button>
+                </div>
+              ) : (
+                <div className="schedule-modal__search">
+                  <input
+                    className="schedule-modal__exam schedule-modal__name"
+                    value={keyword}
+                    placeholder="추가할 자격증 검색"
+                    aria-label="추가할 자격증 검색"
+                    onChange={(event) => setKeyword(event.target.value)}
+                  />
+                  {debouncedKeyword && (
+                    <ul className="schedule-modal__results">
+                      {searchResults === null && <li className="schedule-modal__result-hint">찾는 중입니다.</li>}
+                      {searchResults?.length === 0 && (
+                        <li className="schedule-modal__result-hint">검색 결과가 없습니다.</li>
+                      )}
+                      {searchResults?.map((item) => (
+                        <li key={item.jmcd}>
+                          <button
+                            type="button"
+                            disabled={existingJmcds.includes(item.jmcd)}
+                            onClick={() => {
+                              setPicked({ jmcd: item.jmcd, jmfldnm: item.jmfldnm });
+                              setKeyword('');
+                            }}
+                          >
+                            {item.jmfldnm}
+                            <small>
+                              {existingJmcds.includes(item.jmcd)
+                                ? '이미 목표'
+                                : [item.qualgbnm, item.grade_level].filter(Boolean).join(' · ')}
+                            </small>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+              <div className="schedule-modal__field">
+                <span className="schedule-modal__label">시험 날짜 선택</span>
+                {picked ? (
+                  <ExamRoundPicker jmcd={picked.jmcd} value={round} onChange={setRound} />
+                ) : (
+                  <span className="schedule-modal__date">자격증을 먼저 골라 주세요</span>
+                )}
+              </div>
+            </>
+          ) : personal ? (
             <label className="schedule-modal__field">
               <span className="schedule-modal__label">일정 이름</span>
               <input
@@ -288,144 +389,146 @@ export default function ScheduleModal({
           </div>
         </div>
 
-        <h2 className="schedule-modal__title">일정바 관리</h2>
+        <div className="schedule-modal__body" ref={bodyRef}>
+          <h2 className="schedule-modal__title">일정바 관리</h2>
 
-        <div className="schedule-modal__cards">
-          {cards.map((card) => (
-            <div
-              key={card.key}
-              ref={(node) => (node ? cardRefs.current.set(card.key, node) : cardRefs.current.delete(card.key))}
-              className={`schedule-card${card.editing ? ' is-editing' : ''}`}
-            >
-              {card.single ? (
-                <p className="schedule-card__name">일정</p>
-              ) : (
-                <label className="schedule-card__name-row">
-                  <span className="schedule-card__name">일정명 :</span>
-                  <input
-                    className="schedule-card__input"
-                    value={card.title}
-                    maxLength={MAX_TEXT}
-                    placeholder={personal ? '예: 결혼식 참석' : '예: 1과목 핵심 이론'}
-                    disabled={!card.editing}
-                    onChange={(event) => changeCard(card.key, { title: event.target.value })}
-                  />
-                </label>
-              )}
-
-              <ul className="schedule-card__milestones">
-                {card.milestones.map((ms) => (
-                  <li key={ms.key} className="schedule-card__milestone">
-                    <span aria-hidden="true">·</span>
+          <div className="schedule-modal__cards">
+            {cards.map((card) => (
+              <div
+                key={card.key}
+                ref={(node) => (node ? cardRefs.current.set(card.key, node) : cardRefs.current.delete(card.key))}
+                className={`schedule-card${card.editing ? ' is-editing' : ''}`}
+              >
+                {card.single ? (
+                  <p className="schedule-card__name">일정</p>
+                ) : (
+                  <label className="schedule-card__name-row">
+                    <span className="schedule-card__name">일정명 :</span>
                     <input
-                      className="schedule-card__milestone-text"
-                      value={ms.content}
+                      className="schedule-card__input"
+                      value={card.title}
                       maxLength={MAX_TEXT}
-                      placeholder="할 일을 적어 주세요"
+                      placeholder={personal ? '예: 결혼식 참석' : '예: 1과목 핵심 이론'}
                       disabled={!card.editing}
-                      onChange={(event) => changeMilestone(card.key, ms.key, { content: event.target.value })}
-                    />
-                    {!card.single && (
-                      <input
-                        type="date"
-                        className="schedule-card__date"
-                        value={ms.date}
-                        min={card.start || undefined}
-                        max={card.end || undefined}
-                        disabled={!card.editing}
-                        onChange={(event) => changeMilestone(card.key, ms.key, { date: event.target.value })}
-                      />
-                    )}
-                    {card.editing && (
-                      <button
-                        type="button"
-                        className="schedule-card__remove"
-                        onClick={() => removeMilestone(card, ms.key)}
-                        aria-label="세부 일정 삭제"
-                      >
-                        ✕
-                      </button>
-                    )}
-                  </li>
-                ))}
-                {card.milestones.length === 0 && !card.editing && (
-                  <li className="schedule-card__hint">세부 일정이 없어요.</li>
-                )}
-              </ul>
-              {card.editing && (
-                <button type="button" className="schedule-card__add-milestone" onClick={() => addMilestone(card)}>
-                  + 세부 일정 추가
-                </button>
-              )}
-              {card.restCount > 0 && (
-                <p className="schedule-card__hint">쉬는 날 {card.restCount}일은 그대로 유지됩니다.</p>
-              )}
-
-              <div className="schedule-card__footer">
-                <label className="schedule-card__field">
-                  <span>{card.single ? '날짜' : '시작일'}</span>
-                  <input
-                    type="date"
-                    className="schedule-card__date"
-                    value={card.start}
-                    disabled={!card.editing}
-                    onChange={(event) => changeCard(card.key, { start: event.target.value })}
-                  />
-                </label>
-                {!card.single && (
-                  <label className="schedule-card__field">
-                    <span>종료일</span>
-                    <input
-                      type="date"
-                      className="schedule-card__date"
-                      value={card.end}
-                      min={card.start || undefined}
-                      disabled={!card.editing}
-                      onChange={(event) => changeCard(card.key, { end: event.target.value })}
+                      onChange={(event) => changeCard(card.key, { title: event.target.value })}
                     />
                   </label>
                 )}
-                <label className="schedule-card__check">
-                  <input
-                    type="checkbox"
-                    checked={card.single}
-                    disabled={!card.editing}
-                    onChange={(event) => changeCard(card.key, { single: event.target.checked })}
-                  />
-                  당일 일정
-                </label>
-                <button
-                  type="button"
-                  className="schedule-card__icon"
-                  onClick={() => changeCard(card.key, { editing: !card.editing })}
-                  aria-label={card.editing ? '수정 마치기' : '수정'}
-                  title={card.editing ? '수정 마치기' : '수정'}
-                >
-                  {card.editing ? '✓' : '✎'}
-                </button>
-                <button
-                  type="button"
-                  className="schedule-card__icon"
-                  onClick={() => setRemoving(card)}
-                  aria-label="일정바 삭제"
-                  title="삭제"
-                >
-                  🗑
-                </button>
+
+                <ul className="schedule-card__milestones">
+                  {card.milestones.map((ms) => (
+                    <li key={ms.key} className="schedule-card__milestone">
+                      <span aria-hidden="true">·</span>
+                      <input
+                        className="schedule-card__milestone-text"
+                        value={ms.content}
+                        maxLength={MAX_TEXT}
+                        placeholder="할 일을 적어 주세요"
+                        disabled={!card.editing}
+                        onChange={(event) => changeMilestone(card.key, ms.key, { content: event.target.value })}
+                      />
+                      {!card.single && (
+                        <input
+                          type="date"
+                          className="schedule-card__date"
+                          value={ms.date}
+                          min={card.start || undefined}
+                          max={card.end || undefined}
+                          disabled={!card.editing}
+                          onChange={(event) => changeMilestone(card.key, ms.key, { date: event.target.value })}
+                        />
+                      )}
+                      {card.editing && (
+                        <button
+                          type="button"
+                          className="schedule-card__remove"
+                          onClick={() => removeMilestone(card, ms.key)}
+                          aria-label="세부 일정 삭제"
+                        >
+                          ✕
+                        </button>
+                      )}
+                    </li>
+                  ))}
+                  {card.milestones.length === 0 && !card.editing && (
+                    <li className="schedule-card__hint">세부 일정이 없어요.</li>
+                  )}
+                </ul>
+                {card.editing && (
+                  <button type="button" className="schedule-card__add-milestone" onClick={() => addMilestone(card)}>
+                    + 세부 일정 추가
+                  </button>
+                )}
+                {card.restCount > 0 && (
+                  <p className="schedule-card__hint">쉬는 날 {card.restCount}일은 그대로 유지됩니다.</p>
+                )}
+
+                <div className="schedule-card__footer">
+                  <label className="schedule-card__field">
+                    <span>{card.single ? '날짜' : '시작일'}</span>
+                    <input
+                      type="date"
+                      className="schedule-card__date"
+                      value={card.start}
+                      disabled={!card.editing}
+                      onChange={(event) => changeCard(card.key, { start: event.target.value })}
+                    />
+                  </label>
+                  {!card.single && (
+                    <label className="schedule-card__field">
+                      <span>종료일</span>
+                      <input
+                        type="date"
+                        className="schedule-card__date"
+                        value={card.end}
+                        min={card.start || undefined}
+                        disabled={!card.editing}
+                        onChange={(event) => changeCard(card.key, { end: event.target.value })}
+                      />
+                    </label>
+                  )}
+                  <label className="schedule-card__check">
+                    <input
+                      type="checkbox"
+                      checked={card.single}
+                      disabled={!card.editing}
+                      onChange={(event) => changeCard(card.key, { single: event.target.checked })}
+                    />
+                    당일 일정
+                  </label>
+                  <button
+                    type="button"
+                    className="schedule-card__icon"
+                    onClick={() => changeCard(card.key, { editing: !card.editing })}
+                    aria-label={card.editing ? '수정 마치기' : '수정'}
+                    title={card.editing ? '수정 마치기' : '수정'}
+                  >
+                    {card.editing ? '✓' : '✎'}
+                  </button>
+                  <button
+                    type="button"
+                    className="schedule-card__icon"
+                    onClick={() => setRemoving(card)}
+                    aria-label="일정바 삭제"
+                    title="삭제"
+                  >
+                    🗑
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
+
+          <button
+            type="button"
+            className="schedule-modal__add"
+            onClick={() => setCards((list) => [...list, emptyCard()])}
+          >
+            + 일정 바 추가하기
+          </button>
+
+          {message && <p className="schedule-modal__message">{message}</p>}
         </div>
-
-        <button
-          type="button"
-          className="schedule-modal__add"
-          onClick={() => setCards((list) => [...list, emptyCard()])}
-        >
-          + 일정 바 추가하기
-        </button>
-
-        {message && <p className="schedule-modal__message">{message}</p>}
 
         <div className="schedule-modal__actions">
           <button

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { getTargetExams } from '@/api/targetExamApi';
+import { deleteTargetExam, getTargetExams } from '@/api/targetExamApi';
+import ConfirmModal from '@/components/common/ConfirmModal';
 import MiniCalendar from '@/components/planner/MiniCalendar';
 import DailyQuote from '@/components/planner/DailyQuote';
 import DaySchedule from '@/components/planner/DaySchedule';
@@ -8,6 +9,7 @@ import Loading from '@/components/common/Loading';
 import TargetExamDropdown from '@/pages/Planner/components/TargetExamDropdown';
 import DdayBadge from '@/pages/Planner/components/DdayBadge';
 import MemoPanel from '@/pages/Planner/components/MemoPanel';
+import ScheduleModal from '@/pages/Planner/components/ScheduleModal';
 import Timeline from '@/pages/Planner/components/Timeline';
 import { todayString } from '@/pages/Planner/plannerDate';
 import '@/styles/planner.css';
@@ -16,8 +18,9 @@ import '@/styles/planner.css';
 // 왼쪽: 상단 바(목표 자격증·잔여일자·시험일·AI 생성) → 메모 → 타임라인 / 오른쪽: 작은 캘린더 · 그날의 일정 · 사자성어
 export default function PlannerPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   // AI 플래너를 만들고 넘어오면 그 자격증을 먼저 보여 준다
-  const createdJmcd = useLocation().state?.jmcd;
+  const createdJmcd = location.state?.jmcd;
   const [targetExams, setTargetExams] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -25,6 +28,19 @@ export default function PlannerPage() {
   const [selectedDate, setSelectedDate] = useState(todayString);
   const [examsVersion, setExamsVersion] = useState(0);
   const [scheduleVersion, setScheduleVersion] = useState(0);
+  // AI 설문의 '직접 플래너 생성하기'로 넘어오면 목표 자격증 추가 창을 바로 연다
+  const [adding, setAdding] = useState(() => Boolean(location.state?.openAdd));
+  const [deletingExam, setDeletingExam] = useState(null);
+  const [notice, setNotice] = useState('');
+  const reloadAll = () => {
+    setExamsVersion((version) => version + 1);
+    setScheduleVersion((version) => version + 1);
+  };
+
+  // 새로고침했을 때 추가 창이 다시 열리지 않게 넘겨받은 표시를 지운다
+  useEffect(() => {
+    if (location.state?.openAdd) navigate(location.pathname, { replace: true, state: {} });
+  }, [location, navigate]);
 
   useEffect(() => {
     let ignore = false;
@@ -66,7 +82,13 @@ export default function PlannerPage() {
               <>
                 <div className="planner-top__field">
                   <span className="planner-top__label">목표 자격증</span>
-                  <TargetExamDropdown exams={targetExams} selectedId={selectedId} onSelect={setSelectedId} />
+                  <TargetExamDropdown
+                    exams={targetExams}
+                    selectedId={selectedId}
+                    onSelect={setSelectedId}
+                    onAdd={() => setAdding(true)}
+                    onDelete={setDeletingExam}
+                  />
                 </div>
                 <DdayBadge examDate={selected?.exam_date} ddayLabel={selected?.dday_label} />
                 <button type="button" className="planner-top__ai" onClick={goAiPlanner}>
@@ -76,6 +98,7 @@ export default function PlannerPage() {
             )}
           </section>
           {error && <p className="planner__error">{error}</p>}
+          {notice && <p className="planner__error">{notice}</p>}
           {!loading && !error && targetExams.length === 0 && (
             <p className="planner__empty">
               아직 목표 자격증이 없어요. AI 플래너로 시작하거나 목표 자격증을 추가해 보세요.
@@ -88,6 +111,7 @@ export default function PlannerPage() {
           {/* 타임라인: 작은 캘린더에서 고른 날짜가 있는 주를 보여 준다 */}
           <Timeline
             targetExam={selected}
+            refreshKey={scheduleVersion}
             examColors={targetExams.map((exam) => exam.display_color)}
             selectedDate={selectedDate}
             onSelectDate={setSelectedDate}
@@ -107,6 +131,41 @@ export default function PlannerPage() {
           </section>
         </aside>
       </div>
+
+      {adding && (
+        <ScheduleModal
+          adding
+          existingJmcds={targetExams.map((exam) => exam.jmcd)}
+          bars={[]}
+          usedColors={new Set(targetExams.map((exam) => exam.display_color.toUpperCase()))}
+          onClose={() => setAdding(false)}
+          onSaved={(newExamId) => {
+            setAdding(false);
+            setSelectedId(newExamId);
+            reloadAll();
+          }}
+        />
+      )}
+
+      {deletingExam && (
+        <ConfirmModal
+          message={`'${deletingExam.jmfldnm}'을(를) 목표에서 삭제할까요? 이 자격증의 일정바·세부 일정·메모가 모두 삭제되고 다시 복구할 수 없습니다.`}
+          confirmText="삭제"
+          onConfirm={async () => {
+            const exam = deletingExam;
+            setDeletingExam(null);
+            try {
+              await deleteTargetExam(exam.id);
+              setNotice('');
+            } catch (e) {
+              setNotice(e.response?.data?.message ?? '목표 자격증을 삭제하지 못했습니다. 다시 시도해 주세요.');
+            } finally {
+              reloadAll();
+            }
+          }}
+          onCancel={() => setDeletingExam(null)}
+        />
+      )}
     </div>
   );
 }

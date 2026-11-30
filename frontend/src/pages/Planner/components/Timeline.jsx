@@ -41,6 +41,7 @@ function placeOf(bar, viewStart) {
  */
 export default function Timeline({
   targetExam,
+  refreshKey = 0,
   examColors = [],
   selectedDate,
   onSelectDate,
@@ -50,7 +51,7 @@ export default function Timeline({
   const viewStart = weekStart(selectedDate);
   const viewEnd = addDays(viewStart, VIEW_DAYS - 1);
   const [reloadCount, setReloadCount] = useState(0);
-  const requestKey = `${viewStart}#${reloadCount}`;
+  const requestKey = `${viewStart}#${reloadCount}#${refreshKey}`;
   const [result, setResult] = useState({ key: null, data: null, error: '' });
   const [deleting, setDeleting] = useState(null);
   // 수정 창: { personal: false, title } 또는 { personal: true }
