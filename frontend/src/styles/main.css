@@ -1,10 +1,26 @@
 /*
  * 메인 페이지 (VIEW-01, 담당: 유다연)
- * 구성: ① 히어로(배너 + 사이드바) → ② 스크롤 애니메이션(ScrollShowcase, main-showcase.css) → ③ 인기 자격증
+ * 구성: ① 히어로(Target. Track. Triumph. + 조준경 인트로) → ② 스크롤 애니메이션(ScrollShowcase, main-showcase.css) → ③ 인기 자격증
  * 히어로는 아래로 내려갈 때 흐려지고, 인기 자격증은 들어올 때 진해진다. (--enter, --exit: useScrollScene이 0 ~ 1로 넣어 줌)
- * 비율은 와이어프레임(1378 x 860) 기준: 왼쪽 여백 67, 배너 | 37 | 사이드바 210, 위 30 · 아래 71
- * 다른 팀원 부품(MiniCalendar, DailyQuote, DaySchedule, TrendList)은 파일을 고치지 않고 이 파일 안에서만 모양을 잡는다.
+ * 다른 팀원 부품(TrendList)은 파일을 고치지 않고 이 파일 안에서만 모양을 잡는다.
  */
+
+/*
+ * 메인 페이지에서만 배경 · 헤더를 분홍(#EBC7D6)으로
+ * body:has(.main-page)는 메인 페이지가 화면에 있을 때만 적용되므로,
+ * 다른 페이지로 가면 원래대로 흰 배경 + 마우스 올리면 분홍 글자 메뉴로 돌아간다.
+ */
+body:has(.main-page),
+body:has(.main-page) .header {
+  background: #ebc7d6;
+}
+
+/* 메인 헤더 메뉴: 마우스 올리면 흰색 */
+body:has(.main-page) .header .header__menu a:hover,
+body:has(.main-page) .header .header__menu a:focus-visible {
+  color: #ffffff;
+  -webkit-text-stroke: 0.3px #ffffff;
+}
 
 /* 메인에서는 공통 .container 폭 제한(1200)을 풀고 화면 전체를 씀 */
 main:has(> .main-page) {
@@ -14,8 +30,8 @@ main:has(> .main-page) {
 }
 
 .main-page {
-  --side-left: 4.9vw; /* 67 / 1378 */
-  --side-right: 1.5vw; /* 21 / 1378 */
+  --main-bg: #ebc7d6; /* 메인 배경 · 헤더 · 배너 공통 색 */
+  --side-left: 4.9vw; /* 화면 좌우 여백 */
   display: flex;
   flex-direction: column;
 }
@@ -25,11 +41,10 @@ main:has(> .main-page) {
   --enter: 0;
   --exit: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(240px, 15.2vw, 300px); /* 사이드바 210 / 1378 */
-  gap: 2.7vw; /* 37 / 1378 */
+  grid-template-columns: minmax(0, 1fr); /* 배너 한 칸이 화면 전체 (캘린더 · 오늘의 일정 사이드바 없음) */
   box-sizing: border-box;
   height: calc(100vh - 84px);
-  padding: 3.5vh var(--side-right) 8.3vh var(--side-left); /* 위 30 / 860 · 아래 71 / 860 */
+  padding: 3.5vh var(--side-left) 8.3vh; /* 위 · 좌우 · 아래 */
   /* 다음 장면이 올라올 때 흐릿하게 사라짐 */
   opacity: calc(1 - var(--exit) * 0.9);
   transform: translateY(calc(var(--exit) * -40px));
@@ -38,95 +53,21 @@ main:has(> .main-page) {
 .main-hero__banner {
   display: flex;
   align-items: center;
-  justify-content: center;
-  background: #d9d9d9; /* TODO 히어로 디자인 확정 후 변경 */
+  justify-content: flex-start; /* 글자는 왼쪽 정렬 */
+  padding: 0 0 22vh 7.2vw; /* 화면 왼쪽에서 12% 지점, 가운데보다 살짝 위 */
+  background: var(--main-bg); /* 배경과 같은 색 */
 }
 
-.main-hero__banner p {
+/* Target. Track. Triumph. : 한 줄에 한 단어씩, 크고 하얀 글자 */
+.main-hero__words {
+  display: flex;
+  flex-direction: column;
   margin: 0;
-  font-size: clamp(28px, 3.3vw, 48px);
-  font-weight: 700;
-  line-height: 1.5;
-  letter-spacing: 0.1em;
+  font-size: clamp(36px, 4vw, 72px);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
   color: #ffffff;
-  text-align: center;
-}
-
-/*
- * 사이드바: 플래너 다이어리 오른쪽과 같은 디자인
- * 위: 작은 캘린더 카드 / 아래: "몇 월 며칠 일정" 카드 (사자성어 → 구분선 → 그날 일정)
- * 일정이 많아 카드가 길어지면 사이드바 안에서만 스크롤
- */
-.main-hero__side {
-  --side-line: #dde2f4;
-  --side-ink: #151b29;
-  --side-ink-sub: #585e72;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-  overflow-y: auto;
-  scrollbar-width: none;
-}
-
-.main-hero__side::-webkit-scrollbar {
-  display: none;
-}
-
-.main-hero__side .mini-calendar {
-  flex: none;
-  box-sizing: border-box;
-  width: 100%;
-  border: 1px solid var(--side-line);
-  border-radius: 16px;
-  background: #ffffff;
-}
-
-.main-today {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  box-sizing: border-box;
-  padding: 20px 16px;
-  border: 1px solid var(--side-line);
-  border-radius: 16px;
-  background: #ffffff;
-  color: var(--side-ink);
-  text-align: center;
-}
-
-.main-today__title {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 700;
-}
-
-.main-today .daily-quote {
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--side-line);
-}
-
-.main-today .daily-quote p {
-  margin: 0;
-}
-
-.main-today .daily-quote__label {
-  display: none;
-}
-
-.main-today .daily-quote__idiom {
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.main-today .daily-quote__idiom span {
-  display: block;
-}
-
-.main-today .daily-quote__meaning {
-  margin-top: 6px;
-  color: var(--side-ink-sub);
-  font-size: 14px;
 }
 
 /* ───────── 2. 기능 소개 스크롤 애니메이션 (ScrollShowcase, main-showcase.css) ───────── */

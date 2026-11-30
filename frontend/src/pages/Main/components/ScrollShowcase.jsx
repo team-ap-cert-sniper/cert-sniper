@@ -16,6 +16,7 @@ const STEPS = [
     title: '플래너 다이어리',
     desc: '자유롭게 세우는 나만의 학습 계획',
     card: 'AI에게 플래너를 부탁하고 다이어리 페이지로 넘어가는 애니메이션',
+    demo: 'planner',
     align: 'left',
   },
   {
@@ -32,7 +33,7 @@ const MIN_OPACITY = 0.12;
 // 마지막 단어가 사라지는 속도: 마지막 장면을 0.4화면(1 / 2.5) 지나면 완전히 사라짐
 const LAST_FADE_SPEED = 2.5;
 
-// 미니 애니메이션 카드 (멈추지 않고 계속 무한 반복). demo가 없는 단계(Planner)는 지금처럼 회색 글자 카드
+// 미니 애니메이션 카드 (멈추지 않고 계속 무한 반복). demo가 없는 단계는 회색 글자 카드
 function DemoCard({ step }) {
   const Demo = SHOWCASE_DEMOS[step.demo];
 

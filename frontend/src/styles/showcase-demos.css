@@ -1,8 +1,9 @@
 /*
  * 메인 기능 소개 카드 안 미니 애니메이션 (ShowcaseDemos.jsx, 담당: 유다연)
  * - 카드 크기에 맞춰 커지고 작아지도록 글자 · 간격을 cqw(카드 가로의 1%) 단위로 씀
- * - 한 바퀴: 추천 6초 · 합격수기 7초, 끝나면 쉬지 않고 처음부터 무한 반복
- *   (속도는 .demo의 --rec-loop, --story-loop 숫자만 바꾸면 전체가 같이 빨라지고 느려짐)
+ * - 한 바퀴: 추천 6초 · 플래너 8초 · 합격수기 7초, 끝나면 쉬지 않고 처음부터 무한 반복
+ *   (속도는 .demo의 --rec-loop, --plan-loop, --story-loop 숫자만 바꾸면 전체가 같이 빨라지고 느려짐)
+ * - 회색 틀 없이: 장면(.demo-scene)마다 추천 카드처럼 분홍 테두리 흰 카드로 떠 있음
  * - 움직임 줄이기 설정: 애니메이션 없이 대표 장면 한 장만 보여 줌 (각 요소의 기본 스타일)
  */
 
@@ -14,6 +15,7 @@
   --lavender: #f1f3ff;
   --line: #e4e7f5;
   --rec-loop: 6s; /* 추천 카드 한 바퀴 (카드 1장당 2초) */
+  --plan-loop: 8s; /* AI 플래너 설문 → 만드는 중 → 다이어리 한 바퀴 */
   --story-loop: 7s; /* 합격수기 작성 → 등급 팝업 한 바퀴 */
   position: absolute;
   inset: 0;
@@ -37,19 +39,6 @@
 .demo-heading {
   font-size: 2.6cqw;
   font-weight: 700;
-}
-
-.demo-pill {
-  position: absolute;
-  top: 5cqw;
-  left: 50%;
-  padding: 0.6cqw 2cqw;
-  border-radius: 999px;
-  background: var(--lavender);
-  color: var(--navy);
-  font-size: 1.6cqw;
-  font-weight: 600;
-  transform: translateX(-50%);
 }
 
 .demo-badge {
@@ -101,10 +90,16 @@
 
 .demo-scene {
   position: absolute;
-  inset: 6cqw 8cqw;
+  inset: 5cqw 9cqw;
   display: flex;
   flex-direction: column;
   gap: 2.4cqw;
+  box-sizing: border-box;
+  padding: 4cqw 4.4cqw;
+  border: 0.35cqw solid var(--pink);
+  border-radius: 3cqw;
+  background: #ffffff;
+  box-shadow: 0 1.2cqw 3cqw rgba(69, 75, 90, 0.1);
 }
 
 /* 커서 */
@@ -138,7 +133,7 @@
 /* ───────── ① 맞춤 자격증 추천 (--rec-loop) ───────── */
 .demo-rec__track {
   position: absolute;
-  top: 13cqw;
+  top: 11cqw; /* 위 '전공 맞춤 추천' 라벨을 없앤 만큼 위로 */
   left: 50%;
   width: 46cqw;
   height: 50cqw;
@@ -314,7 +309,388 @@
   }
 }
 
-/* ───────── ② 합격수기 · 저격왕 (--story-loop) ───────── */
+/* ───────── ② 플래너 다이어리 (--plan-loop) ───────── */
+/* 0~34% 설문 입력 · 37~52% 만드는 중 · 54~96% 다이어리 (일정 바가 차례로 생김) */
+.demo-plan__form {
+  opacity: 0;
+  animation: demo-plan-form var(--plan-loop) ease infinite;
+}
+
+.demo-plan__field {
+  display: flex;
+  flex-direction: column;
+  gap: 1cqw;
+}
+
+.demo-plan__day {
+  padding: 0.8cqw 1.6cqw;
+}
+
+.demo-plan__cert {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.demo-plan__typing {
+  display: inline-block;
+  vertical-align: bottom;
+  animation: demo-plan-typing var(--plan-loop) steps(6, end) infinite;
+}
+
+/* 커서가 누르면 선택됨 (분홍) */
+.demo-plan__pick--1 {
+  animation: demo-plan-pick1 var(--plan-loop) ease infinite;
+}
+
+.demo-plan__pick--2 {
+  animation: demo-plan-pick2 var(--plan-loop) ease infinite;
+}
+
+.demo-plan__submit {
+  align-self: flex-end;
+  margin-top: auto;
+  animation: demo-plan-press var(--plan-loop) ease infinite;
+}
+
+.demo-plan__loading {
+  align-items: center;
+  justify-content: center;
+  gap: 1.6cqw;
+  text-align: center;
+  opacity: 0;
+  animation: demo-plan-loading var(--plan-loop) ease infinite;
+}
+
+.demo-plan__spinner {
+  width: 7cqw;
+  height: 7cqw;
+  margin-bottom: 1.4cqw;
+  border: 0.9cqw solid var(--pink-light);
+  border-top-color: var(--pink-dark);
+  border-radius: 50%;
+  animation: demo-spin 0.9s linear infinite;
+}
+
+/* 움직임 없을 때는 다이어리 장면만 보임 */
+.demo-plan__diary {
+  gap: 3cqw;
+  animation: demo-plan-diary var(--plan-loop) ease infinite;
+}
+
+.demo-plan__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.demo-plan__dday {
+  font-size: 2cqw;
+  animation: demo-plan-dday var(--plan-loop) cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+
+.demo-plan__grid {
+  display: grid;
+  grid-template-columns: 12cqw 1fr;
+  row-gap: 2.2cqw;
+  column-gap: 2cqw;
+  align-items: center;
+}
+
+.demo-plan__months {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  color: #6b7280;
+  font-size: 1.5cqw;
+  font-weight: 600;
+}
+
+.demo-plan__row {
+  display: contents;
+}
+
+.demo-plan__row small {
+  color: var(--navy);
+  font-weight: 600;
+}
+
+.demo-plan__track {
+  position: relative;
+  height: 3.6cqw;
+  border-radius: 999px;
+  background: var(--lavender);
+}
+
+.demo-plan__bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: var(--bar-color);
+  transform-origin: left center;
+  animation: demo-plan-bar1 var(--plan-loop) cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+.demo-plan__bar--1 {
+  left: 0;
+  width: 40%;
+}
+
+.demo-plan__bar--2 {
+  left: 30%;
+  width: 32%;
+  animation-name: demo-plan-bar2;
+}
+
+.demo-plan__bar--3 {
+  left: 55%;
+  width: 28%;
+  animation-name: demo-plan-bar3;
+}
+
+.demo-plan__bar--4 {
+  left: 74%;
+  width: 26%;
+  animation-name: demo-plan-bar4;
+}
+
+/* 커서 길: 자격증 칸 → 기초 있음 → 2시간 → AI 플래너 생성하기 → (만드는 중으로 넘어가며 사라짐) */
+.demo-plan__cursor {
+  top: 30%;
+  left: 70%;
+  opacity: 0;
+  animation: demo-plan-cursor var(--plan-loop) ease-in-out infinite;
+}
+
+.demo-plan__cursor .demo-cursor__ripple {
+  animation: demo-plan-ripple var(--plan-loop) ease-out infinite;
+}
+
+@keyframes demo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes demo-plan-form {
+  0%,
+  33% {
+    opacity: 1;
+  }
+  36%,
+  97% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes demo-plan-loading {
+  0%,
+  34% {
+    opacity: 0;
+  }
+  37%,
+  50% {
+    opacity: 1;
+  }
+  53%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes demo-plan-diary {
+  0%,
+  51% {
+    opacity: 0;
+  }
+  55%,
+  94% {
+    opacity: 1;
+  }
+  97%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes demo-plan-typing {
+  0%,
+  4% {
+    clip-path: inset(0 100% 0 0);
+  }
+  12%,
+  100% {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes demo-plan-pick1 {
+  0%,
+  17% {
+    border-color: var(--line);
+    background: #ffffff;
+  }
+  18%,
+  100% {
+    border-color: var(--pink-dark);
+    background: var(--pink-light);
+  }
+}
+
+@keyframes demo-plan-pick2 {
+  0%,
+  23% {
+    border-color: var(--line);
+    background: #ffffff;
+  }
+  24%,
+  100% {
+    border-color: var(--pink-dark);
+    background: var(--pink-light);
+  }
+}
+
+@keyframes demo-plan-press {
+  0%,
+  30% {
+    transform: scale(1);
+    background: var(--pink);
+  }
+  31.5% {
+    transform: scale(0.95);
+    background: var(--pink-dark);
+  }
+  33%,
+  100% {
+    transform: scale(1);
+    background: var(--pink);
+  }
+}
+
+@keyframes demo-plan-dday {
+  0%,
+  55% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  60%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes demo-plan-bar1 {
+  0%,
+  56% {
+    transform: scaleX(0);
+  }
+  62%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes demo-plan-bar2 {
+  0%,
+  60% {
+    transform: scaleX(0);
+  }
+  66%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes demo-plan-bar3 {
+  0%,
+  64% {
+    transform: scaleX(0);
+  }
+  70%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes demo-plan-bar4 {
+  0%,
+  68% {
+    transform: scaleX(0);
+  }
+  74%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes demo-plan-cursor {
+  0% {
+    top: 60%;
+    left: 75%;
+    opacity: 0;
+  }
+  3% {
+    opacity: 1;
+  }
+  6%,
+  12% {
+    top: 28%;
+    left: 44%;
+  }
+  16%,
+  19% {
+    top: 41%;
+    left: 31.5%;
+  }
+  22%,
+  25% {
+    top: 53%;
+    left: 27.5%;
+  }
+  29%,
+  32% {
+    top: 85%;
+    left: 75%;
+    opacity: 1;
+  }
+  36%,
+  100% {
+    top: 85%;
+    left: 75%;
+    opacity: 0;
+  }
+}
+
+@keyframes demo-plan-ripple {
+  0%,
+  5%,
+  16.5%,
+  22.5%,
+  30.5% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  6%,
+  17.5%,
+  23.5%,
+  31.5% {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  9%,
+  20%,
+  26%,
+  34%,
+  100% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
+/* ───────── ③ 합격수기 · 저격왕 (--story-loop) ───────── */
 /* 0~34% 작성 · 36~96% 목록 · 52~92% 등급 상승 팝업 */
 .demo-story__form {
   opacity: 0;
@@ -414,7 +790,8 @@
 
 .demo-story__modal {
   position: absolute;
-  inset: 0;
+  inset: 5cqw 9cqw; /* 흰 카드 위에만 어둡게 */
+  border-radius: 3cqw;
   z-index: 10;
   display: grid;
   place-items: center;
@@ -427,7 +804,7 @@
   display: flex;
   flex-direction: column;
   gap: 4cqw;
-  width: 74cqw;
+  width: 70cqw;
   box-sizing: border-box;
   padding: 5cqw 4cqw 3.4cqw;
   border-radius: 1.6cqw;
@@ -681,19 +1058,19 @@
   }
   6%,
   18% {
-    top: 17%;
-    left: 40%;
+    top: 21%;
+    left: 44%;
   }
   28%,
   32% {
-    top: 89%;
-    left: 85%;
+    top: 85%;
+    left: 79%;
     opacity: 1;
   }
   36%,
   70% {
-    top: 89%;
-    left: 85%;
+    top: 85%;
+    left: 79%;
     opacity: 0;
   }
   74% {
@@ -703,14 +1080,14 @@
   }
   84%,
   88% {
-    top: 54%;
-    left: 77%;
+    top: 56%;
+    left: 75%;
     opacity: 1;
   }
   92%,
   100% {
-    top: 54%;
-    left: 77%;
+    top: 56%;
+    left: 75%;
     opacity: 0;
   }
 }

@@ -1,8 +1,8 @@
 /*
  * 메인 기능 소개 카드 안의 미니 애니메이션 (담당: 유다연)
- * 실제 페이지(추천 · 합격수기)의 흐름을 가짜 데이터로 흉내 낸 장식용 화면이다.
+ * 실제 페이지(추천 · 플래너 · 합격수기)의 흐름을 가짜 데이터로 흉내 낸 장식용 화면이다.
  * API를 부르지 않고, 다른 팀원 파일도 불러오지 않는다. 움직임은 전부 showcase-demos.css의 keyframes가 담당.
- * 플래너 다이어리 카드는 아직 회색 카드 그대로 (SHOWCASE_DEMOS에 없으면 ScrollShowcase가 글자 카드를 보여 줌)
+ * 세 애니메이션 모두 회색 틀 없이, 분홍 테두리 흰 카드가 배경 위에 떠 있는 모양 (SHOWCASE_DEMOS에 없으면 ScrollShowcase가 글자 카드를 보여 줌)
  */
 import '@/styles/showcase-demos.css';
 
@@ -10,6 +10,15 @@ const REC_CARDS = [
   { name: '정보처리기사', type: 'IT 분야 | 국가기술자격', score: 92, rate: '약 54%', exam: '3월 8일' },
   { name: '전기기사', type: '전기 분야 | 국가기술자격', score: 87, rate: '약 31%', exam: '3월 15일' },
   { name: '산업안전기사', type: '안전 분야 | 국가기술자격', score: 81, rate: '약 47%', exam: '4월 5일' },
+];
+
+const PLAN_DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+
+const PLAN_BARS = [
+  { name: '필기 이론', color: '#e8bcce' },
+  { name: '필기 기출', color: '#cdbdf2' },
+  { name: '실기 이론', color: '#b9d8f5' },
+  { name: '실기 기출', color: '#f6d39b' },
 ];
 
 const STORIES = [
@@ -34,7 +43,6 @@ function Cursor({ className }) {
 function RecommendDemo() {
   return (
     <div className="demo demo-rec">
-      <p className="demo-pill">전공 맞춤 추천</p>
       <div className="demo-rec__track">
         {REC_CARDS.map((card, i) => (
           <div key={card.name} className={`demo-rec__card demo-rec__card--${i + 1}`}>
@@ -75,7 +83,89 @@ function RecommendDemo() {
   );
 }
 
-// ② 합격수기(저격왕): 글 작성 → "작성 완료" 클릭 → 목록으로 이동 → 등급 상승 팝업
+// ② 플래너 다이어리: AI 플래너 설문 입력 → "AI 플래너 생성하기" 클릭 → 만드는 중 → 다이어리(일정 바)로 이동
+function PlannerDemo() {
+  return (
+    <div className="demo demo-plan">
+      <div className="demo-scene demo-plan__form">
+        <div>
+          <p className="demo-heading">AI 학습 플래너 생성</p>
+          <small>자격증 시험 일정에 맞춰 공부 계획을 만들어 드려요</small>
+        </div>
+        <div className="demo-plan__field">
+          <small>목표 자격증</small>
+          <span className="demo-input demo-plan__cert">
+            <span className="demo-plan__typing">정보처리기사</span>
+          </span>
+        </div>
+        <div className="demo-plan__field">
+          <small>현재 학습 수준</small>
+          <div className="demo-chips">
+            <span className="demo-chip">처음 시작</span>
+            <span className="demo-chip demo-plan__pick demo-plan__pick--1">기초 있음</span>
+            <span className="demo-chip">복습 단계</span>
+          </div>
+        </div>
+        <div className="demo-plan__field">
+          <small>하루 평균 공부 시간</small>
+          <div className="demo-chips">
+            <span className="demo-chip">1시간</span>
+            <span className="demo-chip demo-plan__pick demo-plan__pick--2">2시간</span>
+            <span className="demo-chip">3시간 이상</span>
+          </div>
+        </div>
+        <div className="demo-plan__field">
+          <small>공부 가능한 요일</small>
+          <div className="demo-chips">
+            {PLAN_DAYS.map((day, i) => (
+              <span key={day} className={`demo-chip demo-plan__day${i < 5 ? ' is-on' : ''}`}>
+                {day}
+              </span>
+            ))}
+          </div>
+        </div>
+        <span className="demo-button demo-plan__submit">AI 플래너 생성하기</span>
+      </div>
+
+      <div className="demo-scene demo-plan__loading">
+        <span className="demo-plan__spinner" />
+        <p className="demo-heading">학습 플래너를 만드는 중입니다…</p>
+        <small>AI가 계획을 짜고 있어요</small>
+      </div>
+
+      <div className="demo-scene demo-plan__diary">
+        <div className="demo-plan__top">
+          <div>
+            <small>목표 자격증</small>
+            <p className="demo-heading">정보처리기사</p>
+          </div>
+          <span className="demo-badge demo-plan__dday">D-98</span>
+        </div>
+        <div className="demo-plan__grid">
+          <span />
+          <div className="demo-plan__months">
+            <span>3월</span>
+            <span>4월</span>
+            <span>5월</span>
+            <span>6월</span>
+          </div>
+          {PLAN_BARS.map((bar, i) => (
+            <div key={bar.name} className="demo-plan__row">
+              <small>{bar.name}</small>
+              <span className="demo-plan__track">
+                <span className={`demo-plan__bar demo-plan__bar--${i + 1}`} style={{ '--bar-color': bar.color }} />
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <Cursor className="demo-plan__cursor" />
+    </div>
+  );
+}
+
+// ③ 합격수기(저격왕): 글 작성 → "작성 완료" 클릭 → 목록으로 이동 → 등급 상승 팝업
 function StoryDemo() {
   return (
     <div className="demo demo-story">
@@ -124,5 +214,6 @@ function StoryDemo() {
 
 export const SHOWCASE_DEMOS = {
   recommend: RecommendDemo,
+  planner: PlannerDemo,
   story: StoryDemo,
 };
