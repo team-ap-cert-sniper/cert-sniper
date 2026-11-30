@@ -12,6 +12,8 @@ export default function LoginPage() {
   const location = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  // 로그인 상태 유지: 체크하면 브라우저를 닫아도 로그인 유지, 안 하면 탭을 닫을 때 로그아웃
+  const [remember, setRemember] = useState(false);
   const [errorLines, setErrorLines] = useState([]);
   const [submitting, setSubmitting] = useState(false);
 
@@ -25,7 +27,7 @@ export default function LoginPage() {
     setErrorLines([]);
     try {
       const data = await login({ email: normalizeEmail(email), password });
-      authStore.login(data);
+      authStore.login(data, { remember });
       // 로그인 필요 팝업에서 넘어왔으면 원래 화면으로, 아니면 메인으로
       navigate(location.state?.from ?? '/', { replace: true });
     } catch (err) {
@@ -91,6 +93,11 @@ export default function LoginPage() {
             </Link>
           </div>
         </div>
+
+        <label className="auth__remember">
+          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+          <span>로그인 상태 유지</span>
+        </label>
 
         <button type="submit" className="auth__primary auth__primary--small" disabled={submitting}>
           {submitting ? '로그인 중…' : '로그인'}

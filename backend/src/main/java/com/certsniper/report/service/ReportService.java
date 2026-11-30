@@ -52,7 +52,10 @@ public class ReportService {
         this.qualificationService = qualificationService;
     }
 
-    /** 본인 글 FORBIDDEN, 같은 글 재신고 DUPLICATE. 공개 글이면 즉시 숨김 + 이력 */
+    /**
+     * 본인 글 FORBIDDEN, 같은 글 재신고 DUPLICATE, 이미 숨김·재검토 대기 ALREADY_HIDDEN
+     * (대기 신고가 쌓이면 확정마다 작성자 누적 숨김이 중복으로 오름). 즉시 숨김 + 이력
+     */
     @Transactional
     public void reportPassStory(Long userId, Long storyId, ReportRequest request) {
         PassStory story = passStoryRepository.findById(storyId)
@@ -64,15 +67,15 @@ public class ReportService {
         if (passStoryReportRepository.existsByStoryIdAndReporterId(storyId, userId)) {
             throw new BusinessException(ErrorCode.DUPLICATE);
         }
+        if (!"PUBLISHED".equals(story.getStatus())) {
+            throw new BusinessException(ErrorCode.ALREADY_HIDDEN);
+        }
         PassStoryReport report = passStoryReportRepository.save(
                 PassStoryReport.of(storyId, userId, request.reportType()));
 
-        String previous = story.getStatus();
         passStoryService.hideByReport(storyId, request.reportType());
-        if ("PUBLISHED".equals(previous)) {
-            recordModeration(storyId, "REPORT_HIDE", userId, "REPORTER", report.getId(), request.reportType(),
-                    previous, "HIDDEN");
-        }
+        recordModeration(storyId, "REPORT_HIDE", userId, "REPORTER", report.getId(), request.reportType(),
+                "PUBLISHED", "HIDDEN");
     }
 
     /** 마이페이지 신고내역: 내 글에 들어온 신고, 최신순 */
@@ -103,8 +106,14 @@ public class ReportService {
     /** passstory 수정·삭제, admin 검토·재검토: 게시글 상태 변경 이력 기록 */
     @Transactional
     public void recordModeration(Long storyId, String action, Long actorId, String actorRole, Long reportId, String reasonCode, String previousStatus, String newStatus) {
+        recordModeration(storyId, action, actorId, actorRole, reportId, reasonCode, previousStatus, newStatus, null);
+    }
+
+    /** previousContent: 수정 전 글 내용 JSON (passstory 수정 시, 재검토 수정 전·후 비교용) */
+    @Transactional
+    public void recordModeration(Long storyId, String action, Long actorId, String actorRole, Long reportId, String reasonCode, String previousStatus, String newStatus, String previousContent) {
         passStoryModerationLogRepository.save(PassStoryModerationLog.of(
-                storyId, action, actorId, actorRole, reportId, reasonCode, previousStatus, newStatus));
+                storyId, action, actorId, actorRole, reportId, reasonCode, previousStatus, newStatus, previousContent));
     }
 
     /** admin 신고 목록 (status가 null이면 전체) */

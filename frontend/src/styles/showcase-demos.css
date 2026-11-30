@@ -1,0 +1,747 @@
+/*
+ * 메인 기능 소개 카드 안 미니 애니메이션 (ShowcaseDemos.jsx, 담당: 유다연)
+ * - 카드 크기에 맞춰 커지고 작아지도록 글자 · 간격을 cqw(카드 가로의 1%) 단위로 씀
+ * - 한 바퀴: 추천 6초 · 합격수기 7초, 끝나면 쉬지 않고 처음부터 무한 반복
+ *   (속도는 .demo의 --rec-loop, --story-loop 숫자만 바꾸면 전체가 같이 빨라지고 느려짐)
+ * - 움직임 줄이기 설정: 애니메이션 없이 대표 장면 한 장만 보여 줌 (각 요소의 기본 스타일)
+ */
+
+.demo {
+  --pink: #e8bcce;
+  --pink-dark: #dfa9be;
+  --pink-light: #fdf3f7;
+  --navy: #454b5a;
+  --lavender: #f1f3ff;
+  --line: #e4e7f5;
+  --rec-loop: 6s; /* 추천 카드 한 바퀴 (카드 1장당 2초) */
+  --story-loop: 7s; /* 합격수기 작성 → 등급 팝업 한 바퀴 */
+  position: absolute;
+  inset: 0;
+  color: #1f2328;
+  font-size: 1.8cqw;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.demo p,
+.demo small {
+  margin: 0;
+}
+
+.demo small {
+  font-size: 1.5cqw;
+  color: #6b7280;
+}
+
+/* 공통 부품 */
+.demo-heading {
+  font-size: 2.6cqw;
+  font-weight: 700;
+}
+
+.demo-pill {
+  position: absolute;
+  top: 5cqw;
+  left: 50%;
+  padding: 0.6cqw 2cqw;
+  border-radius: 999px;
+  background: var(--lavender);
+  color: var(--navy);
+  font-size: 1.6cqw;
+  font-weight: 600;
+  transform: translateX(-50%);
+}
+
+.demo-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3cqw 1.4cqw;
+  border-radius: 999px;
+  background: var(--pink-light);
+  color: #6d3b5e;
+  font-size: 1.5cqw;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.demo-input {
+  display: block;
+  padding: 1.4cqw 2cqw;
+  border: 0.2cqw solid var(--line);
+  border-radius: 1.6cqw;
+  background: #ffffff;
+}
+
+.demo-button {
+  display: inline-flex;
+  justify-content: center;
+  padding: 1.4cqw 3cqw;
+  border-radius: 999px;
+  background: var(--pink);
+  color: #4a2a3b;
+  font-weight: 700;
+}
+
+.demo-chips {
+  display: flex;
+  gap: 1.2cqw;
+}
+
+.demo-chip {
+  padding: 1cqw 2.2cqw;
+  border: 0.2cqw solid var(--line);
+  border-radius: 999px;
+  background: #ffffff;
+}
+
+.demo-chip.is-on {
+  border-color: var(--pink-dark);
+  background: var(--pink-light);
+}
+
+.demo-scene {
+  position: absolute;
+  inset: 6cqw 8cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 2.4cqw;
+}
+
+/* 커서 */
+.demo-cursor {
+  position: absolute;
+  z-index: 20;
+  width: 3.6cqw;
+  height: 3.6cqw;
+  pointer-events: none;
+}
+
+.demo-cursor svg {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.demo-cursor__ripple {
+  position: absolute;
+  top: -1.4cqw;
+  left: -1.4cqw;
+  width: 4cqw;
+  height: 4cqw;
+  border-radius: 50%;
+  background: rgba(232, 188, 206, 0.6);
+  opacity: 0;
+  transform: scale(0.2);
+}
+
+/* ───────── ① 맞춤 자격증 추천 (--rec-loop) ───────── */
+.demo-rec__track {
+  position: absolute;
+  top: 13cqw;
+  left: 50%;
+  width: 46cqw;
+  height: 50cqw;
+  transform: translateX(-50%);
+}
+
+.demo-rec__card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6cqw;
+  box-sizing: border-box;
+  padding: 3.4cqw;
+  border: 0.35cqw solid var(--pink);
+  border-radius: 3cqw;
+  background: #ffffff;
+  box-shadow: 0 1.2cqw 3cqw rgba(69, 75, 90, 0.1);
+  animation: demo-rec-spin var(--rec-loop) cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+
+/* 움직임 없을 때 기본 배치: 1번 가운데, 2번 오른쪽, 3번 왼쪽 */
+.demo-rec__card--1 {
+  z-index: 3;
+}
+
+.demo-rec__card--2 {
+  z-index: 1;
+  opacity: 0.55;
+  transform: translateX(56%) scale(0.84);
+  animation-delay: calc(var(--rec-loop) * -2 / 3);
+}
+
+.demo-rec__card--3 {
+  z-index: 1;
+  opacity: 0.55;
+  transform: translateX(-56%) scale(0.84);
+  animation-delay: calc(var(--rec-loop) * -1 / 3);
+}
+
+.demo-rec__rank {
+  color: #b06d8a;
+  font-size: 1.6cqw;
+  font-weight: 700;
+}
+
+.demo-rec__name {
+  font-size: 3.2cqw;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.demo-rec__type {
+  color: #6b7280;
+  font-size: 1.5cqw;
+}
+
+.demo-rec__tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.2cqw;
+  margin-top: 0.6cqw;
+}
+
+.demo-rec__tiles span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2cqw;
+  padding: 1.2cqw 1.4cqw;
+  border-radius: 1.4cqw;
+  background: var(--lavender);
+}
+
+.demo-rec__tiles b {
+  font-size: 1.8cqw;
+}
+
+.demo-rec__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+  font-size: 1.5cqw;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.demo-rec__primary {
+  padding: 1cqw 1.8cqw;
+  border-radius: 999px;
+  background: var(--pink);
+  color: #4a2a3b;
+}
+
+.demo-rec__dots {
+  position: absolute;
+  bottom: 5cqw;
+  left: 50%;
+  display: flex;
+  gap: 1.2cqw;
+  transform: translateX(-50%);
+}
+
+.demo-rec__dot {
+  width: 1.2cqw;
+  height: 1.2cqw;
+  border-radius: 999px;
+  background: var(--line);
+  animation: demo-rec-dot var(--rec-loop) ease infinite;
+}
+
+.demo-rec__dot--1 {
+  width: 3.2cqw;
+  background: var(--pink-dark);
+}
+
+.demo-rec__dot--2 {
+  animation-delay: calc(var(--rec-loop) * -2 / 3);
+}
+
+.demo-rec__dot--3 {
+  animation-delay: calc(var(--rec-loop) * -1 / 3);
+}
+
+/* 카드 한 장의 한 바퀴: 가운데 → 왼쪽 → (안 보이게) 오른쪽 → 가운데 */
+@keyframes demo-rec-spin {
+  0%,
+  27% {
+    z-index: 3;
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  33%,
+  58% {
+    z-index: 1;
+    opacity: 0.55;
+    transform: translateX(-56%) scale(0.84);
+  }
+  62% {
+    z-index: 0;
+    opacity: 0;
+    transform: translateX(-70%) scale(0.76);
+  }
+  64% {
+    z-index: 0;
+    opacity: 0;
+    transform: translateX(70%) scale(0.76);
+  }
+  67%,
+  94% {
+    z-index: 1;
+    opacity: 0.55;
+    transform: translateX(56%) scale(0.84);
+  }
+  100% {
+    z-index: 3;
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes demo-rec-dot {
+  0%,
+  27%,
+  100% {
+    width: 3.2cqw;
+    background: var(--pink-dark);
+  }
+  33%,
+  94% {
+    width: 1.2cqw;
+    background: var(--line);
+  }
+}
+
+/* ───────── ② 합격수기 · 저격왕 (--story-loop) ───────── */
+/* 0~34% 작성 · 36~96% 목록 · 52~92% 등급 상승 팝업 */
+.demo-story__form {
+  opacity: 0;
+  animation: demo-story-form var(--story-loop) ease infinite;
+}
+
+/* 움직임 없을 때는 목록 + 팝업 장면만 보임 */
+.demo-story__list {
+  gap: 1.8cqw;
+  animation: demo-story-list var(--story-loop) ease infinite;
+}
+
+.demo-story__title {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.demo-story__typing {
+  display: inline-block;
+  vertical-align: bottom;
+  animation: demo-story-typing var(--story-loop) steps(20, end) infinite;
+}
+
+.demo-story__textarea {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 1.6cqw;
+  box-sizing: border-box;
+  padding: 2cqw;
+  border: 0.2cqw solid var(--line);
+  border-radius: 1.6cqw;
+  background: #ffffff;
+}
+
+.demo-story__line {
+  height: 1.4cqw;
+  border-radius: 999px;
+  background: var(--lavender);
+  transform-origin: left center;
+}
+
+.demo-story__line--1 {
+  width: 92%;
+  animation: demo-story-line1 var(--story-loop) ease infinite;
+}
+
+.demo-story__line--2 {
+  width: 80%;
+  animation: demo-story-line2 var(--story-loop) ease infinite;
+}
+
+.demo-story__line--3 {
+  width: 86%;
+  animation: demo-story-line3 var(--story-loop) ease infinite;
+}
+
+.demo-story__line--4 {
+  width: 74%;
+  animation: demo-story-line4 var(--story-loop) ease infinite;
+}
+
+.demo-story__line--5 {
+  width: 48%;
+  animation: demo-story-line5 var(--story-loop) ease infinite;
+}
+
+.demo-story__submit {
+  align-self: flex-end;
+  margin-top: auto;
+  animation: demo-press var(--story-loop) ease infinite;
+}
+
+.demo-story__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6cqw;
+  padding: 2cqw 2.4cqw;
+  border: 0.2cqw solid var(--line);
+  border-radius: 2cqw;
+  background: #ffffff;
+  animation: demo-story-item var(--story-loop) cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+.demo-story__item p {
+  font-weight: 700;
+}
+
+.demo-story__item--2 {
+  animation-name: demo-story-item2;
+}
+
+.demo-story__item--3 {
+  animation-name: demo-story-item3;
+}
+
+.demo-story__modal {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: rgba(31, 35, 40, 0.35);
+  animation: demo-story-dim var(--story-loop) ease infinite;
+}
+
+/* 실제 등급 상승 알림(AlertModal) 모양: 흰 상자 + 문장 + 오른쪽 아래 확인 버튼 */
+.demo-story__popup {
+  display: flex;
+  flex-direction: column;
+  gap: 4cqw;
+  width: 74cqw;
+  box-sizing: border-box;
+  padding: 5cqw 4cqw 3.4cqw;
+  border-radius: 1.6cqw;
+  background: #ffffff;
+  box-shadow: 0 2cqw 5cqw rgba(31, 35, 40, 0.2);
+  animation: demo-story-pop var(--story-loop) cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+
+.demo-story__popup p {
+  color: #1e1b1c;
+  font-size: 2.2cqw;
+  font-weight: 500;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.demo-story__ok {
+  align-self: flex-end;
+  padding: 1.4cqw 3.4cqw;
+  border-radius: 1.4cqw;
+  background: var(--pink);
+  color: #6d3b5e;
+  font-size: 2cqw;
+  font-weight: 700;
+  box-shadow: 0 0.3cqw 1.2cqw rgba(232, 188, 206, 0.6);
+  animation: demo-story-ok var(--story-loop) ease infinite;
+}
+
+/* 커서 길: 제목 칸 → 작성 완료 버튼 → (목록으로 넘어가며 사라짐) */
+.demo-story__cursor {
+  top: 22%;
+  left: 60%;
+  opacity: 0;
+  animation: demo-story-cursor var(--story-loop) ease-in-out infinite;
+}
+
+.demo-story__cursor .demo-cursor__ripple {
+  animation: demo-story-ripple var(--story-loop) ease-out infinite;
+}
+
+/* 작성 완료 버튼이 눌렸다 올라옴 (32% 지점) */
+@keyframes demo-press {
+  0%,
+  31% {
+    transform: scale(1);
+    background: var(--pink);
+  }
+  32.5% {
+    transform: scale(0.95);
+    background: var(--pink-dark);
+  }
+  34%,
+  100% {
+    transform: scale(1);
+    background: var(--pink);
+  }
+}
+
+@keyframes demo-story-form {
+  0%,
+  33% {
+    opacity: 1;
+  }
+  37%,
+  96% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes demo-story-list {
+  0%,
+  35% {
+    opacity: 0;
+  }
+  39%,
+  93% {
+    opacity: 1;
+  }
+  97%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes demo-story-typing {
+  0%,
+  4% {
+    clip-path: inset(0 100% 0 0);
+  }
+  16%,
+  100% {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes demo-story-line1 {
+  0%,
+  15% {
+    transform: scaleX(0);
+  }
+  18%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes demo-story-line2 {
+  0%,
+  17% {
+    transform: scaleX(0);
+  }
+  20%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes demo-story-line3 {
+  0%,
+  19% {
+    transform: scaleX(0);
+  }
+  22%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes demo-story-line4 {
+  0%,
+  21% {
+    transform: scaleX(0);
+  }
+  24%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes demo-story-line5 {
+  0%,
+  23% {
+    transform: scaleX(0);
+  }
+  26%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes demo-story-item {
+  0%,
+  36% {
+    opacity: 0;
+    transform: translateY(3cqw);
+  }
+  42%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes demo-story-item2 {
+  0%,
+  39% {
+    opacity: 0;
+    transform: translateY(3cqw);
+  }
+  45%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes demo-story-item3 {
+  0%,
+  42% {
+    opacity: 0;
+    transform: translateY(3cqw);
+  }
+  48%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes demo-story-dim {
+  0%,
+  51% {
+    opacity: 0;
+  }
+  54%,
+  90% {
+    opacity: 1;
+  }
+  94%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes demo-story-pop {
+  0%,
+  52% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  57%,
+  90% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  94%,
+  100% {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@keyframes demo-story-ok {
+  0%,
+  85% {
+    transform: scale(1);
+    background: var(--pink);
+  }
+  86.5% {
+    transform: scale(0.94);
+    background: var(--pink-dark);
+  }
+  88%,
+  100% {
+    transform: scale(1);
+    background: var(--pink);
+  }
+}
+
+@keyframes demo-story-cursor {
+  0% {
+    top: 30%;
+    left: 70%;
+    opacity: 0;
+  }
+  3% {
+    opacity: 1;
+  }
+  6%,
+  18% {
+    top: 17%;
+    left: 40%;
+  }
+  28%,
+  32% {
+    top: 89%;
+    left: 85%;
+    opacity: 1;
+  }
+  36%,
+  70% {
+    top: 89%;
+    left: 85%;
+    opacity: 0;
+  }
+  74% {
+    top: 80%;
+    left: 70%;
+    opacity: 1;
+  }
+  84%,
+  88% {
+    top: 54%;
+    left: 77%;
+    opacity: 1;
+  }
+  92%,
+  100% {
+    top: 54%;
+    left: 77%;
+    opacity: 0;
+  }
+}
+
+@keyframes demo-story-ripple {
+  0%,
+  5%,
+  31.5%,
+  85.5% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  6%,
+  32.5%,
+  86.5% {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  9%,
+  35%,
+  89%,
+  100% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
+/* 움직임 줄이기: 애니메이션 끄고 대표 장면만 */
+@media (prefers-reduced-motion: reduce) {
+  .demo,
+  .demo * {
+    animation: none !important;
+  }
+}

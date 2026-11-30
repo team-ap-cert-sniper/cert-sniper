@@ -54,7 +54,7 @@ public class PassStoryModerationLog extends BaseTimeEntity {
     private String previousContent;
 
     public static PassStoryModerationLog of(Long storyId, String action, Long actorId, String actorRole,
-            Long reportId, String reasonCode, String previousStatus, String newStatus) {
+            Long reportId, String reasonCode, String previousStatus, String newStatus, String previousContent) {
         PassStoryModerationLog l = new PassStoryModerationLog();
         l.storyId = storyId;
         l.action = action;
@@ -64,6 +64,7 @@ public class PassStoryModerationLog extends BaseTimeEntity {
         l.reasonCode = reasonCode;
         l.previousStatus = previousStatus;
         l.newStatus = newStatus;
+        l.previousContent = previousContent;
         return l;
     }
 }

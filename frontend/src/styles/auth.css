@@ -236,6 +236,27 @@ main:has(> .auth-page) {
   text-decoration: underline;
 }
 
+/* ----- 로그인 상태 유지 체크박스 (로그인 화면) ----- */
+.auth__remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: -8px 0 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #454b5a;
+  cursor: pointer;
+  user-select: none;
+}
+
+.auth__remember input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #dfa9be;
+  cursor: pointer;
+}
+
 /* ----- 주요 버튼 (로그인 · 다음 · 비밀번호 변경 완료) ----- */
 .auth__primary {
   display: block;

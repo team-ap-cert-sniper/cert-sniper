@@ -3,7 +3,7 @@
  * 구성: ① 히어로(배너 + 사이드바) → ② 스크롤 애니메이션(ScrollShowcase, main-showcase.css) → ③ 인기 자격증
  * 히어로는 아래로 내려갈 때 흐려지고, 인기 자격증은 들어올 때 진해진다. (--enter, --exit: useScrollScene이 0 ~ 1로 넣어 줌)
  * 비율은 와이어프레임(1378 x 860) 기준: 왼쪽 여백 67, 배너 | 37 | 사이드바 210, 위 30 · 아래 71
- * 다른 팀원 부품(TodaySchedulePanel, TrendList)은 파일을 고치지 않고 이 파일 안에서만 배치를 잡는다.
+ * 다른 팀원 부품(MiniCalendar, DailyQuote, DaySchedule, TrendList)은 파일을 고치지 않고 이 파일 안에서만 모양을 잡는다.
  */
 
 /* 메인에서는 공통 .container 폭 제한(1200)을 풀고 화면 전체를 씀 */
@@ -52,54 +52,81 @@ main:has(> .main-page) {
   text-align: center;
 }
 
-/* 사이드바: 달력 위쪽 선을 배너 위쪽 선에 맞추고, 달력 → 사자성어 → 오늘의 일정 순서 */
+/*
+ * 사이드바: 플래너 다이어리 오른쪽과 같은 디자인
+ * 위: 작은 캘린더 카드 / 아래: "몇 월 며칠 일정" 카드 (사자성어 → 구분선 → 그날 일정)
+ * 일정이 많아 카드가 길어지면 사이드바 안에서만 스크롤
+ */
 .main-hero__side {
-  min-width: 0;
-}
-
-.main-hero__side .today-panel {
+  --side-line: #dde2f4;
+  --side-ink: #151b29;
+  --side-ink-sub: #585e72;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  align-items: center;
-  text-align: center;
+  min-width: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.main-hero__side::-webkit-scrollbar {
+  display: none;
 }
 
 .main-hero__side .mini-calendar {
+  flex: none;
   box-sizing: border-box;
   width: 100%;
+  border: 1px solid var(--side-line);
+  border-radius: 16px;
+  background: #ffffff;
 }
 
-.main-hero__side .daily-quote {
-  order: 1;
+.main-today {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  padding: 20px 16px;
+  border: 1px solid var(--side-line);
+  border-radius: 16px;
+  background: #ffffff;
+  color: var(--side-ink);
+  text-align: center;
 }
 
-.main-hero__side .daily-quote p {
+.main-today__title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.main-today .daily-quote {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--side-line);
+}
+
+.main-today .daily-quote p {
   margin: 0;
 }
 
-.main-hero__side .daily-quote__label {
-  font-size: 12px;
-  color: #9aa0b4;
+.main-today .daily-quote__label {
+  display: none;
 }
 
-.main-hero__side .daily-quote__idiom {
+.main-today .daily-quote__idiom {
   font-size: 15px;
-  font-weight: 700;
-  color: #111111;
+  font-weight: 600;
 }
 
-.main-hero__side .daily-quote__meaning {
-  font-size: 12px;
-  color: #454b5a;
+.main-today .daily-quote__idiom span {
+  display: block;
 }
 
-.main-hero__side .today-panel__date {
-  order: 2;
-  margin: 8px 0 0;
-  font-size: 18px;
-  font-weight: 500;
-  color: #111111;
+.main-today .daily-quote__meaning {
+  margin-top: 6px;
+  color: var(--side-ink-sub);
+  font-size: 14px;
 }
 
 /* ───────── 2. 기능 소개 스크롤 애니메이션 (ScrollShowcase, main-showcase.css) ───────── */

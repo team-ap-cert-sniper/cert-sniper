@@ -68,10 +68,13 @@ class ReportServiceTest {
     }
 
     @Test
-    void 이미_숨김인_글_신고는_이력_없음() {
-        stored("HIDDEN");
-        service.reportPassStory(REPORTER, STORY, abuse);
-        verify(reportRepo).save(any());
+    void 숨김_재검토_대기_글_신고는_ALREADY_HIDDEN() {
+        for (String status : new String[] {"HIDDEN", "REVIEW_PENDING"}) {
+            stored(status);
+            assertEquals(ErrorCode.ALREADY_HIDDEN,
+                    assertThrows(BusinessException.class, () -> service.reportPassStory(REPORTER, STORY, abuse)).getErrorCode());
+        }
+        verify(reportRepo, never()).save(any());
         verify(logRepo, never()).save(any());
     }
 

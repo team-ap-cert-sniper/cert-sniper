@@ -1,8 +1,11 @@
-import { useEffect } from 'react';
-import TodaySchedulePanel from '@/components/planner/TodaySchedulePanel';
+import { useEffect, useState } from 'react';
+import DailyQuote from '@/components/planner/DailyQuote';
+import DaySchedule from '@/components/planner/DaySchedule';
+import MiniCalendar from '@/components/planner/MiniCalendar';
 import TrendList from '@/components/qualification/TrendList';
 import useScrollScene from '@/hooks/useScrollScene';
 import ScrollShowcase from '@/pages/Main/components/ScrollShowcase';
+import { toDateString } from '@/utils/date';
 import '@/styles/main.css';
 
 // 메인 페이지 (VIEW-01, 담당: 유다연)
@@ -10,6 +13,9 @@ import '@/styles/main.css';
 export default function MainPage() {
   const heroRef = useScrollScene(1);
   const popularRef = useScrollScene();
+  // 사이드바 달력에서 고른 날짜 (처음엔 오늘). 플래너 다이어리 사이드바와 같은 구성
+  const [selectedDate, setSelectedDate] = useState(() => toDateString(new Date()));
+  const [, month, day] = selectedDate.split('-').map(Number);
 
   // 메인에 들어오면 항상 맨 위(히어로)부터 보이게.
   // 브라우저·라우터가 이전 스크롤 위치를 기억해서 중간부터 열리는 것을 막는다.
@@ -34,9 +40,17 @@ export default function MainPage() {
             합격 준비까지 저격해 탕탕
           </p>
         </div>
-        {/* 작은 캘린더 · 사자성어 · 오늘의 일정 (박준성님 부품, 파일 수정 없이 메인에서만 배치·순서 조정) */}
+        {/* 플래너 다이어리 사이드바와 같은 모양: 작은 캘린더 카드 + "몇 월 며칠 일정" 카드(사자성어 · 그날 일정)
+            박준성님 부품(MiniCalendar, DailyQuote, DaySchedule)은 파일 수정 없이 그대로 가져다 씀 */}
         <aside className="main-hero__side">
-          <TodaySchedulePanel />
+          <MiniCalendar selectedDate={selectedDate} onSelectDate={setSelectedDate} />
+          <section className="main-today">
+            <h2 className="main-today__title">
+              {month}월 {day}일 일정
+            </h2>
+            <DailyQuote />
+            <DaySchedule date={selectedDate} />
+          </section>
         </aside>
       </section>
 

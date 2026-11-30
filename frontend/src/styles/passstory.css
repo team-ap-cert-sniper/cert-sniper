@@ -27,6 +27,17 @@
   color: var(--ps-ink);
 }
 
+.ps,
+.mypage {
+  cursor: default;
+}
+
+/* cursor는 상속되므로 입력 칸만 텍스트 커서로 되돌림 */
+.ps :is(input:not([type='checkbox']):not([type='radio']), textarea, [contenteditable]),
+.mypage :is(input:not([type='checkbox']):not([type='radio']), textarea, [contenteditable]) {
+  cursor: text;
+}
+
 .ps .sr-only,
 .mypage .sr-only {
   position: absolute;
@@ -526,6 +537,7 @@
   color: var(--ps-ink-sub);
   line-height: 1.8;
   word-break: keep-all;
+  overflow-wrap: anywhere; /* 띄어쓰기 없는 긴 글이 박스를 넘지 않게 */
 }
 
 .ps-detail__actions {
