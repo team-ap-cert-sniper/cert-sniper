@@ -94,8 +94,9 @@ export default function Timeline({
     };
   }, [bucket, requestKey]);
 
-  // 불러오는 구간이 바뀔 때만 불러오는 중 표시 (삭제 후 다시 불러올 때는 기존 화면 유지)
-  const loading = result.key === null || result.key.split('#')[0] !== bucket;
+  // 처음 한 번만 '불러오는 중'. 구간이 바뀌어 다시 불러오는 동안에는 이미 불러온 일정을 그대로 보여 준다
+  // (불러온 범위가 넉넉해서 넘긴 주도 대부분 이미 들어 있다 → 주를 넘길 때 화면이 비지 않게)
+  const loading = result.key === null;
 
   // ===== 끌어서(마우스·트랙패드) 주 넘기기 =====
   const gridRef = useRef(null);
@@ -130,6 +131,12 @@ export default function Timeline({
         g.busy = false;
       }, 400);
     }, SWIPE_MS);
+  };
+
+  /** ‹ › 버튼: 끌어서 넘긴 것과 똑같이 옆 주로 넘어간다 (1 = 다음 주, -1 = 지난주) */
+  const moveWeek = (direction) => {
+    if (gesture.current.busy) return;
+    finishSwipe(-direction * weekWidth());
   };
 
   const onPointerDown = (event) => {
@@ -184,7 +191,7 @@ export default function Timeline({
     element.addEventListener('wheel', onWheel, { passive: false });
     return () => element.removeEventListener('wheel', onWheel);
   });
-  const data = loading ? null : result.data;
+  const data = result.data;
   const days = Array.from({ length: STRIP_DAYS }, (_, i) => addDays(stripStart, i));
   const today = todayString();
   const selectedColumn = diffDays(stripStart, selectedDate);
@@ -235,6 +242,24 @@ export default function Timeline({
       >
         <div className="timeline__head-title">학습 과목</div>
         <div className="timeline__days" ref={daysRef}>
+          <button
+            type="button"
+            className="timeline__nav timeline__nav--prev"
+            onClick={() => moveWeek(-1)}
+            aria-label="지난주"
+            title="지난주 (옆으로 끌어서 넘길 수도 있어요)"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            className="timeline__nav timeline__nav--next"
+            onClick={() => moveWeek(1)}
+            aria-label="다음 주"
+            title="다음 주 (옆으로 끌어서 넘길 수도 있어요)"
+          >
+            ›
+          </button>
           <div className="timeline__strip">
             {days.map((date, index) => {
               // 주의 첫 칸과 1일에만 월 표시
