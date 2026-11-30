@@ -90,3 +90,16 @@
   font-weight: 600;
   text-align: center;
 }
+
+/* 미니 애니메이션이 들어간 카드 (ShowcaseDemos.jsx, showcase-demos.css) */
+.showcase__card--demo {
+  position: relative;
+  container-type: size; /* 안쪽 글자·간격을 카드 크기(cqw) 기준으로 */
+  padding: 0;
+  overflow: hidden;
+  background: #f8f9fc;
+  color: #1f2328;
+  font-size: inherit;
+  font-weight: 400;
+  text-align: left;
+}

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { SHOWCASE_DEMOS } from '@/pages/Main/components/ShowcaseDemos';
 import '@/styles/main-showcase.css';
 
 const STEPS = [
@@ -6,7 +7,8 @@ const STEPS = [
     word: 'Recommend',
     title: '맞춤 자격증 추천',
     desc: '내 전공과 학년에 딱 맞는 자격증',
-    card: '전공 맞춤 자격증 추천 애니메이션',
+    card: '추천 자격증 카드가 차례로 돌아가며 보이는 화면',
+    demo: 'recommend',
     align: 'right',
   },
   {
@@ -20,7 +22,8 @@ const STEPS = [
     word: 'Story',
     title: '합격수기',
     desc: '먼저 합격한 사람들의 이야기',
-    card: '합격수기 애니메이션',
+    card: '합격수기를 작성하고 저격 등급이 올라가는 화면',
+    demo: 'story',
     align: 'right',
   },
 ];
@@ -28,6 +31,21 @@ const STEPS = [
 const MIN_OPACITY = 0.12;
 // 마지막 단어가 사라지는 속도: 마지막 장면을 0.4화면(1 / 2.5) 지나면 완전히 사라짐
 const LAST_FADE_SPEED = 2.5;
+
+// 미니 애니메이션 카드 (멈추지 않고 계속 무한 반복). demo가 없는 단계(Planner)는 지금처럼 회색 글자 카드
+function DemoCard({ step }) {
+  const Demo = SHOWCASE_DEMOS[step.demo];
+
+  if (!Demo) {
+    return <div className="showcase__card">{step.card}</div>;
+  }
+
+  return (
+    <div className="showcase__card showcase__card--demo" role="img" aria-label={step.card}>
+      <Demo />
+    </div>
+  );
+}
 
 export default function ScrollShowcase() {
   const rootRef = useRef(null);
@@ -91,7 +109,7 @@ export default function ScrollShowcase() {
           <div className="showcase__item">
             <h2 className="showcase__title">{step.title}</h2>
             <p className="showcase__desc">{step.desc}</p>
-            <div className="showcase__card">{step.card}</div>
+            <DemoCard step={step} />
           </div>
         </div>
       ))}
