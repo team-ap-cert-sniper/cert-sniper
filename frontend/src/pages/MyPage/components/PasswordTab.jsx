@@ -8,6 +8,7 @@ import FieldError from '@/components/common/FieldError';
 import Loading from '@/components/common/Loading';
 import { errorMessage } from '@/components/passstory/utils';
 import { authStore } from '@/store/authStore';
+import { MESSAGES, isValidPassword } from '@/utils/authRules';
 
 export default function PasswordTab() {
   const navigate = useNavigate();
@@ -27,6 +28,10 @@ export default function PasswordTab() {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (!isValidPassword(form.next)) {
+      setError(MESSAGES.passwordRule);
+      return;
+    }
     if (form.next !== form.confirm) {
       setError('새 비밀번호와 확인이 일치하지 않습니다.');
       return;
@@ -86,6 +91,8 @@ export default function PasswordTab() {
                   id="pw-next"
                   type="password"
                   autoComplete="new-password"
+                  placeholder={MESSAGES.passwordRule}
+                  maxLength={20}
                   value={form.next}
                   onChange={set('next')}
                   required

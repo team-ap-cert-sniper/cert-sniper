@@ -37,6 +37,7 @@ export default function SearchSelect({
         placeholder={placeholder}
         disabled={disabled}
         onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
         onChange={(e) => setQuery(e.target.value)}
       />
       {open && items.length > 0 && (

@@ -295,6 +295,16 @@
   box-shadow: 0 0 0 1px var(--ps-line);
 }
 
+a.mypage-tag {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.mypage-tag:hover {
+  color: var(--ps-plum);
+  box-shadow: 0 0 0 1px var(--ps-plum);
+}
+
 .mypage-tag button {
   padding: 0;
   border: 0;
@@ -327,16 +337,6 @@
 
 .fav-card__heart {
   align-self: flex-start;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ps-pink);
-  font-size: 26px;
-  line-height: 1;
-}
-
-.fav-card__heart:hover {
-  color: var(--ps-pink-soft);
 }
 
 .fav-card__body {

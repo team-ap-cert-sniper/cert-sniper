@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { getOptions } from '@/api/optionApi';
 import { getMyProfile, updateMyProfile } from '@/api/userApi';
 import FieldError from '@/components/common/FieldError';
@@ -30,7 +31,6 @@ function toForm(p) {
     major_name: p.major_name ?? '',
     grade: p.grade ?? '',
     owned: p.owned_certificates.map((c) => ({ jmcd: c.jmcd, name: c.jmfldnm ?? c.cert_name })),
-    certInput: '',
   };
 }
 
@@ -128,9 +128,16 @@ export default function ProfileTab() {
             ) : (
               <span className="mypage-tags">
                 {profile.owned_certificates.map((c) => (
-                  <span key={`${c.jmcd ?? ''}:${c.jmfldnm ?? c.cert_name}`} className="mypage-tag">
-                    {c.jmfldnm ?? c.cert_name}
-                  </span>
+                  // 예전에 직접 입력한 자격증(jmcd 없음)은 상세 페이지가 없어 글자만
+                  c.jmcd ? (
+                    <Link key={c.jmcd} to={`/qualifications/${c.jmcd}`} className="mypage-tag">
+                      {c.jmfldnm}
+                    </Link>
+                  ) : (
+                    <span key={`:${c.cert_name}`} className="mypage-tag">
+                      {c.cert_name}
+                    </span>
+                  )
                 ))}
               </span>
             )}
@@ -258,30 +265,6 @@ export default function ProfileTab() {
               getLabel={(item) => item.jmfldnm}
               onSelect={(item) => addOwned({ jmcd: item.jmcd, name: item.jmfldnm })}
             />
-          </div>
-          <div className="mypage-field mypage-field--half">
-            <label htmlFor="profile-cert-name" className="mypage-label">
-              목록에 없는 자격증 직접 입력
-            </label>
-            <div className="mypage-inline">
-              <input
-                id="profile-cert-name"
-                maxLength={100}
-                value={form.certInput}
-                onChange={(e) => update({ certInput: e.target.value })}
-              />
-              <button
-                type="button"
-                className="btn btn--primary"
-                disabled={!form.certInput.trim()}
-                onClick={() => {
-                  addOwned({ jmcd: null, name: form.certInput.trim() });
-                  update({ certInput: '' });
-                }}
-              >
-                추가
-              </button>
-            </div>
           </div>
         </fieldset>
 

@@ -1,13 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getFavorites, removeFavorite } from '@/api/favoriteApi';
+import { addFavorite, getFavorites, removeFavorite } from '@/api/favoriteApi';
 import EmptyState from '@/components/common/EmptyState';
 import Loading from '@/components/common/Loading';
 import { errorMessage } from '@/components/passstory/utils';
+import { BookmarkIcon } from '@/pages/Recommend/components/RecommendCard';
+import '@/styles/recommend.css';
 
 export default function FavoriteTab() {
   const [items, setItems] = useState(null);
   const [error, setError] = useState('');
+  // 찜 해제한 종목: 목록에 남겨 두고 하트만 비움 (다시 누르면 재등록). 새로고침하면 목록에서 빠짐
+  const [off, setOff] = useState(new Set());
 
   useEffect(() => {
     getFavorites()
@@ -15,17 +19,26 @@ export default function FavoriteTab() {
       .catch((e) => setError(errorMessage(e)));
   }, []);
 
-  const remove = (jmcd) =>
-    removeFavorite(jmcd)
-      .then(() => setItems((list) => list.filter((f) => f.jmcd !== jmcd)))
+  const toggle = (jmcd) => {
+    const wasOff = off.has(jmcd);
+    (wasOff ? addFavorite(jmcd) : removeFavorite(jmcd))
+      .then(() =>
+        setOff((prev) => {
+          const next = new Set(prev);
+          if (wasOff) next.delete(jmcd);
+          else next.add(jmcd);
+          return next;
+        }),
+      )
       .catch((e) => setError(errorMessage(e)));
+  };
 
   if (!items && !error) return <Loading />;
 
   return (
     <section>
       <h2 className="mypage-title">
-        관심 자격증 {items && <span className="ps-chip ps-chip--pink">총 {items.length}건</span>}
+        관심 자격증 {items && <span className="ps-chip ps-chip--pink">총 {items.length - off.size}건</span>}
       </h2>
       {error && <p className="field-error">{error}</p>}
       {items?.length === 0 && (
@@ -40,12 +53,12 @@ export default function FavoriteTab() {
           <article key={f.jmcd} className="fav-card mypage-card">
             <button
               type="button"
-              className="fav-card__heart"
-              aria-label={`${f.jmfldnm} 찜 해제`}
-              title="찜 해제"
-              onClick={() => remove(f.jmcd)}
+              className={off.has(f.jmcd) ? 'recommend-card__favorite fav-card__heart' : 'recommend-card__favorite fav-card__heart is-active'}
+              aria-pressed={!off.has(f.jmcd)}
+              onClick={() => toggle(f.jmcd)}
             >
-              ♥
+              {off.has(f.jmcd) ? '찜하기' : '찜 해제'}
+              <BookmarkIcon />
             </button>
             <div className="fav-card__body">
               <h3>

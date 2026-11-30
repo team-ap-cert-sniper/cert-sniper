@@ -67,7 +67,7 @@ function Tile({ label, value, note }) {
 }
 
 // 찜하기 책갈피 아이콘
-function BookmarkIcon() {
+export function BookmarkIcon() {
   return (
     <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
       <path d="M6 3h12v18l-6-4.5L6 21z" fill="currentColor" className="recommend-card__mark" stroke="currentColor" />

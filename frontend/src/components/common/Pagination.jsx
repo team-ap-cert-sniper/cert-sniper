@@ -10,7 +10,7 @@ export default function Pagination({ page, total, size, onChange }) {
 
   return (
     <nav className="pagination">
-      <button type="button" className="btn--link" disabled={start === 0} onClick={() => onChange(start - 1)}>
+      <button type="button" className="btn--link" disabled={page === 0} onClick={() => onChange(page - 1)}>
         이전
       </button>
       {pages.map((p) => (
@@ -23,7 +23,7 @@ export default function Pagination({ page, total, size, onChange }) {
           {p + 1}
         </button>
       ))}
-      <button type="button" className="btn--link" disabled={end >= totalPages} onClick={() => onChange(end)}>
+      <button type="button" className="btn--link" disabled={page >= totalPages - 1} onClick={() => onChange(page + 1)}>
         다음
       </button>
     </nav>

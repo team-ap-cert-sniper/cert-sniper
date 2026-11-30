@@ -165,6 +165,17 @@ public class UserService {
         }
     }
 
+    /** auth 로그인: 탈퇴 대기면 ACTIVE로 되돌리고 이력 기록 (아니면 그대로) */
+    @Transactional
+    public void cancelWithdrawal(Long userId) {
+        User u = getUser(userId);
+        if ("WITHDRAWAL_PENDING".equals(u.getStatus())) {
+            u.activate();
+            accountStatusHistoryRepository.save(AccountStatusHistory.of(
+                    userId, "WITHDRAW_CANCEL", "WITHDRAWAL_PENDING", "ACTIVE", null, null, null));
+        }
+    }
+
     /** passstory·admin 목록: 작성자 닉네임 (회원 ID → 닉네임) */
     public Map<Long, String> getNicknames(Collection<Long> userIds) {
         return userRepository.findAllById(userIds).stream()

@@ -91,6 +91,7 @@ public class AuthService {
      * 로그인 (AUTH-02).
      * 이메일이 없거나 비밀번호가 틀리거나 탈퇴 확정 계정이면 같은 문구(LOGIN_FAILED)로 막는다.
      * 정지 기간이 끝났으면 ACTIVE로 되돌린 뒤, 아직 정지 중이면 정지 종료 일시를 안내한다.
+     * 탈퇴 대기(7일 유예) 중에 로그인하면 탈퇴 신청을 철회한다.
      */
     @Transactional
     public LoginResponse login(LoginRequest request) {
@@ -102,6 +103,7 @@ public class AuthService {
         }
         userService.releaseExpiredSuspension(user.getId());
         requireNotSuspended(user);
+        userService.cancelWithdrawal(user.getId());
         return issueTokens(user, UUID.randomUUID().toString());
     }
 

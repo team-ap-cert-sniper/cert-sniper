@@ -129,6 +129,15 @@ class PassStoryServiceTest {
     }
 
     @Test
+    void 같은_자격증_후기_중복은_DUPLICATE() {
+        stored("PUBLISHED");
+        when(repo.existsActiveByUserAndJmcd(AUTHOR, "1320", null)).thenReturn(true);
+        when(repo.existsActiveByUserAndJmcd(AUTHOR, "1320", STORY)).thenReturn(true);
+        assertCode(ErrorCode.DUPLICATE, () -> service.createPassStory(AUTHOR, request("후기")));
+        assertCode(ErrorCode.DUPLICATE, () -> service.updatePassStory(AUTHOR, STORY, request("후기")));
+    }
+
+    @Test
     void 이스케이프로_1500자를_넘으면_VALIDATION_ERROR() {
         assertCode(ErrorCode.VALIDATION_ERROR, () -> service.createPassStory(AUTHOR, request("&".repeat(1500))));
     }

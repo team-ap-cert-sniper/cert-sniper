@@ -161,6 +161,7 @@ public class PassStoryService {
     @Transactional
     public RankUpResponse createPassStory(Long userId, PassStoryRequest request) {
         qualificationName(request.jmcd());
+        requireNewCert(userId, request.jmcd(), null);
         passStoryRepository.save(PassStory.create(userId, request, sanitizeBody(request.body())));
         return rankService.recalculate(userId);
     }
@@ -170,6 +171,7 @@ public class PassStoryService {
     public void updatePassStory(Long userId, Long storyId, PassStoryRequest request) {
         PassStory s = findOwnedActive(userId, storyId);
         qualificationName(request.jmcd());
+        requireNewCert(userId, request.jmcd(), storyId);
         String previous = s.getStatus();
         boolean published = "PUBLISHED".equals(previous);
         String next = published ? "PUBLISHED" : "REVIEW_PENDING";
@@ -239,6 +241,13 @@ public class PassStoryService {
                 s.clearHidden();
             }
             default -> s.changeStatus(newStatus);
+        }
+    }
+
+    /** 한 계정은 자격증당 후기 1개 (삭제 글 제외). 숨김 글도 포함해 막음 */
+    private void requireNewCert(Long userId, String jmcd, Long excludeId) {
+        if (passStoryRepository.existsActiveByUserAndJmcd(userId, jmcd, excludeId)) {
+            throw new BusinessException(ErrorCode.DUPLICATE, "이미 후기를 작성한 자격증입니다.");
         }
     }
 

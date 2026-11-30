@@ -41,9 +41,24 @@ public class PasswordService {
         emailVerificationService.clearVerified(email, EmailVerificationService.PURPOSE_PASSWORD_RESET);
     }
 
-    /** 비밀번호 변경 (AUTH-06, 마이페이지 · 담당: 최기완) */
+    /**
+     * 비밀번호 변경 (AUTH-06, 마이페이지 · 담당: 최기완).
+     * 1) 새 비밀번호 규칙 2) PASSWORD_CHANGE 이메일 인증 3) 현재 비밀번호 일치 4) 현재와 다른 값
+     * → 저장 후 모든 기기 로그아웃
+     */
     @Transactional
     public void changePassword(Long userId, PasswordChangeRequest request) {
-        throw new BusinessException(ErrorCode.NOT_IMPLEMENTED);
+        AuthRules.requireValidPassword(request.newPassword());
+        User user = userService.getUser(userId);
+        emailVerificationService.checkVerified(user.getEmail(), EmailVerificationService.PURPOSE_PASSWORD_CHANGE);
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "현재 비밀번호가 일치하지 않습니다.");
+        }
+        if (passwordEncoder.matches(request.newPassword(), user.getPassword())) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "현재 비밀번호와 다른 비밀번호를 입력해 주세요.");
+        }
+        userService.updatePassword(userId, passwordEncoder.encode(request.newPassword()));
+        authService.revokeAllTokens(userId);
+        emailVerificationService.clearVerified(user.getEmail(), EmailVerificationService.PURPOSE_PASSWORD_CHANGE);
     }
 }
