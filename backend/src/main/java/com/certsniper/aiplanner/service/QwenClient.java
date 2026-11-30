@@ -89,9 +89,17 @@ public class QwenClient {
         }
     }
 
-    /** 설문 내용으로 질문(프롬프트)을 만든다 */
+    /** 설문 내용으로 질문(프롬프트)을 만든다 (일정바 최대 5개) */
     static String buildPrompt(String qualificationName, String gradeLevel, String examSubjects,
                               SurveyRequest survey, int totalDays, int studyDayCount) {
+        return buildPrompt(qualificationName, gradeLevel, examSubjects, survey, totalDays, studyDayCount,
+                AiPlanValidator.MAX_BARS);
+    }
+
+    /** 설문 내용으로 질문(프롬프트)을 만든다. maxBars: AI가 만들 수 있는 일정바 수 (직접 만든 과목 수를 뺀 값) */
+    static String buildPrompt(String qualificationName, String gradeLevel, String examSubjects,
+                              SurveyRequest survey, int totalDays, int studyDayCount, int maxBars) {
+        String barCount = maxBars >= 3 ? "3~" + maxBars : maxBars == 1 ? "1" : "1~" + maxBars;
         String subjects = examSubjects == null || examSubjects.isBlank() ? "정보 없음"
                 : examSubjects.length() > MAX_SUBJECTS_LENGTH ? examSubjects.substring(0, MAX_SUBJECTS_LENGTH)
                 : examSubjects;
@@ -105,7 +113,7 @@ public class QwenClient {
                 - 비율: 이론 %d%% / 문제 풀이 %d%%
 
                 규칙:
-                1. 일정바는 3~5개, 공부하는 순서대로 쓴다.
+                1. 일정바는 %s개, 공부하는 순서대로 쓴다.
                 2. 앞쪽은 과목별 이론, 뒤쪽은 문제 풀이, 마지막은 기출·모의고사로 마무리한다.
                 3. days는 그 일정바에 쓸 대략적인 일수(정수)다. 이론과 문제 풀이 비율을 지켜서 나눈다.
                 4. title은 20자 이내, topics는 일정바마다 2~8개이고 각각 15자 이내의 구체적인 공부 주제다.
@@ -115,6 +123,6 @@ public class QwenClient {
                 qualificationName,
                 gradeLevel == null || gradeLevel.isBlank() ? "" : " (" + gradeLevel + ")",
                 subjects, totalDays, studyDayCount, survey.dailyHours(), survey.baseLevel(),
-                survey.theoryRatio(), 100 - survey.theoryRatio());
+                survey.theoryRatio(), 100 - survey.theoryRatio(), barCount);
     }
 }

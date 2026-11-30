@@ -14,10 +14,10 @@ import ConfirmModal from '@/components/common/ConfirmModal';
 import useDebounce from '@/hooks/useDebounce';
 import useOptions from '@/hooks/useOptions';
 import ExamRoundPicker from '@/pages/Planner/components/ExamRoundPicker';
+import { PLANNER_COLORS } from '@/pages/Planner/plannerColors';
 import { diffDays } from '@/pages/Planner/plannerDate';
 
-/** 고를 수 있는 일정 색: 팀 화면의 분홍·라벤더 톤에 맞춘 8색 (채도·밝기를 비슷하게). 앞 6색은 AI 자동 색과 같음 */
-const COLORS = ['#D98BA6', '#A98BD9', '#7FA3E0', '#6CC3B9', '#F2B36B', '#E88A7D', '#93C08A', '#8C93A8'];
+const COLORS = PLANNER_COLORS;
 /** 당일 일정은 일정바 이름을 받지 않고 이 이름으로 저장 (타임라인에서 한 줄로 모임) */
 const SINGLE_DAY_TITLE = '당일 일정';
 const MAX_TEXT = 100;
@@ -67,9 +67,12 @@ const barValues = (card) =>
     : { title: card.title.trim(), start: card.start, end: card.end, single: false };
 
 /** 입력 검사: 문제가 있으면 안내 문구, 없으면 null */
-function validate(cards, personal) {
+function validate(cards, personal, originalSubjectCount) {
   const subjects = new Set(cards.map((card) => barValues(card).title));
-  if (!personal && subjects.size > MAX_SUBJECTS) return `학습 과목은 최대 ${MAX_SUBJECTS}개까지 만들 수 있습니다.`;
+  // 과목이 늘어날 때만 막는다 (예전 데이터로 이미 5개를 넘었어도 고치기·지우기는 되게)
+  if (!personal && subjects.size > MAX_SUBJECTS && subjects.size > originalSubjectCount) {
+    return `학습 과목은 최대 ${MAX_SUBJECTS}개까지 만들 수 있습니다.`;
+  }
 
   for (const card of cards) {
     const { title, start, end, single } = barValues(card);
@@ -105,6 +108,7 @@ export default function ScheduleModal({
   personalSchedule,
   bars,
   focusTitle,
+  startWithNewCard = false,
   usedColors,
   onClose,
   onSaved,
@@ -120,9 +124,11 @@ export default function ScheduleModal({
     adding && !picked && debouncedKeyword ? { query: debouncedKeyword, limit: 8 } : null,
   );
   const [round, setRound] = useState({ scheduleId: '', examDate: '' });
-  const [cards, setCards] = useState(() =>
-    [...bars].sort((a, b) => a.start_date.localeCompare(b.start_date) || a.id - b.id).map(toCard),
-  );
+  const [cards, setCards] = useState(() => {
+    const list = [...bars].sort((a, b) => a.start_date.localeCompare(b.start_date) || a.id - b.id).map(toCard);
+    // 타임라인 빈 줄의 + 로 열면 새 과목 카드를 하나 붙여서 연다
+    return startWithNewCard ? [...list, emptyCard()] : list;
+  });
   const [removedIds, setRemovedIds] = useState([]);
   const [color, setColor] = useState(
     () => originalColor ?? COLORS.find((choice) => !usedColors.has(choice)) ?? COLORS[0],
@@ -138,10 +144,14 @@ export default function ScheduleModal({
   // 누른 과목 카드가 보이게 스크롤
   useEffect(() => {
     const card = bars.find((bar) => bar.title === focusTitle);
+    if (startWithNewCard && bodyRef.current) {
+      bodyRef.current.scrollTop = bodyRef.current.scrollHeight; // 새로 붙인 카드가 보이게 맨 아래로
+      return;
+    }
     const node = card && cardRefs.current.get(`bar-${card.id}`);
     // 창 안의 가운데 영역만 스크롤 (페이지·배경은 움직이지 않게)
     if (node && bodyRef.current) bodyRef.current.scrollTop = node.offsetTop - bodyRef.current.offsetTop - 16;
-  }, [bars, focusTitle]);
+  }, [bars, focusTitle, startWithNewCard]);
 
   const colorChoices =
     !originalColor || COLORS.includes(originalColor.toUpperCase()) ? COLORS : [originalColor, ...COLORS];
@@ -181,7 +191,8 @@ export default function ScheduleModal({
           : round.scheduleId && !round.examDate
             ? '시험 회차를 골랐다면 시험일도 선택해 주세요.'
             : null);
-    const error = nameError || addError || validate(cards, personal);
+    const originalSubjectCount = new Set(bars.map((bar) => (bar.is_single_day ? SINGLE_DAY_TITLE : bar.title))).size;
+    const error = nameError || addError || validate(cards, personal, originalSubjectCount);
     if (error) {
       setMessage(error);
       return;

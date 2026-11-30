@@ -53,14 +53,24 @@ public class AiPlannerService {
         QualificationDetailResponse.QualificationInfo info = qualificationService.getInfo(request.jmcd());
         targetExamService.validateBeforeAiPlan(userId, info.jmcd(), request.examScheduleId(), request.examDate());
 
+        // 학습 과목은 직접 만든 것과 합쳐 최대 5줄 → AI는 남은 칸만큼만 만든다 (A안: 직접 만든 과목은 유지)
+        int manualSubjects = targetExamService.findIdByJmcd(userId, info.jmcd())
+                .map(plannerService::countManualSubjects)
+                .orElse(0);
+        int maxBars = AiPlanValidator.MAX_BARS - manualSubjects;
+        if (maxBars <= 0) {
+            throw new BusinessException(ErrorCode.LIMIT_EXCEEDED, "직접 만든 학습 과목이 이미 " + AiPlanValidator.MAX_BARS
+                    + "개라 AI 일정을 더 만들 수 없어요. 플래너에서 과목을 지운 뒤 다시 시도해 주세요.");
+        }
+
         // 2. AI 초안 받기
         int totalDays = (int) ChronoUnit.DAYS.between(request.startDate(), request.examDate());
         int studyDayCount = (int) request.startDate().datesUntil(request.examDate())
                 .filter(day -> request.studyDays().contains(day.getDayOfWeek()))
                 .count();
         String prompt = QwenClient.buildPrompt(info.jmfldnm(), info.gradeLevel(), info.examSubjects(),
-                request, totalDays, studyDayCount);
-        AiDraft draft = aiPlanValidator.sanitize(qwenClient.requestDraft(prompt));
+                request, totalDays, studyDayCount, maxBars);
+        AiDraft draft = aiPlanValidator.sanitize(qwenClient.requestDraft(prompt), maxBars);
 
         // 3. 서버가 날짜·일일 항목 계산 후 검사
         AiPlanResponse plan = dailyPointPlanner.expand(info.jmcd(), request, draft);

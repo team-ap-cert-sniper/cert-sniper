@@ -216,7 +216,7 @@ export default function AiPlannerPage() {
           <button
             type="button"
             className="ai-planner__direct"
-            onClick={() => navigate('/planner', { state: { openAdd: true } })}
+            onClick={() => navigate('/planner', exam ? { state: { addJmcd: exam.jmcd } } : undefined)}
           >
             직접 플래너 생성하기 ›
           </button>

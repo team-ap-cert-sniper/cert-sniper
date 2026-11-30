@@ -47,9 +47,14 @@ public class AiPlanValidator {
 
     /** ② AI 초안 다듬기: 일정바 최대 5개 (타임라인 학습 과목 5줄), 빈 제목은 "n단계 학습", 주제는 빈 것을 빼고 최대 10개 */
     public AiDraft sanitize(AiDraft draft) {
+        return sanitize(draft, MAX_BARS);
+    }
+
+    /** ② AI 초안 다듬기: 일정바는 maxBars개까지 (직접 만든 과목이 있으면 그만큼 줄어든다) */
+    public AiDraft sanitize(AiDraft draft, int maxBars) {
         List<AiDraft.Bar> bars = new ArrayList<>();
         for (AiDraft.Bar bar : draft.bars()) {
-            if (bars.size() == MAX_BARS) {
+            if (bars.size() == maxBars) {
                 break;
             }
             String title = bar.title() == null || bar.title().isBlank()

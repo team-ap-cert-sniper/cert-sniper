@@ -16,6 +16,7 @@ import com.certsniper.targetexam.entity.TargetExam;
 import com.certsniper.targetexam.repository.TargetExamRepository;
 import java.time.LocalDate;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -112,6 +113,12 @@ public class TargetExamService {
                             .save(TargetExam.create(userId, jmcd, examScheduleId, examDate, color))
                             .getId();
                 });
+    }
+
+    /** aiplanner: 이미 목표인 자격증이면 그 ID */
+    public Optional<Long> findIdByJmcd(Long userId, String rawJmcd) {
+        String jmcd = qualificationService.getInfo(rawJmcd).jmcd();
+        return targetExamRepository.findByUserIdAndJmcd(userId, jmcd).map(TargetExam::getId);
     }
 
     /** planner·memo: 내 목표 자격증인지 확인 (없으면 NOT_FOUND, 남의 것이면 FORBIDDEN) */

@@ -410,6 +410,35 @@
 .timeline__grid {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr);
+  touch-action: pan-y; /* 세로 스크롤은 그대로, 가로는 주 넘기기 */
+  overscroll-behavior-x: contain; /* 트랙패드 가로 스와이프로 브라우저 뒤로 가기 방지 */
+}
+
+/*
+ * 끌어서 주 넘기기: 날짜 칸·일정바는 지난주·이번 주·다음 주 3주 띠(.timeline__strip)로 그리고
+ * 가운데 주만 보이게 한 칸(1주) 왼쪽으로 옮겨 둔다. 끄는 만큼 띠가 따라 움직여 옆 주가 이어서 보인다
+ */
+.timeline__days,
+.timeline__track {
+  overflow-x: clip;
+}
+
+.timeline__strip {
+  display: grid;
+  grid-template-columns: repeat(21, minmax(0, 1fr));
+  width: 300%;
+  transform: translateX(calc(-100% / 3 + var(--swipe-x, 0px)));
+  transition: transform var(--swipe-ms, 0ms) ease-out;
+}
+
+.timeline__grid.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.timeline__grid.is-dragging .timeline-bar__popup,
+.timeline__grid.is-dragging .timeline-ms__bubble {
+  display: none;
 }
 
 .timeline__head-title {
@@ -426,8 +455,6 @@
 }
 
 .timeline__days {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
   border-bottom: 1px solid var(--planner-line);
   border-top-right-radius: 16px;
   background: #f7f8ff;
@@ -541,13 +568,36 @@
 }
 
 .timeline__track {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-bottom: 1px solid var(--planner-line);
+}
+
+/* 빈 줄과 + (피그마 '플래너 다이어리(첫화면)') */
+.timeline__row--empty .timeline__row-head {
+  justify-content: center;
+}
+
+.timeline__row-add {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px dashed var(--planner-pink-dark);
+  border-radius: 10px;
+  background: var(--planner-card);
+  color: var(--planner-plum);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.timeline__row-add:hover {
+  background: var(--planner-pink);
+}
+
+.timeline__track .timeline__strip {
   grid-template-rows: 48px;
   align-items: center;
-  border-bottom: 1px solid var(--planner-line);
   background-image: linear-gradient(to right, var(--planner-line) 1px, transparent 1px);
-  background-size: calc(100% / 7) 100%;
+  background-size: calc(100% / 21) 100%;
 }
 
 .timeline__row:last-child .timeline__row-head {
@@ -631,7 +681,7 @@
   height: 60px;
 }
 
-.timeline__row--personal .timeline__track {
+.timeline__row--personal .timeline__track .timeline__strip {
   grid-template-rows: 60px;
 }
 
@@ -751,6 +801,23 @@
 .timeline-ms:hover .timeline-ms__bubble,
 .timeline-ms:focus-visible .timeline-ms__bubble {
   display: flex;
+}
+
+/* 오른쪽 끝에서는 팝업·말풍선을 왼쪽으로 펼친다 (타임라인 밖으로 잘리지 않게) */
+.timeline-bar__wrap.is-right .timeline-bar__popup {
+  right: 8px;
+  left: auto;
+}
+
+.timeline-ms.is-right .timeline-ms__bubble {
+  right: 50%;
+  left: auto;
+  transform: translateX(12px);
+}
+
+.timeline-ms.is-right .timeline-ms__bubble::before {
+  right: 8px;
+  left: auto;
 }
 
 .timeline-ms__date {

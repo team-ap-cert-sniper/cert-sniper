@@ -25,6 +25,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -91,6 +92,26 @@ class AiPlannerServiceTest {
 
         assertThrows(BusinessException.class, () -> service.createAiPlan(1L, request));
         verify(qwenClient, never()).requestDraft(any());
+    }
+
+    @Test
+    void 직접_만든_과목이_5개면_AI를_부르지_않는다() {
+        when(targetExamService.findIdByJmcd(1L, "2290")).thenReturn(Optional.of(5L));
+        when(plannerService.countManualSubjects(5L)).thenReturn(5);
+
+        BusinessException e = assertThrows(BusinessException.class, () -> service.createAiPlan(1L, request));
+        assertEquals(ErrorCode.LIMIT_EXCEEDED, e.getErrorCode());
+        verify(qwenClient, never()).requestDraft(any());
+    }
+
+    @Test
+    void 직접_만든_과목이_있으면_AI_과목을_그만큼_줄인다() {
+        when(targetExamService.findIdByJmcd(1L, "2290")).thenReturn(Optional.of(5L));
+        when(plannerService.countManualSubjects(5L)).thenReturn(4);
+
+        AiPlanResponse plan = service.createAiPlan(1L, request);
+
+        assertEquals(1, plan.timelineBars().size());
     }
 
     @Test
