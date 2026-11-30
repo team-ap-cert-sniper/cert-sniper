@@ -31,7 +31,9 @@ public class OptionController {
             @Parameter(description = "자격구분 (T 국가기술 · S 국가전문)") @RequestParam(name = "qualgbcd", required = false) String qualgbcd,
             @Parameter(description = "등급 (국가기술만)") @RequestParam(name = "grade_level", required = false) String gradeLevel,
             @Parameter(description = "관심 분야 코드") @RequestParam(name = "interest_field_code", required = false) String interestFieldCode,
-            @Parameter(description = "희망 직무 코드") @RequestParam(name = "job_category_code", required = false) String jobCategoryCode) {
-        return optionService.getOptions(kind, universityId, query, offset, limit, qualgbcd, gradeLevel, interestFieldCode, jobCategoryCode);
+            @Parameter(description = "희망 직무 코드") @RequestParam(name = "job_category_code", required = false) String jobCategoryCode,
+            @Parameter(description = "분야가 없는 종목을 기타(ETC) 항목으로 포함 (interest_fields · job_categories)") @RequestParam(name = "include_etc", defaultValue = "false") boolean includeEtc) {
+        return optionService.getOptions(kind, universityId, query, offset, limit, qualgbcd, gradeLevel, interestFieldCode, jobCategoryCode,
+                includeEtc);
     }
 }

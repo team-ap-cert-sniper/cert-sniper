@@ -150,6 +150,11 @@
   background: var(--color-brand-lavender);
 }
 
+.qualification-browser__column {
+  max-height: 410px;
+  overflow-y: auto;
+}
+
 .qualification-browser__column:last-child {
   border-right: 0;
 }
@@ -371,6 +376,10 @@
   .qualification-browser__column {
     border-right: 0;
     border-bottom: 1px solid var(--color-border);
+  }
+
+  .qualification-browser__column {
+    max-height: 240px;
   }
 
   .qualification-head__meta {
