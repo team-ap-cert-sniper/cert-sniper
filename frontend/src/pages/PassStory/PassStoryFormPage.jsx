@@ -9,6 +9,7 @@ import SearchSelect from '@/components/common/SearchSelect';
 import HiddenNotice from '@/components/passstory/HiddenNotice';
 import { ATTEMPT_LABELS, EXAMINEE_BASE_LABELS, PREP_PERIOD_LABELS } from '@/components/passstory/labels';
 import { errorMessage, htmlToText, textToHtml } from '@/components/passstory/utils';
+import { toDateString } from '@/utils/date';
 import '@/styles/passstory.css';
 
 const MAX_BODY = 1500;
@@ -82,6 +83,7 @@ export default function PassStoryFormPage() {
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [yesterday] = useState(() => toDateString(Date.now() - 86400000));
 
   useEffect(() => {
     if (!isEdit) return;
@@ -117,6 +119,9 @@ export default function PassStoryFormPage() {
     if (!form.jmcd) errors.jmcd = '자격증을 선택해 주세요.';
     if (!form.text.trim()) errors.text = '상세 후기를 입력해 주세요.';
     if (bodyHtml.length > MAX_BODY) errors.text = `상세 후기는 ${MAX_BODY}자 이내로 입력해 주세요.`;
+    if (form.exam_date && form.exam_date >= toDateString(new Date())) {
+      errors.exam_date = '시험 응시일은 오늘 이전 날짜로 입력해 주세요.';
+    }
     if (form.pass_score !== '') {
       const score = Number(form.pass_score);
       // 서버 @Digits(fraction = 2)와 맞춤: 소수점 둘째 자리까지
@@ -265,9 +270,11 @@ export default function PassStoryFormPage() {
                 <input
                   id="ps-date"
                   type="date"
+                  max={yesterday}
                   value={form.exam_date}
                   onChange={(e) => set('exam_date')(e.target.value)}
                 />
+                <FieldError message={fieldErrors.exam_date} />
               </p>
             </div>
 

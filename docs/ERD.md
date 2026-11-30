@@ -404,6 +404,12 @@ erDiagram
     users ||--o| user_ranks : "user_id"
 ```
 
+- `pass_stories`: 계정당 자격증별 후기 1개 (삭제 글 제외). DB 함수 인덱스로 강제
+  ```sql
+  CREATE UNIQUE INDEX ux_pass_stories_user_cert_active ON pass_stories
+    ((IF(status <> 'DELETED', user_id, NULL)), (IF(status <> 'DELETED', jmcd, NULL)));
+  ```
+
 ## 8장 고객센터·운영
 
 ```mermaid

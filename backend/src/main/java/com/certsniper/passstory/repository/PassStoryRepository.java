@@ -16,6 +16,8 @@ public interface PassStoryRepository extends JpaRepository<PassStory, Long> {
 
     Page<PassStory> findByUserIdAndStatusNot(Long userId, String status, Pageable pageable);
 
+    Page<PassStory> findByUserIdAndStatusIn(Long userId, Collection<String> statuses, Pageable pageable);
+
     /** 같은 계정 같은 자격증 중복 작성 확인 (excludeId: 수정 중인 글, 새 글이면 null) */
     @Query("""
             select count(p) > 0 from PassStory p

@@ -32,4 +32,11 @@ class PassStoryRequestValidationTest {
         assertThat(valid("-0.01")).isFalse();
         assertThat(valid("10.123")).isFalse();
     }
+
+    @Test
+    void 시험_응시일은_오늘_이전만_허용() {
+        java.time.LocalDate today = java.time.LocalDate.now();
+        assertThat(validator.validate(new PassStoryRequest("1320", "본문", null, null, null, null, null, today.minusDays(1)))).isEmpty();
+        assertThat(validator.validate(new PassStoryRequest("1320", "본문", null, null, null, null, null, today))).isNotEmpty();
+    }
 }

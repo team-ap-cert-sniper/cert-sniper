@@ -49,12 +49,16 @@ public class PassStoryService {
     private final UserService userService;
     private final QualificationService qualificationService;
 
-    /** 전체: 공개 글만 / jmcds: 해당 종목 공개 글 / mine: 삭제 제외 내 글 전부(숨김·재검토 대기 포함) */
+    /**
+     * 전체: 공개 글만 / jmcds: 해당 종목 공개 글 / mine: 삭제 제외 내 글 전부(숨김·재검토 대기 포함).
+     * mine + hidden: true면 숨김·재검토 대기만, false면 공개만 (마이페이지 분리 표시)
+     */
     public PageResponse<PassStoryCardResponse> getPassStories(
             Long userId,
             String keyword,
             List<String> jmcds,
             boolean mine,
+            Boolean hidden,
             String sort,
             int page,
             int size) {
@@ -67,7 +71,10 @@ public class PassStoryService {
         }
         PageRequest pageable = latest(page, size);
         Page<PassStory> stories;
-        if (mine) {
+        if (mine && hidden != null) {
+            List<String> statuses = hidden ? List.of("HIDDEN", "REVIEW_PENDING") : List.of("PUBLISHED");
+            stories = passStoryRepository.findByUserIdAndStatusIn(userId, statuses, pageable);
+        } else if (mine) {
             stories = passStoryRepository.findByUserIdAndStatusNot(userId, "DELETED", pageable);
         } else if (jmcds != null && !jmcds.isEmpty()) {
             stories = passStoryRepository.findByJmcdInAndStatus(jmcds, "PUBLISHED", pageable);

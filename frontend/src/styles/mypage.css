@@ -533,3 +533,8 @@ a.mypage-tag:hover {
     padding: 20px;
   }
 }
+
+/* 내 작성글: 숨김 글 / 공개 글 영역 */
+.mypage-post-section {
+  margin-bottom: 32px;
+}

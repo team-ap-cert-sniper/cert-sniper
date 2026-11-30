@@ -5,6 +5,7 @@ import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
@@ -19,5 +20,5 @@ public record PassStoryRequest(
         @Schema(description = "응시 횟수") @Pattern(regexp = "1|2|3|4_PLUS") String attemptBand,
         @Schema(description = "사용 교재명") @Size(max = 50) String textbookName,
         @Schema(description = "합격 점수 (0~1500)") @DecimalMin("0") @DecimalMax("1500") @Digits(integer = 4, fraction = 2) BigDecimal passScore,
-        @Schema(description = "시험 응시일") LocalDate examDate
+        @Schema(description = "시험 응시일 (오늘 이전)") @Past LocalDate examDate
 ) {}

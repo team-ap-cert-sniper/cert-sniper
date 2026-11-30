@@ -42,8 +42,9 @@ public class ReportController {
     @GetMapping("/users/me/reports")
     public PageResponse<MyReportResponse> getMyReports(
             @LoginUser Long userId,
+            @Parameter(description = "처리 상태 (PENDING·CONFIRMED·DISMISSED, 비우면 전부)") @RequestParam(name = "status", required = false) String status,
             @Parameter(description = "페이지 (0부터)") @RequestParam(name = "page", defaultValue = "0") int page,
             @Parameter(description = "페이지 크기") @RequestParam(name = "size", defaultValue = "10") int size) {
-        return reportService.getMyReports(userId, page, size);
+        return reportService.getMyReports(userId, status, page, size);
     }
 }

@@ -29,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class ReportService {
 
+    private static final Set<String> REPORT_STATUSES = Set.of("PENDING", "CONFIRMED", "DISMISSED");
     private static final Set<String> RESOLVE_STATUSES = Set.of("CONFIRMED", "DISMISSED");
     private static final int MAX_PAGE_SIZE = 50;
 
@@ -78,12 +79,12 @@ public class ReportService {
                 "PUBLISHED", "HIDDEN");
     }
 
-    /** 마이페이지 신고내역: 내 글에 들어온 신고, 최신순 */
-    public PageResponse<MyReportResponse> getMyReports(Long userId, int page, int size) {
-        if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
+    /** 마이페이지 신고내역: 내 글에 들어온 신고, 최신순 (status가 null이면 전부) */
+    public PageResponse<MyReportResponse> getMyReports(Long userId, String status, int page, int size) {
+        if ((status != null && !REPORT_STATUSES.contains(status)) || page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR);
         }
-        Page<PassStoryReport> reports = passStoryReportRepository.findReportsOnUserStories(userId,
+        Page<PassStoryReport> reports = passStoryReportRepository.findReportsOnUserStories(userId, status,
                 PageRequest.of(page, size, Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id"))));
         Map<Long, String> jmcdByStory = passStoryRepository
                 .findAllById(reports.stream().map(PassStoryReport::getStoryId).collect(Collectors.toSet()))
