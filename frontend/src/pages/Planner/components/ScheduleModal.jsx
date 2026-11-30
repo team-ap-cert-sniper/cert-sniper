@@ -419,7 +419,7 @@ export default function ScheduleModal({
                       className="schedule-card__input"
                       value={card.title}
                       maxLength={MAX_TEXT}
-                      placeholder={personal ? '예: 결혼식 참석' : '예: 1과목 핵심 이론'}
+                      placeholder="일정을 입력하세요."
                       disabled={!card.editing}
                       onChange={(event) => changeCard(card.key, { title: event.target.value })}
                     />
@@ -434,7 +434,7 @@ export default function ScheduleModal({
                         className="schedule-card__milestone-text"
                         value={ms.content}
                         maxLength={MAX_TEXT}
-                        placeholder="할 일을 적어 주세요"
+                        placeholder="일정을 입력하세요."
                         disabled={!card.editing}
                         onChange={(event) => changeMilestone(card.key, ms.key, { content: event.target.value })}
                       />

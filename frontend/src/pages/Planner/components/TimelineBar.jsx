@@ -40,8 +40,14 @@ export default function TimelineBar({
     : `${monthDay(bar.start_date)} ~ ${monthDay(bar.end_date)} (${totalDays}일)`;
 
   const points = pointsInStrip(bar, stripStart);
-  // 보이는 주에서 몇 번째 칸인지 (0~6). 오른쪽 끝이면 팝업을 왼쪽으로 펼친다
-  const visibleStart = Math.max(diffDays(viewStart, addDays(stripStart, startColumn)), 0);
+  // 팝업은 '화면에 보이는 부분'에 붙인다 (지난주·다음 주로 이어진 긴 바는 앞·뒤가 화면 밖이라서)
+  const viewColumn = diffDays(stripStart, viewStart); // 띠에서 보이는 주가 시작하는 칸 (7)
+  const visibleFrom = Math.max(startColumn, viewColumn);
+  const visibleTo = Math.min(endColumn, viewColumn + VIEW_DAYS - 1);
+  const alignRight = visibleFrom - viewColumn >= 4; // 보이는 주의 오른쪽 끝이면 왼쪽으로 펼친다
+  const popupStyle = alignRight
+    ? { left: 'auto', right: `calc(${((endColumn - visibleTo) / span) * 100}% + 8px)` }
+    : { left: `calc(${((visibleFrom - startColumn) / span) * 100}% + 8px)`, right: 'auto' };
   const diamonds = bar.is_single_day
     ? [{ date: bar.start_date, items: points.length > 0 ? points.flatMap((point) => point.items) : [bar.title] }]
     : points;
@@ -50,7 +56,7 @@ export default function TimelineBar({
 
   return (
     <div
-      className={`timeline-bar__wrap${bar.is_single_day ? ' is-single' : ''}${visibleStart >= 4 ? ' is-right' : ''}`}
+      className={`timeline-bar__wrap${bar.is_single_day ? ' is-single' : ''}${alignRight ? ' is-right' : ''}`}
       style={{ gridColumn: `${startColumn + 1} / ${endColumn + 2}` }}
     >
       {label && <span className="timeline-bar__label">{label}</span>}
@@ -58,7 +64,7 @@ export default function TimelineBar({
       {!bar.is_single_day && (
         <>
           <div className={className} style={{ background: color }} tabIndex={0} aria-label={`${bar.title} ${period}`} />
-          <div className="timeline-bar__popup" role="tooltip">
+          <div className="timeline-bar__popup" role="tooltip" style={popupStyle}>
             <p className="timeline-bar__popup-title">{bar.title}</p>
             <p className="timeline-bar__popup-meta">
               {period} · {bar.source === 'AI' ? 'AI 생성' : '직접 추가'}
