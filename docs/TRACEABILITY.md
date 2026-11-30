@@ -34,7 +34,7 @@
 | CF-02-04 | 합격률 조회 | 이은아 | VIEW-06 | pages/QualificationDetail | GET /api/v1/qualifications/{jmcd} | qualification | qualification_statistics_yearly |
 | CF-02-05 | 합격률 그래프 | 이은아 | VIEW-06 | pages/QualificationDetail | GET /api/v1/qualifications/{jmcd} | qualification | qualification_statistics_yearly |
 | CF-02-06 | 연도별 상세조회 | 이은아 | VIEW-06 | pages/QualificationDetail | GET /api/v1/qualifications/{jmcd} | qualification | qualification_statistics_yearly |
-| CF-02-08 | 주목받는 자격증 트렌드 | 이은아 | VIEW-01·05·06 | pages/Main, pages/Recommend, pages/QualificationDetail | GET /api/v1/trends | qualification | qualification_statistics_yearly |
+| CF-02-08 | 주목받는 자격증 트렌드 | 이은아 | VIEW-01·05 | pages/Main, pages/Recommend | GET /api/v1/trends | qualification | qualification_statistics_yearly |
 | CF-02-09 | 자격증 검색 및 상세 첫 화면 | 이은아 | VIEW-06 | pages/QualificationDetail | GET /api/v1/options/qualifications · interest_fields · job_categories | option, qualification | qualifications |
 | CF-02-10 | 시험일정 조회 | 이은아 | VIEW-06 | pages/QualificationDetail | GET /api/v1/qualifications/{jmcd} | examschedule | qualification_exam_schedules |
 | CF-03-01 | 찜 등록 | 이은아 | VIEW-05 | pages/Recommend | POST /api/v1/favorites/{jmcd} | favorite | favorites |

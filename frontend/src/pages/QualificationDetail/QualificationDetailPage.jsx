@@ -4,7 +4,6 @@ import { getQualificationDetail } from '@/api/qualificationApi';
 import EmptyState from '@/components/common/EmptyState';
 import Loading from '@/components/common/Loading';
 import { errorMessage } from '@/components/passstory/utils';
-import TrendList from '@/components/qualification/TrendList';
 import EligibilityInfo from '@/pages/QualificationDetail/components/EligibilityInfo';
 import ExamScheduleTable from '@/pages/QualificationDetail/components/ExamScheduleTable';
 import PassRateChart from '@/pages/QualificationDetail/components/PassRateChart';
@@ -13,8 +12,6 @@ import QualificationBrowser from '@/pages/QualificationDetail/components/Qualifi
 import QualificationInfo from '@/pages/QualificationDetail/components/QualificationInfo';
 import QualificationSearchModal from '@/pages/QualificationDetail/components/QualificationSearchModal';
 import '@/styles/qualification-detail.css';
-
-const TREND_LIMIT = 5;
 
 function Detail({ detail }) {
   return (
@@ -36,7 +33,7 @@ function Detail({ detail }) {
   );
 }
 
-// 자격증 상세: 첫 화면은 검색창 + 탐색 + 트렌드, 종목을 고르면 그 자격증 상세
+// 자격증 상세: 첫 화면은 검색창 + 탐색, 종목을 고르면 그 자격증 상세
 export default function QualificationDetailPage() {
   const { jmcd } = useParams();
   const navigate = useNavigate();
@@ -90,7 +87,7 @@ export default function QualificationDetailPage() {
 
       <QualificationBrowser selectedJmcd={loaded.detail?.jmcd} onSelect={open} />
 
-      {jmcd ? renderDetail() : <TrendList limit={TREND_LIMIT} />}
+      {jmcd && renderDetail()}
     </section>
   );
 }
