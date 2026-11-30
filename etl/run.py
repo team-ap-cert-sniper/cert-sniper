@@ -36,7 +36,7 @@ def main():
     o = sub.add_parser('options', help='선택 목록')
     o.add_argument('kind', choices=['universities', 'majors', 'grades', 'job_categories', 'interest_fields', 'qualifications'])
     o.add_argument('--university-id'); o.add_argument('--query', default=''); o.add_argument('--qualgbcd', choices=['T', 'S']); o.add_argument('--grade-level')
-    o.add_argument('--interest'); o.add_argument('--job')
+    o.add_argument('--interest'); o.add_argument('--job'); o.add_argument('--include-etc', action='store_true')
     o.add_argument('--offset', type=int, default=0); o.add_argument('--limit', type=int, default=50)
     q = sub.add_parser('qualification', help='자격증 상세'); q.add_argument('jmcd'); q.add_argument('--today')
     tr = sub.add_parser('trends', help='트렌드: 최근 완결 연도 응시자 순위')
@@ -60,7 +60,8 @@ def main():
             out(svc.recommend_by_condition(body, today=a.today) if a.mode == 'condition' else svc.recommend(body, today=a.today))
         elif a.cmd == 'options':
             out(svc.options(a.kind, university_id=a.university_id, query=a.query, offset=a.offset, limit=a.limit, qualgbcd=a.qualgbcd,
-                            grade_level=a.grade_level, interest_field_code=a.interest, job_category_code=a.job))
+                            grade_level=a.grade_level, interest_field_code=a.interest, job_category_code=a.job,
+                            include_etc=a.include_etc))
         elif a.cmd == 'qualification':
             out(svc.qualification_detail(a.jmcd, today=a.today))
         elif a.cmd == 'trends':

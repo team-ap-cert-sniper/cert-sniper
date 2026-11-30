@@ -41,6 +41,10 @@ public class OptionService {
     private static final String SCOPE_FACULTY = "FACULTY";
     private static final String SCHOOL_MESSAGE = "학교 정보를 다시 확인해 주세요.";
 
+    /** 직무분야(대·중)가 없는 종목 묶음 */
+    private static final String ETC_CODE = "ETC";
+    private static final String ETC_NAME = "기타";
+
     /** 학년 목록 (users.grade CHECK 값과 같음) */
     private static final Map<String, String> GRADES = new LinkedHashMap<>();
 
@@ -69,7 +73,8 @@ public class OptionService {
             String qualgbcd,
             String gradeLevel,
             String interestFieldCode,
-            String jobCategoryCode) {
+            String jobCategoryCode,
+            boolean includeEtc) {
         if (offset < 0 || limit < 1 || limit > 100) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "offset은 0 이상, limit은 1~100이어야 합니다.");
         }
@@ -83,8 +88,8 @@ public class OptionService {
             case "majors" -> majors(universityId, q);
             case "grades" -> grades(q);
             case "qualifications" -> qualifications(q, qualgbcd, gradeLevel, interestFieldCode, jobCategoryCode);
-            case "interest_fields" -> fields(q, qualgbcd, null, true);
-            case "job_categories" -> fields(q, qualgbcd, interestFieldCode, false);
+            case "interest_fields" -> fields(q, qualgbcd, null, true, includeEtc);
+            case "job_categories" -> fields(q, qualgbcd, interestFieldCode, false, includeEtc);
             default -> throw new BusinessException(ErrorCode.VALIDATION_ERROR, "지원하지 않는 목록 종류입니다.");
         };
         return page(kind, items, offset, limit);
@@ -194,8 +199,8 @@ public class OptionService {
         return qualificationCatalog.all().values().stream()
                 .filter(x -> isBlank(qualgbcd) || qualgbcd.equals(x.getQualgbcd()))
                 .filter(x -> isBlank(gradeLevel) || gradeLevel.equals(x.getGradeLevel()))
-                .filter(x -> isBlank(interestFieldCode) || interestFieldCode.equals(x.getObligfldcd()))
-                .filter(x -> isBlank(jobCategoryCode) || jobCategoryCode.equals(x.getMdobligfldcd()))
+                .filter(x -> matchesCode(interestFieldCode, x.getObligfldcd()))
+                .filter(x -> matchesCode(jobCategoryCode, x.getMdobligfldcd()))
                 .filter(x -> contains(x.getJmfldnm(), q))
                 .sorted(Comparator.comparing(Qualification::getJmfldnm))
                 .map(x -> new OptionItem(null, null, null, null, null, null, null, null, null,
@@ -206,25 +211,30 @@ public class OptionService {
     /**
      * 직무분야 목록. large = 대분류(interest_fields), 아니면 중분류(job_categories).
      * count = 조건에 맞는 종목 수, 종목이 0개인 분야는 제외. 이름 → 코드 순.
+     * includeEtc면 분야가 없는 종목을 맨 뒤 기타(ETC) 항목으로 넣는다.
      */
-    private List<OptionItem> fields(String q, String qualgbcd, String interestFieldCode, boolean large) {
+    private List<OptionItem> fields(
+            String q, String qualgbcd, String interestFieldCode, boolean large, boolean includeEtc) {
         requireQualgbcd(qualgbcd);
-        Function<FieldCount, String> key = large ? FieldCount::getObligfldcd : FieldCount::getMdobligfldcd;
+        Function<FieldCount, String> code = large ? FieldCount::getObligfldcd : FieldCount::getMdobligfldcd;
+        Function<FieldCount, String> key = c -> isBlank(code.apply(c)) ? ETC_CODE : code.apply(c);
         Map<String, Long> counts = qualificationRepository.countByField(isBlank(qualgbcd) ? null : qualgbcd).stream()
-                .filter(c -> key.apply(c) != null)
-                .filter(c -> large || isBlank(interestFieldCode) || interestFieldCode.equals(c.getObligfldcd()))
+                .filter(c -> large || matchesCode(interestFieldCode, c.getObligfldcd()))
                 .collect(Collectors.groupingBy(key, Collectors.summingLong(FieldCount::getTotal)));
         Map<String, String> names = large
                 ? interestFieldRepository.findAll().stream()
                         .collect(Collectors.toMap(InterestField::getCode, InterestField::getName))
                 : jobCategoryRepository.findAll().stream()
                         .collect(Collectors.toMap(JobCategory::getCode, JobCategory::getName));
-        return names.entrySet().stream()
+        List<OptionItem> items = new ArrayList<>(names.entrySet().stream()
                 .filter(e -> counts.containsKey(e.getKey()) && contains(e.getValue(), q))
                 .sorted(Map.Entry.<String, String>comparingByValue().thenComparing(Map.Entry.comparingByKey()))
-                .map(e -> new OptionItem(null, e.getKey(), e.getValue(), null, null, null, null, null,
-                        counts.get(e.getKey()).intValue(), null, null, null, null, null))
-                .toList();
+                .map(e -> fieldItem(e.getKey(), e.getValue(), counts))
+                .toList());
+        if (includeEtc && counts.containsKey(ETC_CODE) && contains(ETC_NAME, q)) {
+            items.add(fieldItem(ETC_CODE, ETC_NAME, counts));
+        }
+        return items;
     }
 
     /* ---------- 도우미 ---------- */
@@ -249,6 +259,16 @@ public class OptionService {
             String parentName, String scope, String label) {
         return new OptionItem(id, null, name, campusName, schoolType, parentName, scope, label,
                 null, null, null, null, null, null);
+    }
+
+    private static OptionItem fieldItem(String code, String name, Map<String, Long> counts) {
+        return new OptionItem(null, code, name, null, null, null, null, null,
+                counts.get(code).intValue(), null, null, null, null, null);
+    }
+
+    /** 빈 조건은 전체, ETC는 분야가 없는 종목 */
+    private static boolean matchesCode(String condition, String code) {
+        return isBlank(condition) || (ETC_CODE.equals(condition) ? isBlank(code) : condition.equals(code));
     }
 
     private static String universityLabel(University u) {

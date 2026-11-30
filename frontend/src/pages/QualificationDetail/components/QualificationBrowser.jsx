@@ -24,14 +24,17 @@ function Column({ items, emptyMessage, selected, onSelect, wide = false, labelOf
   );
 }
 
-// 자격증 탐색: 자격구분 → 직무분야 → 분류 → 종목
+// 자격증 탐색: 자격구분 → 직무분야 → 분류 → 종목 (직무분야·분류가 없는 종목은 기타)
 export default function QualificationBrowser({ selectedJmcd, onSelect }) {
   const [qualgbcd, setQualgbcd] = useState('T');
   const [field, setField] = useState(null);
   const [job, setJob] = useState(null);
 
-  const fields = useOptions('interest_fields', { qualgbcd, limit: LIMIT });
-  const jobs = useOptions('job_categories', field ? { qualgbcd, interest_field_code: field, limit: LIMIT } : null);
+  const fields = useOptions('interest_fields', { qualgbcd, include_etc: true, limit: LIMIT });
+  const jobs = useOptions(
+    'job_categories',
+    field ? { qualgbcd, interest_field_code: field, include_etc: true, limit: LIMIT } : null,
+  );
   const qualifications = useOptions(
     'qualifications',
     job ? { qualgbcd, interest_field_code: field, job_category_code: job, limit: LIMIT } : null,

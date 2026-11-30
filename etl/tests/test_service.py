@@ -391,6 +391,23 @@ class Service(unittest.TestCase):
         tree = self.s.options('qualifications', qualgbcd='T', interest_field_code='21', job_category_code='211', limit=100)
         self.assertIn('정보처리기사', [x['jmfldnm'] for x in tree['items']])
 
+    def test_browse_reaches_every_qualification(self):   # 분야가 없는 종목도 기타로 들어가 613종 모두 탐색 가능
+        for qualgbcd, total in (('T', 513), ('S', 100)):
+            reached = []
+            for f in self.s.options('interest_fields', qualgbcd=qualgbcd, include_etc=True, limit=100)['items']:
+                jobs = self.s.options('job_categories', qualgbcd=qualgbcd, interest_field_code=f['code'],
+                                      include_etc=True, limit=100)['items']
+                self.assertEqual(sum(j['count'] for j in jobs), f['count'])
+                for j in jobs:
+                    rows = self.s.options('qualifications', qualgbcd=qualgbcd, interest_field_code=f['code'],
+                                          job_category_code=j['code'], limit=100)
+                    self.assertEqual(rows['total'], j['count'])
+                    reached += [x['jmcd'] for x in rows['items']]
+            self.assertEqual((len(reached), len(set(reached))), (total, total))
+        for kind in ('interest_fields', 'job_categories'):   # 기본 목록(추천 조건)에는 기타가 없음
+            self.assertNotIn('ETC', [x['code'] for x in self.s.options(kind, limit=100)['items']])
+            self.assertEqual(self.s.options(kind, include_etc=True, limit=100)['items'][-1]['name'], '기타')
+
     def test_detail_keeps_every_exam_stage(self):    # 트렌드만 1차 기준, 상세 합격률·일정은 모든 단계
         it = self.s.qualification_detail('1320', today='2026-11-20')
         self.assertEqual({r['exam_stage'] for r in it['pass_rates']}, {'필기', '실기'})

@@ -49,6 +49,7 @@ TREND_YEARS, TREND_THRESHOLD = 5, 10.0      # 5년(기준연도 포함) 응시�
 ROADMAP_PER_STAGE = 5                          # 학년별 로드맵: 단계마다 점수 상위 몇 개
 GRADE_NUM = re.compile(r'\s*\d급\s*')             # 국가전문 급수(1급 청소년지도사, 정수시설운영관리사2급)
 GRADE_LEVELS = ('기능사', '산업기사', '기사', '기능장', '기술사', '서비스')   # grade_level 필터(국가기술)
+ETC = {'code': 'ETC', 'name': '기타'}             # 직무분야(대·중)가 없는 종목 묶음
 OPTION_KINDS = ('universities', 'majors', 'grades', 'job_categories', 'interest_fields', 'qualifications')
 
 
@@ -109,8 +110,12 @@ class JeogyeokjeungService:
 
     # ---------- 선택 목록(회원가입 드롭다운) ----------
     def options(self, kind, university_id=None, query='', offset=0, limit=50, qualgbcd=None, grade_level=None,
-                interest_field_code=None, job_category_code=None) -> dict:
+                interest_field_code=None, job_category_code=None, include_etc=False) -> dict:
         qualgbcd, grade_level = qualgbcd or None, grade_level or None
+        # 빈 조건(None)은 전체, ETC('')는 분야가 없는 종목
+        field_code = '' if interest_field_code == ETC['code'] else interest_field_code or None
+        job_code = '' if job_category_code == ETC['code'] else job_category_code or None
+        etc = None
         if type(offset) is not int or type(limit) is not int or offset < 0 or not 1 <= limit <= 100:
             raise ValidationError('offset >= 0, 1 <= limit <= 100 필요')
         if not isinstance(query, str):
@@ -143,14 +148,15 @@ class JeogyeokjeungService:
             # 자격증 상세 탐색(자격구분 → 대직무분야 → 중직무분야 → 종목)에도 쓴다. count = 조건에 맞는 종목 수(0이면 제외)
             pool = [q for q in self.db.qualifications.values()
                     if (qualgbcd is None or q['qualgbcd'] == qualgbcd)
-                    and (kind == 'interest_fields' or interest_field_code is None or q['obligfldcd'] == interest_field_code)]
+                    and (kind == 'interest_fields' or field_code is None or q['obligfldcd'] == field_code)]
             key = 'mdobligfldcd' if kind == 'job_categories' else 'obligfldcd'
             catalog = self.job_categories if kind == 'job_categories' else self.interest_fields
             counts = {}
             for q in pool:
-                if q[key]:
-                    counts[q[key]] = counts.get(q[key], 0) + 1
+                counts[q[key]] = counts.get(q[key], 0) + 1
             values = [{'code': k, 'name': v, 'count': counts[k]} for k, v in catalog.items() if k in counts]
+            if include_etc and '' in counts:
+                etc = {**ETC, 'count': counts['']}
         elif kind == 'qualifications':
             # 자격증 검색: 국가기술(T) / 국가전문(S). 없으면 613종 전체
             if grade_level is not None and (grade_level not in GRADE_LEVELS or qualgbcd == 'S'):
@@ -160,8 +166,8 @@ class JeogyeokjeungService:
                       for k, q in self.db.qualifications.items()
                       if (qualgbcd is None or q['qualgbcd'] == qualgbcd)
                       and (grade_level is None or self._grade_level(q) == grade_level)
-                      and (interest_field_code is None or q['obligfldcd'] == interest_field_code)
-                      and (job_category_code is None or q['mdobligfldcd'] == job_category_code)]
+                      and (field_code is None or q['obligfldcd'] == field_code)
+                      and (job_code is None or q['mdobligfldcd'] == job_code)]
         elif kind == 'grades':
             values = [{'id': g, 'name': GRADE_NAMES[g]} for g in GRADES]
         else:
@@ -175,6 +181,8 @@ class JeogyeokjeungService:
             values = sorted(values,
                             key=lambda v: (v.get('group', ''), label(v) != v.get('group') and not ident(v).startswith('FS:'), label(v),
                                            json.dumps(v, sort_keys=True, ensure_ascii=False)))
+        if etc and hit(etc):                       # 기타는 항상 맨 뒤
+            values.append(etc)
         for v in values:
             v.pop('group', None)
         return {'kind': kind, 'items': values[offset:offset + limit], 'total': len(values),

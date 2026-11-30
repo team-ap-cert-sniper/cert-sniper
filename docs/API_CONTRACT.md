@@ -6,7 +6,7 @@
 
 | # | 화면 | 메서드 · 경로 | 부르는 함수 | 입력 |
 |---|---|---|---|---|
-| 1 | 정보 입력 드롭다운 · 자격증 검색 · 상세 탐색 | `GET /api/v1/options/{kind}` | `options(kind, university_id, query, offset, limit, qualgbcd, grade_level, interest_field_code, job_category_code)` | 경로 `kind` = universities · majors · grades · interest_fields · job_categories · qualifications / 쿼리 `university_id`(majors만 필수) · `query` · `offset`(기본 0) · `limit`(기본 50, 최대 100) · `qualgbcd`(T 국가기술 · S 국가전문) · `grade_level`(qualifications만, 국가기술 등급) · `interest_field_code` · `job_category_code` |
+| 1 | 정보 입력 드롭다운 · 자격증 검색 · 상세 탐색 | `GET /api/v1/options/{kind}` | `options(kind, university_id, query, offset, limit, qualgbcd, grade_level, interest_field_code, job_category_code, include_etc)` | 경로 `kind` = universities · majors · grades · interest_fields · job_categories · qualifications / 쿼리 `university_id`(majors만 필수) · `query` · `offset`(기본 0) · `limit`(기본 50, 최대 100) · `qualgbcd`(T 국가기술 · S 국가전문) · `grade_level`(qualifications만, 국가기술 등급) · `interest_field_code` · `job_category_code` · `include_etc`(interest_fields·job_categories만, 기본 false) |
 | 2 | 전공 맞춤 추천 (처음 진입·새로고침, 회원정보 기준) | `POST /api/v1/recommendations` | `recommend(profile)` | 본문 = 회원정보의 대학교·전공·학년·보유 자격(2장). 응답 `items` 최대 5개 |
 | 2-2 | 추천 (현재 선택 조건에서 직접 고름) | `POST /api/v1/recommendations/conditions` | `recommend_by_condition(conditions)` | 본문 = 자격구분·관심 분야·희망 직무(2-2장). 응답 `items` 최대 5개 |
 | 3 | 자격증 상세 · 시험일정 · 합격률 | `GET /api/v1/qualifications/{jmcd}` | `qualification_detail(jmcd)` | 경로 `jmcd`(`1320` 또는 `QNET:1320`) |
@@ -27,7 +27,7 @@
 - 이름 규칙: 요청·응답 필드 이름은 DB 컬럼 이름을 따른다(`university_id`, `jmcd`·`jmfldnm`, `qualgbcd`(T/S), `grade_level`, `interest_field_code`, `job_category_code`, `year`·`examinees`·`passers`·`pass_rate_pct`·`data_source`). 화면 표시용 이름은 `qualgbnm`·`interest_field_name`·`job_category_name`.
 - 백엔드(Java) 응답: 연도가 붙은 필드는 연도를 뺀 이름(`schedules_2026` → `schedules`), 종목은 `qualification_id`(`QNET:1320`) 없이 `jmcd`만, ID는 DB의 BIGINT를 씁니다. CSV 내부 이름(`school_id`·`exam_year`·`passed`·`seriesnm` 등)은 쓰지 않습니다. 학부 합산 선택은 `major_id` 대신 `college_id`(DB `colleges.id`)로 주고받습니다(1장 majors, 2장 입력).
 
-## 1. 선택 목록 — `service.options(kind, university_id=None, query='', offset=0, limit=50, qualgbcd=None, grade_level=None, interest_field_code=None, job_category_code=None)`
+## 1. 선택 목록 — `service.options(kind, university_id=None, query='', offset=0, limit=50, qualgbcd=None, grade_level=None, interest_field_code=None, job_category_code=None, include_etc=False)`
 경로: `GET /api/v1/options/{kind}?university_id=&query=&offset=&limit=`
 
 입력 흐름: **대학교(검색·선택) → 전공(검색·선택)**. 학부 칸 없음. 검색어 없이 부르면 전체 목록, 검색어를 주면 이름 부분일치로 좁힘.
@@ -42,6 +42,7 @@
 | qualifications | (선택) `qualgbcd` = T · S | `{jmcd, jmfldnm, qualgbcd, qualgbnm, grade_level}` — 613종(국가기술 513 · 국가전문 100). `qualgbcd`를 주면 그 구분만, 안 주면 전체. `grade_level`(국가기술 등급: 기능사·산업기사·기사·기능장·기술사·서비스)로 등급만 걸러 볼 수 있음(S와 함께 주면 오류). 국가전문은 `grade_level` null. `interest_field_code`·`job_category_code`로 직무분야별 종목만 |
 
 자격증 상세 탐색(자격구분 → 직무분야 → 분류 → 종목): `interest_fields?qualgbcd=T` → `job_categories?qualgbcd=T&interest_field_code=21` → `qualifications?qualgbcd=T&interest_field_code=21&job_category_code=211`.
+탐색에서는 앞의 두 목록에 `include_etc=true`를 함께 보낸다. 직무분야·분류가 없는 종목이 있으면 목록 맨 뒤에 `{code: "ETC", name: "기타", count}`가 붙는다. 이어지는 조회의 `interest_field_code`·`job_category_code`에 `ETC`를 보내면 그 값이 없는 종목만 나온다. 추천 조건 목록은 `include_etc`를 보내지 않고, 추천 요청에도 `ETC`를 쓰지 않는다.
 
 응답: `{kind, items[], total, offset, limit}` · `limit` 1~100 · 이름 가나다순 · `query`는 앞뒤 공백을 빼고 이름 부분일치. 없는 `university_id`, 국가기술 등급이 아닌 `grade_level`(또는 `qualgbcd=S`와 함께)은 400. 빈 `qualgbcd`·`grade_level`은 조건 없음으로 본다.
 
