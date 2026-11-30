@@ -7,6 +7,7 @@ import { errorMessage } from '@/components/passstory/utils';
 import EligibilityInfo from '@/pages/QualificationDetail/components/EligibilityInfo';
 import ExamScheduleTable from '@/pages/QualificationDetail/components/ExamScheduleTable';
 import PassRateChart from '@/pages/QualificationDetail/components/PassRateChart';
+import PassRateTrendChart from '@/pages/QualificationDetail/components/PassRateTrendChart';
 import PassRateTable from '@/pages/QualificationDetail/components/PassRateTable';
 import QualificationBrowser from '@/pages/QualificationDetail/components/QualificationBrowser';
 import QualificationInfo from '@/pages/QualificationDetail/components/QualificationInfo';
@@ -17,7 +18,12 @@ function Detail({ detail }) {
   return (
     <>
       <QualificationInfo qualification={detail.qualification} />
-      <ExamScheduleTable name={detail.qualification.jmfldnm} schedules={detail.schedules} />
+      <ExamScheduleTable
+        name={detail.qualification.jmfldnm}
+        scheduleType={detail.qualification.schedule_type}
+        schedules={detail.schedules}
+        nextScheduleId={detail.next_schedule_id}
+      />
       {detail.pass_rates.length === 0 ? (
         <section className="qualification-card">
           <p className="qualification-empty">합격률 통계 정보가 없습니다.</p>
@@ -25,6 +31,7 @@ function Detail({ detail }) {
       ) : (
         <>
           <PassRateChart passRates={detail.pass_rates} years={detail.pass_rate_years} />
+          <PassRateTrendChart passRates={detail.pass_rates} years={detail.pass_rate_years} />
           <PassRateTable passRates={detail.pass_rates} years={detail.pass_rate_years} />
         </>
       )}

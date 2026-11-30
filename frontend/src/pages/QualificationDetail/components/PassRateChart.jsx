@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Tooltip } from 'chart.js';
 import { Bar } from 'react-chartjs-2';
 import { stageOrder } from '@/constants/qualification';
+import { tokenColor } from '@/utils/color';
 import { formatNumber, formatPercent } from '@/utils/format';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend);
@@ -12,7 +13,6 @@ const SERIES = [
   { key: 'examinees', label: '응시자', token: '--color-brand-pink' },
   { key: 'passers', label: '합격자', token: '--color-brand-pink-dark' },
 ];
-const tokenColor = (token) => getComputedStyle(document.documentElement).getPropertyValue(token).trim();
 
 // 연도별 단계 통계: 연도를 골라 접수자·응시자·합격자 막대그래프와 표
 export default function PassRateChart({ passRates, years }) {

@@ -8,6 +8,13 @@ const NOTES = [
   '접수 일정 전에 공지되는 해당 회별 수험자 안내(Q-net 공지사항 게시) 참조 필수',
 ];
 
+// 상시 시험이거나 올해 접수할 회차가 없을 때 회차표 위에 보여 줄 안내
+function scheduleGuide(scheduleType, nextScheduleId) {
+  if (!nextScheduleId) return '올해 접수할 수 있는 회차가 없습니다. 다음 연도 일정은 큐넷 공고를 확인해 주세요.';
+  if (scheduleType === '상시') return '상시 시험 종목입니다. 지역별 시험일과 접수 가능 여부는 큐넷에서 확인해 주세요.';
+  return null;
+}
+
 const period = (start, end) => {
   if (!start) return '-';
   return start === end || !end ? formatDate(start) : `${formatDate(start)} ~ ${formatDate(end)}`;
@@ -23,13 +30,16 @@ function groupByRound(schedules) {
   return [...rounds.entries()];
 }
 
-export default function ExamScheduleTable({ name, schedules }) {
+export default function ExamScheduleTable({ name, scheduleType, schedules, nextScheduleId }) {
+  const guide = schedules.length > 0 && scheduleGuide(scheduleType, nextScheduleId);
+
   return (
     <section className="qualification-card">
       <h2 className="qualification-card__title">시험일정</h2>
       <p className="qualification-card__sub">
         {name}(원서접수시간은 원서접수 첫날 10:00부터 <mark>마지막 날 18:00까지</mark> 임)
       </p>
+      {guide && <p className="qualification-guide">{guide}</p>}
       {schedules.length === 0 ? (
         <p className="qualification-empty">시험일정 정보가 없습니다.</p>
       ) : (

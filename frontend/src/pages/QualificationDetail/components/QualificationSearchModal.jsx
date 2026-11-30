@@ -1,13 +1,26 @@
 import { useState } from 'react';
+import { GRADE_LEVELS, QUALIFICATION_TYPES } from '@/constants/qualification';
 import useOptions from '@/hooks/useOptions';
 
 const SEARCH_LIMIT = 50;
 
-// 종목 검색 팝업: 종목명 부분 일치로 찾고, 고르면 그 자격증 상세로 이동
+// 종목 검색 팝업: 종목명 부분 일치로 찾아 자격구분·등급(국가기술만)으로 좁히고, 고르면 그 자격증 상세로 이동
 export default function QualificationSearchModal({ initialQuery = '', onSelect, onClose }) {
   const [input, setInput] = useState(initialQuery);
   const [query, setQuery] = useState(initialQuery.trim());
-  const results = useOptions('qualifications', query ? { query, limit: SEARCH_LIMIT } : null);
+  const [qualgbcd, setQualgbcd] = useState('');
+  const [gradeLevel, setGradeLevel] = useState('');
+  const results = useOptions(
+    'qualifications',
+    query
+      ? { query, qualgbcd: qualgbcd || undefined, grade_level: gradeLevel || undefined, limit: SEARCH_LIMIT }
+      : null,
+  );
+
+  const chooseType = (value) => {
+    setQualgbcd(value);
+    if (value === 'S') setGradeLevel('');
+  };
 
   const submit = (e) => {
     e.preventDefault();
@@ -58,6 +71,29 @@ export default function QualificationSearchModal({ initialQuery = '', onSelect, 
           정확한 명칭을 모르실 경우 아시는 단어로 검색하십시오. ex) 정보처리기사 → &quot;정보&quot;, 산업안전기사 →
           &quot;안전&quot;
         </p>
+        <div className="qualification-search-modal__filters">
+          <select aria-label="자격구분" value={qualgbcd} onChange={(e) => chooseType(e.target.value)}>
+            <option value="">자격구분 전체</option>
+            {QUALIFICATION_TYPES.map((type) => (
+              <option key={type.value} value={type.value}>
+                {type.label}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="등급"
+            value={gradeLevel}
+            disabled={qualgbcd === 'S'}
+            onChange={(e) => setGradeLevel(e.target.value)}
+          >
+            <option value="">등급 전체</option>
+            {GRADE_LEVELS.map((grade) => (
+              <option key={grade} value={grade}>
+                {grade}
+              </option>
+            ))}
+          </select>
+        </div>
         <div className="qualification-search-modal__results">{renderResults()}</div>
       </div>
     </div>
