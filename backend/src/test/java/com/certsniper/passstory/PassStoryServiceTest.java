@@ -33,6 +33,8 @@ class PassStoryServiceTest {
     private static final Long AUTHOR = 1L;
     private static final Long OTHER = 2L;
     private static final Long STORY = 10L;
+    private static final String BEFORE_EDIT = "{\"jmcd\":\"1320\",\"body\":\"<p>후기</p>\",\"examineeBase\":null,\"prepPeriod\":null,"
+                        + "\"attemptBand\":null,\"textbookName\":\"교재\",\"passScore\":null,\"examDate\":null}";
 
     private final PassStoryRepository repo = mock(PassStoryRepository.class);
     private final RankService rankService = mock(RankService.class);
@@ -70,7 +72,7 @@ class PassStoryServiceTest {
         PassStory s = stored("HIDDEN");
         service.updatePassStory(AUTHOR, STORY, request("수정"));
         assertEquals("REVIEW_PENDING", s.getStatus());
-        verify(reportService).recordModeration(STORY, "RESUBMIT", AUTHOR, "AUTHOR", null, null, "HIDDEN", "REVIEW_PENDING");
+        verify(reportService).recordModeration(STORY, "RESUBMIT", AUTHOR, "AUTHOR", null, null, "HIDDEN", "REVIEW_PENDING", BEFORE_EDIT);
     }
 
     @Test
@@ -78,7 +80,7 @@ class PassStoryServiceTest {
         PassStory s = stored("PUBLISHED");
         service.updatePassStory(AUTHOR, STORY, request("수정"));
         assertEquals("PUBLISHED", s.getStatus());
-        verify(reportService).recordModeration(STORY, "AUTHOR_EDIT", AUTHOR, "AUTHOR", null, null, "PUBLISHED", "PUBLISHED");
+        verify(reportService).recordModeration(STORY, "AUTHOR_EDIT", AUTHOR, "AUTHOR", null, null, "PUBLISHED", "PUBLISHED", BEFORE_EDIT);
     }
 
     @Test
@@ -112,6 +114,18 @@ class PassStoryServiceTest {
         PassStoryDetailResponse mine = service.getPassStory(AUTHOR, STORY);
         assertNotNull(mine.body());
         assertEquals(true, mine.mine());
+    }
+
+    @Test
+    void 관리자_조회는_삭제_숨김_글도_본문_포함() {
+        org.springframework.test.util.ReflectionTestUtils.setField(stored("DELETED"), "id", STORY);
+        when(repo.findAllById(any())).thenAnswer(i -> repo.findById(STORY).stream().toList());
+        PassStoryDetailResponse d = service.getPassStoryForAdmin(STORY);
+        assertEquals("DELETED", d.status());
+        assertEquals(AUTHOR, d.userId());
+        assertEquals("정보처리기사", d.jmfldnm());
+        assertNotNull(d.body());
+        assertEquals(d.body(), service.getPassStoriesForAdmin(java.util.List.of(STORY)).get(STORY).body());
     }
 
     @Test

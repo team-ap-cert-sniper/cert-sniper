@@ -65,12 +65,13 @@
 .mypage__group p {
   margin: 0 0 6px;
   padding: 0 8px;
-  color: var(--ps-ink-sub);
+  color: var(--ps-ink);
   font-size: 15px;
+  font-weight: 800;
 }
 
 .mypage__group button {
-  padding: 6px 8px;
+  padding: 6px 8px 6px 18px;
   border: 0;
   border-radius: 6px;
   background: none;

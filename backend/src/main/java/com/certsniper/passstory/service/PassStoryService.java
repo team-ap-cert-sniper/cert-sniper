@@ -15,7 +15,11 @@ import com.certsniper.rank.dto.RankUpResponse;
 import com.certsniper.rank.service.RankService;
 import com.certsniper.report.service.ReportService;
 import com.certsniper.user.service.UserService;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -37,6 +41,7 @@ public class PassStoryService {
     private static final int MAX_BODY_LENGTH = 1500;
     private static final Set<String> STATUSES = Set.of("PUBLISHED", "HIDDEN", "REVIEW_PENDING", "DELETED");
     private static final Set<String> REASONS = Set.of("IRRELEVANT", "ABUSE", "PRIVACY", "AD", "ETC");
+    private static final ObjectMapper JSON = new ObjectMapper();
 
     private final PassStoryRepository passStoryRepository;
     private final RankService rankService;
@@ -105,13 +110,41 @@ public class PassStoryService {
         PassStory s = findActive(storyId);
         boolean mine = s.getUserId().equals(userId);
         boolean visible = mine || "PUBLISHED".equals(s.getStatus());
+        return toDetail(s, userService.getNicknames(List.of(s.getUserId())).get(s.getUserId()),
+                rankService.getCurrentRank(s.getUserId()), qualificationName(s.getJmcd()), visible, mine);
+    }
+
+    /** admin 신고 검토: 삭제·숨김 글 포함, 본문 그대로. 없으면 NOT_FOUND */
+    public PassStoryDetailResponse getPassStoryForAdmin(Long storyId) {
+        PassStory s = passStoryRepository.findById(storyId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        return toAdminDetails(List.of(s)).get(storyId);
+    }
+
+    /** admin 신고 목록: 글 ID → 상세 (삭제·숨김 글 포함). 없는 ID는 결과에서 빠짐 */
+    public Map<Long, PassStoryDetailResponse> getPassStoriesForAdmin(Collection<Long> storyIds) {
+        return toAdminDetails(passStoryRepository.findAllById(storyIds));
+    }
+
+    private Map<Long, PassStoryDetailResponse> toAdminDetails(List<PassStory> stories) {
+        Set<Long> userIds = stories.stream().map(PassStory::getUserId).collect(Collectors.toSet());
+        Map<Long, String> nicknames = userService.getNicknames(userIds);
+        Map<Long, String> ranks = rankService.getCurrentRanks(userIds);
+        Map<String, String> names = new HashMap<>();
+        return stories.stream().collect(Collectors.toMap(PassStory::getId, s -> toDetail(s,
+                nicknames.get(s.getUserId()), ranks.get(s.getUserId()),
+                names.computeIfAbsent(s.getJmcd(), this::qualificationName), true, false)));
+    }
+
+    private static PassStoryDetailResponse toDetail(
+            PassStory s, String nickname, String rank, String jmfldnm, boolean visible, boolean mine) {
         return new PassStoryDetailResponse(
                 s.getId(),
                 s.getUserId(),
-                userService.getNicknames(List.of(s.getUserId())).get(s.getUserId()),
-                rankService.getCurrentRank(s.getUserId()),
+                nickname,
+                rank,
                 s.getJmcd(),
-                qualificationName(s.getJmcd()),
+                jmfldnm,
                 visible ? s.getBody() : null,
                 s.getExamineeBase(),
                 s.getPrepPeriod(),
@@ -140,10 +173,11 @@ public class PassStoryService {
         String previous = s.getStatus();
         boolean published = "PUBLISHED".equals(previous);
         String next = published ? "PUBLISHED" : "REVIEW_PENDING";
+        String previousContent = content(s);
         s.edit(request, sanitizeBody(request.body()));
         s.changeStatus(next);
         reportService.recordModeration(storyId, published ? "AUTHOR_EDIT" : "RESUBMIT", userId, "AUTHOR",
-                null, null, previous, next);
+                null, null, previous, next, previousContent);
         rankService.recalculate(userId);
     }
 
@@ -174,7 +208,7 @@ public class PassStoryService {
         return PageRequest.of(page, size, Sort.by(Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
     }
 
-    /** report 신고: 즉시 숨김. 이미 숨김·재검토 대기면 상태 유지 */
+    /** report 신고: 즉시 숨김 (신고는 공개 글만 받음). 공개 글이 아니면 상태 유지 */
     @Transactional
     public void hideByReport(Long storyId, String reportType) {
         PassStory s = findActive(storyId);
@@ -220,6 +254,24 @@ public class PassStoryService {
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
         return s;
+    }
+
+    /** 재검토 수정 전·후 비교용 previous_content (작성 화면 입력 항목, 요청 필드명과 같은 키) */
+    private static String content(PassStory s) {
+        Map<String, Object> c = new LinkedHashMap<>();
+        c.put("jmcd", s.getJmcd());
+        c.put("body", s.getBody());
+        c.put("examineeBase", s.getExamineeBase());
+        c.put("prepPeriod", s.getPrepPeriod());
+        c.put("attemptBand", s.getAttemptBand());
+        c.put("textbookName", s.getTextbookName());
+        c.put("passScore", s.getPassScore());
+        c.put("examDate", s.getExamDate() == null ? null : s.getExamDate().toString());
+        try {
+            return JSON.writeValueAsString(c);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** 허용 태그만 남긴 뒤 길이 재확인 (이스케이프로 늘어나면 DB CHECK 1~1500 위반) */
