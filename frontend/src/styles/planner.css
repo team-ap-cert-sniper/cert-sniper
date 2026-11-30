@@ -423,6 +423,43 @@
   overflow-x: clip;
 }
 
+/* 날짜 칸 양 끝 ‹ › (끌어서 넘기는 걸 모르는 사용자용) */
+.timeline__days {
+  position: relative;
+}
+
+.timeline__nav {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0 0 2px;
+  border: 1px solid var(--planner-line);
+  border-radius: 50%;
+  background: var(--planner-card);
+  box-shadow: 0 1px 3px rgba(21, 27, 41, 0.08);
+  color: var(--planner-plum);
+  font-size: 18px;
+  line-height: 1;
+  transform: translateY(-50%);
+}
+
+.timeline__nav:hover {
+  background: var(--planner-pink);
+}
+
+.timeline__nav--prev {
+  left: 6px;
+}
+
+.timeline__nav--next {
+  right: 6px;
+}
+
 .timeline__strip {
   display: grid;
   grid-template-columns: repeat(21, minmax(0, 1fr));
@@ -568,7 +605,14 @@
 }
 
 .timeline__track {
+  position: relative;
   border-bottom: 1px solid var(--planner-line);
+}
+
+/* 마우스를 올린 줄을 맨 위 층으로 (말풍선·팝업이 위·아래 줄 일정바에 가려지지 않게) */
+.timeline__track:hover,
+.timeline__track:focus-within {
+  z-index: 6;
 }
 
 /* 빈 줄과 + (피그마 '플래너 다이어리(첫화면)') */
