@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { getTargetExams } from '@/api/targetExamApi';
 import MiniCalendar from '@/components/planner/MiniCalendar';
 import DailyQuote from '@/components/planner/DailyQuote';
@@ -16,6 +16,8 @@ import '@/styles/planner.css';
 // 왼쪽: 상단 바(목표 자격증·잔여일자·시험일·AI 생성) → 메모 → 타임라인 / 오른쪽: 작은 캘린더 · 그날의 일정 · 사자성어
 export default function PlannerPage() {
   const navigate = useNavigate();
+  // AI 플래너를 만들고 넘어오면 그 자격증을 먼저 보여 준다
+  const createdJmcd = useLocation().state?.jmcd;
   const [targetExams, setTargetExams] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -30,7 +32,10 @@ export default function PlannerPage() {
       .then((list) => {
         if (ignore) return;
         setTargetExams(list);
-        setSelectedId((prev) => (list.some((exam) => exam.id === prev) ? prev : (list[0]?.id ?? null)));
+        setSelectedId((prev) => {
+          if (list.some((exam) => exam.id === prev)) return prev;
+          return (list.find((exam) => exam.jmcd === createdJmcd) ?? list[0])?.id ?? null;
+        });
         setError('');
       })
       .catch(() => {
@@ -42,7 +47,7 @@ export default function PlannerPage() {
     return () => {
       ignore = true;
     };
-  }, [examsVersion]);
+  }, [examsVersion, createdJmcd]);
 
   const selected = targetExams.find((exam) => exam.id === selectedId);
   const [, month, day] = selectedDate.split('-').map(Number);

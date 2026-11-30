@@ -626,6 +626,7 @@
   display: none;
   min-width: 180px;
   max-width: 260px;
+  pointer-events: none;
   padding: 8px 12px;
   border: 1px solid var(--planner-line);
   border-radius: 10px;
@@ -637,7 +638,7 @@
 }
 
 .timeline-bar__wrap:hover .timeline-bar__popup,
-.timeline-bar:focus + .timeline-bar__popup {
+.timeline-bar:focus-visible + .timeline-bar__popup {
   display: block;
 }
 
@@ -700,6 +701,7 @@
   gap: 2px;
   min-width: 140px;
   max-width: 240px;
+  pointer-events: none;
   padding: 8px 10px;
   border: 1px solid var(--planner-ink);
   border-radius: 4px;
@@ -724,7 +726,7 @@
 }
 
 .timeline-ms:hover .timeline-ms__bubble,
-.timeline-ms:focus .timeline-ms__bubble {
+.timeline-ms:focus-visible .timeline-ms__bubble {
   display: flex;
 }
 
