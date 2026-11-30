@@ -10,8 +10,8 @@ import { errorMessage } from '@/components/passstory/utils';
 
 const PAGE_SIZE = 5;
 
-// 숨김·재검토 대기 글과 공개 글을 따로 불러 각자 페이지를 넘김
-function PostSection({ title, hidden, emptyMessage, children }) {
+// 선택한 필터(공개 / 숨김·재검토 대기)의 글만 불러옴
+function PostSection({ hidden, emptyMessage, children }) {
   const [page, setPage] = useState(0);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -24,13 +24,10 @@ function PostSection({ title, hidden, emptyMessage, children }) {
 
   if (error) return <p className="field-error">{error}</p>;
   if (!data) return <Loading />;
-  if (hidden && data.total === 0) return null; // 숨김 글이 없으면 영역 자체를 숨김
 
   return (
     <div className="mypage-post-section">
-      <h3 className="mypage-section">
-        {title} <span className={hidden ? 'ps-chip ps-chip--danger' : 'ps-chip ps-chip--pink'}>{data.total}건</span>
-      </h3>
+      <p className="mypage-muted">총 {data.total}건</p>
       {data.items.length === 0 && (
         <div className="mypage-card">
           <EmptyState message={emptyMessage}>{children}</EmptyState>
@@ -50,14 +47,38 @@ function PostSection({ title, hidden, emptyMessage, children }) {
   );
 }
 
+const FILTERS = [
+  { hidden: false, label: '공개 중인 글' },
+  { hidden: true, label: '숨김 처리된 글' },
+];
+
 export default function MyPostTab() {
+  const [hidden, setHidden] = useState(false); // 처음엔 공개 중인 글
+
   return (
     <section>
       <h2 className="mypage-title">내 작성글</h2>
-      <PostSection title="숨김 처리된 글" hidden />
-      <PostSection title="공개 중인 글" hidden={false} emptyMessage="공개 중인 합격수기가 없습니다.">
-        <Link to="/pass-stories/new">합격수기 쓰러 가기</Link>
-      </PostSection>
+      <div className="mypage-filter" role="group" aria-label="글 상태 필터">
+        {FILTERS.map((f) => (
+          <button
+            key={f.label}
+            type="button"
+            className="btn"
+            aria-pressed={hidden === f.hidden}
+            onClick={() => setHidden(f.hidden)}
+          >
+            {f.label}
+          </button>
+        ))}
+      </div>
+      {/* key: 필터를 바꾸면 1쪽부터 다시 */}
+      {hidden ? (
+        <PostSection key="hidden" hidden emptyMessage="숨김 처리된 글이 없습니다." />
+      ) : (
+        <PostSection key="public" hidden={false} emptyMessage="공개 중인 합격수기가 없습니다.">
+          <Link to="/pass-stories/new">합격수기 쓰러 가기</Link>
+        </PostSection>
+      )}
     </section>
   );
 }

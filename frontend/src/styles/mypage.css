@@ -534,7 +534,13 @@ a.mypage-tag:hover {
   }
 }
 
-/* 내 작성글: 숨김 글 / 공개 글 영역 */
-.mypage-post-section {
-  margin-bottom: 32px;
+/* 내 작성글: 공개 / 숨김 필터 (왼쪽 위) */
+.mypage-filter {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.mypage-post-section > .mypage-muted {
+  margin: 0 0 8px;
 }

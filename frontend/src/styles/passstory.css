@@ -133,7 +133,8 @@
   cursor: not-allowed;
 }
 
-.ps .btn[aria-pressed='true'] {
+.ps .btn[aria-pressed='true'],
+.mypage .btn[aria-pressed='true'] {
   background: var(--ps-pink);
   color: var(--ps-plum);
   font-weight: 700;
