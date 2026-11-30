@@ -7,10 +7,14 @@ export default function Pagination({ page, total, size, onChange }) {
   const start = Math.floor(page / BLOCK) * BLOCK;
   const end = Math.min(start + BLOCK, totalPages);
   const pages = Array.from({ length: end - start }, (_, i) => start + i);
+  // 한 묶음(5쪽)에 다 들어가면 1쪽씩, 넘으면 묶음 단위로 이동
+  const paged = totalPages > BLOCK;
+  const prev = paged ? start - 1 : page - 1;
+  const next = paged ? end : page + 1;
 
   return (
     <nav className="pagination">
-      <button type="button" className="btn--link" disabled={page === 0} onClick={() => onChange(page - 1)}>
+      <button type="button" className="btn--link" disabled={prev < 0} onClick={() => onChange(prev)}>
         이전
       </button>
       {pages.map((p) => (
@@ -23,7 +27,7 @@ export default function Pagination({ page, total, size, onChange }) {
           {p + 1}
         </button>
       ))}
-      <button type="button" className="btn--link" disabled={page >= totalPages - 1} onClick={() => onChange(page + 1)}>
+      <button type="button" className="btn--link" disabled={next >= totalPages} onClick={() => onChange(next)}>
         다음
       </button>
     </nav>

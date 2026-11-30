@@ -127,7 +127,7 @@ export default function ProfileTab() {
               '없음'
             ) : (
               <span className="mypage-tags">
-                {profile.owned_certificates.map((c) => (
+                {profile.owned_certificates.map((c) =>
                   // 예전에 직접 입력한 자격증(jmcd 없음)은 상세 페이지가 없어 글자만
                   c.jmcd ? (
                     <Link key={c.jmcd} to={`/qualifications/${c.jmcd}`} className="mypage-tag">
@@ -137,8 +137,8 @@ export default function ProfileTab() {
                     <span key={`:${c.cert_name}`} className="mypage-tag">
                       {c.cert_name}
                     </span>
-                  )
-                ))}
+                  ),
+                )}
               </span>
             )}
           </dd>

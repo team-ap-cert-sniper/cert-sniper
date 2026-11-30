@@ -53,7 +53,11 @@ export default function FavoriteTab() {
           <article key={f.jmcd} className="fav-card mypage-card">
             <button
               type="button"
-              className={off.has(f.jmcd) ? 'recommend-card__favorite fav-card__heart' : 'recommend-card__favorite fav-card__heart is-active'}
+              className={
+                off.has(f.jmcd)
+                  ? 'recommend-card__favorite fav-card__heart'
+                  : 'recommend-card__favorite fav-card__heart is-active'
+              }
               aria-pressed={!off.has(f.jmcd)}
               onClick={() => toggle(f.jmcd)}
             >

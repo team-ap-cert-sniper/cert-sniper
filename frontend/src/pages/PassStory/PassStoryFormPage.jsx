@@ -149,10 +149,12 @@ export default function PassStoryFormPage() {
         navigate('/pass-stories', { state: result.ranked_up ? { rankUp: result } : null });
       }
     } catch (err) {
-      setSubmitError(errorMessage(err, {
+      setSubmitError(
+        errorMessage(err, {
           NOT_FOUND: '선택한 자격증을 찾을 수 없습니다.',
           DUPLICATE: '이미 후기를 작성한 자격증입니다. 기존 글을 수정해 주세요.',
-        }));
+        }),
+      );
       setSubmitting(false);
     }
   };
