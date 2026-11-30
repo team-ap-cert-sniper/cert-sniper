@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { SHOWCASE_DEMOS } from '@/pages/Main/components/ShowcaseDemos';
 import '@/styles/main-showcase.css';
 
@@ -9,6 +10,7 @@ const STEPS = [
     desc: '내 전공과 학년에 딱 맞는 자격증',
     card: '추천 자격증 카드가 차례로 돌아가며 보이는 화면',
     demo: 'recommend',
+    to: '/recommend',
     align: 'right',
   },
   {
@@ -17,14 +19,16 @@ const STEPS = [
     desc: '자유롭게 세우는 나만의 학습 계획',
     card: 'AI에게 플래너를 부탁하고 다이어리 페이지로 넘어가는 애니메이션',
     demo: 'planner',
+    to: '/planner',
     align: 'left',
   },
   {
-    word: 'Story',
+    word: 'Reviews',
     title: '합격수기',
     desc: '먼저 합격한 사람들의 이야기',
     card: '합격수기를 작성하고 저격 등급이 올라가는 화면',
     demo: 'story',
+    to: '/pass-stories',
     align: 'right',
   },
 ];
@@ -32,9 +36,36 @@ const STEPS = [
 const MIN_OPACITY = 0.12;
 // 마지막 단어가 사라지는 속도: 마지막 장면을 0.4화면(1 / 2.5) 지나면 완전히 사라짐
 const LAST_FADE_SPEED = 2.5;
+// 반투명 구멍 개수 (main-showcase.css의 카드 네모 층 개수와 같아야 함)
+const HOLE_COUNT = 3;
+// 이보다 흐린(거의 사라진) 카드는 구멍에서 뺌
+const MIN_CARD_OPACITY = 0.05;
 
-// 미니 애니메이션 카드 (멈추지 않고 계속 무한 반복). demo가 없는 단계는 회색 글자 카드
-function DemoCard({ step }) {
+// 애니메이션 카드가 지금 실제로 그려지는 네모들 (큰 영어 단어에서 이 부분만 반투명하게 만들 때 사용)
+function getDemoBodyRects(card) {
+  if (!card) return [];
+  // 맞춤 자격증 추천: 돌아가는 카드 3장을 매 순간 위치 그대로 따라감
+  const recCards = card.querySelectorAll('.demo-rec__card');
+  if (recCards.length > 0) {
+    return Array.from(recCards)
+      .filter((el) => Number(getComputedStyle(el).opacity) > MIN_CARD_OPACITY)
+      .map((el) => el.getBoundingClientRect());
+  }
+  const scene = card.querySelector('.demo-scene') ?? card;
+  const r = scene.getBoundingClientRect();
+  // 테두리가 있으면 그 두께만큼 안쪽으로 (테두리 위 글자는 진하게)
+  return [
+    {
+      left: r.left + scene.clientLeft,
+      top: r.top + scene.clientTop,
+      width: scene.clientWidth,
+      height: scene.clientHeight,
+    },
+  ];
+}
+
+// 미니 애니메이션 카드 (멈추지 않고 계속 무한 반복). 누르면 해당 기능 페이지로 이동
+function DemoCard({ step, cardRef }) {
   const Demo = SHOWCASE_DEMOS[step.demo];
 
   if (!Demo) {
@@ -42,22 +73,27 @@ function DemoCard({ step }) {
   }
 
   return (
-    <div className="showcase__card showcase__card--demo" role="img" aria-label={step.card}>
+    <Link
+      ref={cardRef}
+      to={step.to}
+      className="showcase__card showcase__card--demo showcase__card--link"
+      aria-label={`${step.title} 페이지로 이동`}
+    >
       <Demo />
-    </div>
+    </Link>
   );
 }
 
 export default function ScrollShowcase() {
   const rootRef = useRef(null);
   const wordRefs = useRef([]);
+  const cardRefs = useRef([]);
 
   useEffect(() => {
     let frame = 0;
     const lastIndex = STEPS.length - 1;
 
     const update = () => {
-      frame = 0;
       const root = rootRef.current;
       if (!root) return;
       const progress = -root.getBoundingClientRect().top / window.innerHeight;
@@ -66,27 +102,36 @@ export default function ScrollShowcase() {
         if (!el) return;
         const distance = Math.abs(progress - i);
         let opacity = Math.max(MIN_OPACITY, 1 - distance * 1.8);
-        // 마지막 단어(Story)는 마지막 장면을 지나가면 0까지 사라져서 아래 인기 자격증을 가리지 않게
+        // 마지막 단어(Reviews)는 마지막 장면을 지나가면 0까지 사라져서 아래 인기 자격증을 가리지 않게
         const passedLast = progress - lastIndex;
         if (i === lastIndex && passedLast > 0) {
           opacity = Math.max(0, 1 - passedLast * LAST_FADE_SPEED);
         }
         el.style.opacity = i === current ? String(opacity) : '0';
+
+        // 애니메이션과 겹치는 부분만 반투명: 단어 기준 좌표로 구멍 위치를 넘겨 줌 (main-showcase.css의 mask)
+        const rects = i === current ? getDemoBodyRects(cardRefs.current[i]) : [];
+        const word = el.getBoundingClientRect();
+        const sizes = [];
+        const positions = [];
+        for (let h = 0; h < HOLE_COUNT; h += 1) {
+          const rect = rects[h];
+          sizes.push(rect ? `${rect.width}px ${rect.height}px` : '0px 0px');
+          positions.push(rect ? `${rect.left - word.left}px ${rect.top - word.top}px` : '0 0');
+        }
+        el.style.setProperty('--overlap-size', sizes.join(', '));
+        el.style.setProperty('--overlap-pos', positions.join(', '));
       });
     };
 
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
+    // 카드가 계속 움직이므로 매 화면 그릴 때마다 위치를 다시 계산 (스크롤 · 창 크기 변경도 함께 반영)
+    const tick = () => {
+      update();
+      frame = requestAnimationFrame(tick);
     };
 
-    update();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-    return () => {
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-      cancelAnimationFrame(frame);
-    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   return (
@@ -105,12 +150,17 @@ export default function ScrollShowcase() {
         ))}
       </div>
 
-      {STEPS.map((step) => (
+      {STEPS.map((step, i) => (
         <div key={step.word} className={`showcase__step showcase__step--${step.align}`}>
           <div className="showcase__item">
             <h2 className="showcase__title">{step.title}</h2>
             <p className="showcase__desc">{step.desc}</p>
-            <DemoCard step={step} />
+            <DemoCard
+              step={step}
+              cardRef={(el) => {
+                cardRefs.current[i] = el;
+              }}
+            />
           </div>
         </div>
       ))}
