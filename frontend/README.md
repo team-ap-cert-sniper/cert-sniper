@@ -41,7 +41,7 @@
    ├─ 📄 main.jsx                     ★ 앱 시작
    ├─ 📄 App.jsx                      ★ 공통 헤더·푸터 + 라우터
    ├─ 📁 api/
-   │  └─ 📄 client.js                 ★ Axios: 주소(.env), 토큰 첨부, 401 → 로그인 필요 팝업
+   │  └─ 📄 client.js                 ★ Axios: 주소(.env), 토큰 첨부·재발급, 401 → 로그인 필요 팝업
    ├─ 📁 router/
    │  ├─ 📄 index.jsx                 ★ 전체 경로
    │  ├─ 📄 ProtectedRoute.jsx        ★ 비회원이면 로그인 필요 팝업                      CF-00-03
@@ -50,8 +50,10 @@
    │  └─ 📄 authStore.js              ★ 로그인 회원 정보·토큰
    ├─ 📁 hooks/
    │  ├─ 📄 useAuth.js                ★
-   │  └─ 📄 useDebounce.js            ★ 검색 입력 지연
+   │  ├─ 📄 useDebounce.js            ★ 검색 입력 지연
+   │  └─ 📄 useOptions.js             선택 목록 조회 [이은아]
    ├─ 📁 utils/
+   │  ├─ 📄 color.js                  차트에 쓸 CSS 색 값 읽기 [이은아]
    │  ├─ 📄 date.js                   ★ 날짜 형식·D-Day 문자열
    │  └─ 📄 format.js                 ★ 숫자·% 형식
    ├─ 📁 constants/
@@ -62,7 +64,8 @@
    │  └─ 📄 inquiry.js                ★ 문의 유형 5개
    ├─ 📁 styles/                      [유다연]
    │  ├─ 📄 global.css                ★
-   │  └─ 📄 variables.css             ★ 색·글꼴·간격
+   │  ├─ 📄 variables.css             ★ 색·글꼴·간격
+   │  └─ 📄 recommend.css · trend.css · qualification-detail.css  [이은아]
    └─ 📁 components/common/           [컴포넌트마다 담당]
       ├─ 📄 Header.jsx             [유다연] ★ 로고·메뉴·로그인/마이페이지·로그아웃 확인, ADMIN이면 마이페이지 옆 관리자 페이지 버튼        CF-00-01
       ├─ 📄 Footer.jsx             [유다연] ★ 고객센터·1:1 문의 바로가기
@@ -113,22 +116,24 @@
 │  ├─ 📄 LoginPage.jsx                    /login                                        AUTH-02
 │  └─ 📄 PasswordResetPage.jsx            /password-reset                               AUTH-05
 ├─ 📁 Recommend/ [이은아]                  VIEW-05  /recommend
-│  ├─ 📄 RecommendPage.jsx                조건 바·추천 캐러셀(최대 5개)·트렌드 1~3위·합격수기 최신순, 새로고침 시 전공 맞춤  CF-01-01~12
+│  ├─ 📄 RecommendPage.jsx                조건 바·추천 캐러셀(최대 5개)·트렌드 1~3위(자격구분 전환)·합격수기 최신순, 새로고침 시 전공 맞춤  CF-01-01~12
 │  └─ 📁 components/
 │     ├─ 📄 ConditionBar.jsx              현재 선택 조건 바(회원정보 표시 + 조건 선택)       CF-01-09
 │     ├─ 📄 RecommendCarousel.jsx         추천 카드 캐러셀(최대 5개, 후보가 적으면 그 수만큼, 1개면 화살표 숨김)  CF-01-05
 │     ├─ 📄 RecommendCard.jsx             카드 (찜·상세·AI 플래너 버튼)                    CF-01-10·11
+│     ├─ 📄 PassStoryPreview.jsx          합격수기 최신순 3개 미리보기                      CF-01-12
 │     └─ 📄 ScoreReason.jsx               추천 근거·항목별 점수                            CF-01-08
 ├─ 📁 QualificationDetail/ [이은아]        VIEW-06  /qualifications · /qualifications/:jmcd
 │  ├─ 📄 QualificationDetailPage.jsx      검색 첫 화면 / 선택 자격증 상세                  CF-02-01~06·08~10
 │  └─ 📁 components/
-│     ├─ 📄 QualificationSearchModal.jsx  검색 결과 팝업·필터                              CF-02-09
-│     ├─ 📄 QualificationBrowser.jsx      자격구분 → 직무분야 → 분류 → 종목 탐색             CF-02-09
-│     ├─ 📄 QualificationInfo.jsx         기본정보(영문명·관련부처·수수료)·시험과목         CF-02-01~02
-│     ├─ 📄 EligibilityInfo.jsx           응시 조건 필요/없음 · 조건 목록                   CF-02-03
-│     ├─ 📄 PassRateChart.jsx             연도 선택 차트(접수자·응시자·합격자)·합격률 추이   CF-02-05
+│     ├─ 📄 QualificationSearchModal.jsx  종목명 검색 팝업·자격구분·등급 필터                CF-02-09
+│     ├─ 📄 QualificationBrowser.jsx      자격구분 → 직무분야 → 분류 → 종목 탐색 (없는 값은 기타)  CF-02-09
+│     ├─ 📄 QualificationInfo.jsx         기본정보·자격증 소개(한 줄 소개·개요·수행직무)·시험과목  CF-02-01~02
+│     ├─ 📄 EligibilityInfo.jsx           수수료·응시자격 요약·조건 목록                    CF-02-03
+│     ├─ 📄 PassRateChart.jsx             연도 선택 막대 차트(접수자·응시자·합격자)·합격률   CF-02-05
+│     ├─ 📄 PassRateTrendChart.jsx        단계별 합격률 추이 꺾은선 차트                    CF-02-05
 │     ├─ 📄 PassRateTable.jsx             연도별 상세·종목별 검정현황 표                     CF-02-06
-│     └─ 📄 ExamScheduleTable.jsx         회차별 한 줄(정기·빈자리 접수)·상태·D-n            CF-02-10
+│     └─ 📄 ExamScheduleTable.jsx         회차·단계별 일정(정기·빈자리 접수)·상태·상시 안내  CF-02-10
 ├─ 📁 Planner/ [박준성]                    VIEW-07  /planner
 │  ├─ 📄 PlannerPage.jsx                  드롭다운·타임라인·작은 캘린더·메모·모드          CF-04-01~19
 │  └─ 📁 components/
@@ -204,8 +209,8 @@
 |---|---|---|
 | Main (유다연) | `qualification/TrendList` (이은아), `planner/TodaySchedulePanel`·`DailyQuote` (박준성) | CF-00-02·04, CF-02-08 |
 | Auth 회원가입 (유다연) | `optionApi` 대학교·전공·자격증 목록 (이은아), `common/SearchSelect`·`EmailVerifyField` | AUTH-01, CF-01-01·07 |
-| Recommend (이은아) | `passstory/PassStoryCard` (최기완), `favoriteApi` 찜 (최기완), `passStoryApi` 미리보기 (최기완) | CF-01-10·12, CF-03-01·02 |
-| QualificationDetail (이은아) | — | |
+| Recommend (이은아) | `passstory/RankBadge`, `userApi` 회원정보, `favoriteApi` 찜, `passStoryApi` 미리보기 (최기완), `common/AlertModal` (유다연) | CF-01-05·10·12, CF-03-01·02 |
+| Recommend · QualificationDetail · TrendList (이은아) | `passstory/utils`의 오류 문구 함수 (최기완), `common/Loading` (박준성) | CF-01-05, CF-02-01·08 |
 | Planner (박준성) | `optionApi` 종목명 검색 · `examScheduleApi` 회차 (이은아) | CF-03-03, CF-04-09·14 |
 | AiPlanner (박준성) | `examScheduleApi` 시험일 회차 · `qualificationApi` 자격증명 (이은아) | CF-06-01·02 |
 | PassStory (최기완) | `optionApi` 자격증 검색 · `qualificationApi` 시험과목 (이은아) | CF-05-02·06 |
@@ -250,16 +255,17 @@
 | VIEW-03 | 로그인 성공 | `/` | AUTH-02 |
 | VIEW-04 | 비밀번호 변경 완료 팝업 로그인하러 가기 | `/login` | AUTH-05 |
 | VIEW-05 | 카드 자격증 상세보기 | `/qualifications/:jmcd` | CF-01-06 |
-| VIEW-05 | 카드 찜하기 (조준경) | 이동 없음, 찜 등록·해제 → 마이페이지 관심 자격증 | CF-03-01·02 |
+| VIEW-05 | 카드 찜하기 (책갈피) | 이동 없음, 찜 등록·해제 → 마이페이지 관심 자격증 | CF-03-01·02 |
 | VIEW-05 | 카드 AI 플래너 생성하기 | `/ai-planner?jmcd=` | CF-01-11 |
-| VIEW-05 | 트렌드 상세보기 · 전체 자격증 보기 | `/qualifications/:jmcd` · `/qualifications` | CF-01-12, CF-02-08 |
-| VIEW-05 | 합격수기 보러 가기 | `/pass-stories` | CF-01-12 |
+| VIEW-05 | 트렌드 국가기술자격 · 국가전문자격 | 이동 없음, 순위만 바뀜 | CF-01-12, CF-02-08 |
+| VIEW-05 | 트렌드 카드 · 전체 자격증 보기 | `/qualifications/:jmcd` · `/qualifications` | CF-01-12, CF-02-08 |
+| VIEW-05 | 합격수기 카드 · 합격수기 보러 가기 | `/pass-stories/:id` · `/pass-stories` | CF-01-12 |
 | VIEW-05 | 페이지를 나갔다 오기 · 새로고침 | 같은 화면, 전공 맞춤 추천으로 처음부터 (고른 조건 저장 안 함) | CF-01-05 |
 | VIEW-05 | 학교 정보 없는 회원 진입 | 같은 화면, 관심 분야·희망 직무 선택 안내 + 조건 검색창 펼침 | CF-01-05 |
 | VIEW-05 | 전공 맞춤 결과 0개 (학과 연결 자격 없음) | 같은 화면, 관심 분야·희망 직무로 찾아보기 안내 + 조건 검색창 펼침 | CF-01-05 |
 | VIEW-05 | 조건 선택 결과 0개 | 같은 화면, 조건 변경 안내 (고른 조건 유지) | CF-01-05, CF-01-09 |
 | VIEW-06 | 검색하기 → 결과 팝업에서 선택 · 탐색 목록 종목 선택 | 같은 화면 아래 상세 (`/qualifications/:jmcd`) | CF-02-09 |
-| VIEW-06 | 응시자격 안내 링크 | Q-Net 응시자격 안내 (새 창) | CF-02-03 |
+| VIEW-06 | Q-Net 응시자격 자가진단 확인 | Q-Net (새 창) | CF-02-03 |
 | VIEW-07 | 목표 자격증 추가 · 일정 연필 · 개인 일정 연필 · 메모 | 같은 화면 팝업 | CF-04-01·07·09·14·17·18 |
 | VIEW-07 | 플래너 직접 수정하기 | 같은 화면 직접 수정 상태 | CF-04-12 |
 | VIEW-08 | 일정 6개 초과 (새 자격증) | 설문 시작 전 안내 | CF-06-01 |

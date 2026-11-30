@@ -50,7 +50,7 @@
    │  ├─ 📄 WebConfig.java            ★ CORS (프론트 주소 허용)
    │  ├─ 📄 SwaggerConfig.java        ★ Swagger 문서 (/swagger-ui.html), JWT 인증 버튼
    │  ├─ 📄 JpaConfig.java            ★ 생성·수정 시각 자동 기록 (@EnableJpaAuditing)
-   │  └─ 📄 AiClientConfig.java       ★ Qwen2.5(Ollama) 호출 RestClient, 읽기 타임아웃 60초      CF-06-03
+   │  └─ 📄 AiClientConfig.java       ★ Qwen2.5(Ollama) 호출 RestClient, 읽기 타임아웃 180초     CF-06-03
    ├─ 📁 security/
    │  ├─ 📄 JwtTokenProvider.java     ★ Access·Refresh 토큰 발급·검증                           AUTH-02
    │  ├─ 📄 JwtAuthenticationFilter.java ★ 요청마다 토큰 확인, 정지 계정 차단                  AUTH-02, ADMIN-07
@@ -58,16 +58,17 @@
    │  ├─ 📄 LoginUserArgumentResolver.java ★ @LoginUser 값 채우기
    │  └─ 📄 SecurityErrorHandler.java ★ 401(미인증)·403(권한 없음) JSON 응답                    CF-00-03
    ├─ 📁 exception/
-   │  ├─ 📄 ErrorCode.java            ★ VALIDATION_ERROR · NOT_FOUND · DUPLICATE · LIMIT_EXCEEDED · FORBIDDEN …
+   │  ├─ 📄 ErrorCode.java            ★ VALIDATION_ERROR · LOGIN_FAILED · FORBIDDEN · NOT_FOUND · DUPLICATE · ALREADY_HIDDEN · LIMIT_EXCEEDED · TOO_MANY_REQUESTS …
    │  ├─ 📄 BusinessException.java    ★ 서비스에서 던지는 예외 (ErrorCode 포함)
    │  ├─ 📄 ErrorResponse.java        ★ 공통 오류 본문 {code, message, timestamp}
-   │  └─ 📄 GlobalExceptionHandler.java ★ 예외 → 400·401·403·404·409·500, 구현 전 501
+   │  └─ 📄 GlobalExceptionHandler.java ★ 예외 → 400·401·403·404·409·429·500, 구현 전 501
    ├─ 📁 common/
    │  ├─ 📄 HealthController.java     ★ GET /api/v1/health 서버 상태 확인
    │  ├─ 📄 BaseTimeEntity.java       ★ created_at (가입·작성·등록 일시가 있는 엔티티가 상속, updated_at 없음)
    │  └─ 📄 PageResponse.java         ★ 목록 응답 {items, total, page, size}
    └─ 📁 util/
       ├─ 📄 DateUtils.java            ★ 오늘 날짜(Asia/Seoul), LocalDate 변환                   CF-03-04
+      ├─ 📄 PercentUtils.java         ★ 비율(%) 계산                                        CF-02-04·08
       └─ 📄 HtmlSanitizer.java        ★ 메모·게시글 허용 태그만 남기기 (XSS 방지)               CF-04-17, CF-05-06
 ```
 
@@ -123,7 +124,7 @@
 ├─ 📁 controller/
 │  └─ 📄 OptionController.java            GET /api/v1/options/{kind} (universities, majors, job_categories, interest_fields, qualifications, grades)
 ├─ 📁 service/
-│  └─ 📄 OptionService.java               university·job·qualification 리포지토리 조회, 부분 일치·가나다순·페이지
+│  └─ 📄 OptionService.java               부분 일치·가나다순·페이지. include_etc=true면 분야 없는 종목을 기타(ETC)로 묶음
 └─ 📁 dto/
    ├─ 📄 OptionItem.java
    ├─ 📄 OptionResponse.java
@@ -153,10 +154,12 @@
 ├─ 📁 service/
 │  ├─ 📄 RecommendationService.java       전공 맞춤 추천(대학교·전공·학년)·최대 5개, 0개면 needs_school_info로 안내 구분  CF-01-05
 │  ├─ 📄 ConditionRecommendationService.java 조건 선택 추천(학교·전공·학년 제외)        CF-01-09
-│  ├─ 📄 CandidateMatcher.java            후보 만들기 (전공 맞춤: 학과 연결 / 조건 선택: 직무·관심, 보유 자격 하위 제외)  CF-01-03
-│  ├─ 📄 EligibilityCalculator.java       응시 시점 판정·학년 시작 등급 (etl eligibility.py 이식)  CF-01-04
-│  ├─ 📄 ScoreCalculator.java             점수표(상수) 합산·정렬                    CF-01-04
-│  └─ 📄 RecommendationCardAssembler.java 카드 정보 (한 줄 소개·최근 합격률·다음 접수·시험일)  CF-01-10
+│  ├─ 📄 ExamWindowRules.java             응시 시점 판정·학년 시작 등급·하위 등급 (etl eligibility.py와 같은 규칙)  CF-01-04
+│  ├─ 📄 RecommendationCards.java         카드 정보 (한 줄 소개·최근 합격률·다음 접수·시험일·찜)  CF-01-10
+│  ├─ 📄 CandidateMatcher.java            빈 클래스 (사용 안 함)
+│  ├─ 📄 EligibilityCalculator.java       빈 클래스 (사용 안 함)
+│  ├─ 📄 ScoreCalculator.java             빈 클래스 (사용 안 함)
+│  └─ 📄 RecommendationCardAssembler.java 빈 클래스 (사용 안 함)
 ├─ 📁 repository/
 │  └─ 📄 MajorQualificationLinkRepository.java
 ├─ 📁 entity/
@@ -174,6 +177,7 @@
 │  ├─ 📄 QualificationController.java     GET /api/v1/qualifications/{jmcd}
 │  └─ 📄 TrendController.java             GET /api/v1/trends
 ├─ 📁 service/
+│  ├─ 📄 QualificationCatalog.java        자격증 613종·직무분야 이름 (처음 조회할 때 한 번만 읽음)
 │  ├─ 📄 QualificationService.java        기본정보·시험과목·응시자격·합격률
 │  └─ 📄 TrendService.java                최근 완결 연도 1차 응시자 순위·5년 증감
 ├─ 📁 repository/
@@ -358,20 +362,10 @@
 
 ### 5. 테스트
 
-기능을 구현하면서 담당자가 추가합니다. 아래는 정해 둔 이름입니다.
+기능을 구현하면서 담당자가 추가합니다.
 
 ```
 📁 test/java/com/certsniper/
-├─ 📄 CertSniperApplicationTests.java      앱이 뜨는지
-├─ 📁 recommendation/
-│  ├─ 📄 RecommendationGoldenTest.java     etl/tests/golden_recommendations.json과 결과 비교
-│  ├─ 📄 EligibilityCalculatorTest.java    학교 종류·학년·등급별 응시 시점·시작 등급
-│  └─ 📄 ScoreCalculatorTest.java
-├─ 📁 qualification/
-│  ├─ 📄 QualificationServiceTest.java     합격률 계산(응시자 0 → 빈값)
-│  └─ 📄 TrendServiceTest.java
-├─ 📁 examschedule/
-│  └─ 📄 DdayCalculatorTest.java           D-n · D-Day · 종료, 회차 상태
 └─ 📁 (각 패키지)/                          담당자가 같은 구조로 추가 (예: planner/ScheduleLimitValidatorTest.java)
 ```
 
@@ -384,8 +378,9 @@
 | `@LoginUser`, `SecurityConfig` | 회원 전용 API 전부 (CF-00-03) |
 | `ErrorResponse`, `GlobalExceptionHandler` | 전부 (오류 응답 `code`·`message`·`timestamp`) |
 | `BaseTimeEntity` | user, favorite, targetexam, planner, passstory, report, support, admin (created_at이 있는 테이블) |
-| `PageResponse` | option, passstory, report, support, admin |
-| `DateUtils` | examschedule(D-Day·회차 상태), planner(오늘의 일정), recommendation(남은 시험) |
+| `PageResponse` | passstory, report, support, admin |
+| `DateUtils` | examschedule(D-Day·회차 상태), planner(오늘의 일정), recommendation(남은 시험), qualification(최근 완결 연도) |
+| `PercentUtils` | qualification |
 | `HtmlSanitizer` | memo, passstory |
 | `spring.mail` (application.yml, JavaMailSender 자동 설정) | auth |
 | `AiClientConfig` | aiplanner |
@@ -401,10 +396,11 @@
 | auth, user | `OptionService.validateSchoolInfo` (이은아) | 대학·학부·전공·학년 묶음 검증 | CF-01-01 |
 | global/security | `UserRepository` (최기완) | 정지·탈퇴 계정 차단 (필터에서 직접 조회) | AUTH-02, ADMIN-07 |
 | user | `RankService.getCurrentRank` (최기완) | 회원정보의 저격 등급 | AUTH-03 |
-| recommendation | `UserService.getRecommendationProfile` (최기완) | 전공 맞춤 추천에 회원 학력·보유 자격 | CF-01-03 |
-| recommendation | `QualificationService` · `ExamScheduleService.getSchedules` (이은아) | 카드의 한 줄 소개·최근 합격률·다음 접수·가까운 시험일 | CF-01-10 |
-| recommendation | `FavoriteService.getFavoriteJmcds` (최기완) | 카드의 찜 상태 | CF-03-01·02 |
-| qualification | `ExamScheduleService.getSchedules` (이은아) | 상세의 시험일정 | CF-02-10 |
+| option | university · job 리포지토리, `QualificationCatalog.all`, `QualificationRepository.countByField` (이은아) | 선택 목록 | CF-01-01·02·07, CF-02-09 |
+| recommendation | `OptionService.validateSchoolInfo` (이은아) | 학력 묶음 검증 | CF-01-03 |
+| recommendation | `QualificationCatalog.all` · `owned` · `interestFieldName` · `jobCategoryName`, `TrendService.latestYear` · `firstStageExaminees`, university · qualification · examschedule 리포지토리 (이은아) | 보유 자격 검증, 후보·점수·카드 정보 | CF-01-03~10 |
+| recommendation | `FavoriteRepository.findByUserId` (최기완) | 카드의 찜 상태 | CF-03-01·02 |
+| qualification | `ExamScheduleService.getSchedules`, job 리포지토리 (이은아) | 상세의 시험일정, 직무분야 이름 | CF-02-01·10 |
 | favorite, passstory, aiplanner | `QualificationService.getInfo` (이은아) | 자격증 이름·등급·한 줄 소개·시험과목 | CF-03-09, CF-05-06, CF-06-02 |
 | targetexam, planner, aiplanner | `ExamScheduleService.getSchedules`, `DdayCalculator.daysRemaining` · `label` (이은아) | 시험일 회차 선택·D-Day | CF-03-03·04, CF-04-05·06, CF-06-02 |
 | targetexam | `OptionService.getOptions("qualifications", …)` (이은아) | 목표 자격증 종목명 검색 | CF-04-09 |

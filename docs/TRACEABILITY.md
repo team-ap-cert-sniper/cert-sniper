@@ -27,7 +27,7 @@
 | CF-01-09 | 추천 조건 선택 및 반영 | 이은아 | VIEW-05 | pages/Recommend | POST /api/v1/recommendations/conditions | recommendation | interest_fields, job_categories, qualifications |
 | CF-01-10 | 추천 자격증 카드 | 이은아 | VIEW-05 | pages/Recommend | POST /api/v1/recommendations | recommendation | qualifications, qualification_statistics_yearly, qualification_exam_schedules |
 | CF-01-11 | 카드에서 AI 플래너 생성하기 | 이은아 · 박준성 | VIEW-05·08 | pages/Recommend, pages/AiPlanner | (화면 이동 `/ai-planner?jmcd=`) | aiplanner | (저장 없음) |
-| CF-01-12 | 추천 페이지 트렌드·합격수기 섹션 | 이은아 | VIEW-05 | pages/Recommend | GET /api/v1/trends | qualification, passstory | qualification_statistics_yearly, pass_stories |
+| CF-01-12 | 추천 페이지 트렌드·합격수기 섹션 | 이은아 | VIEW-05 | pages/Recommend | GET /api/v1/trends · GET /api/v1/pass-stories | qualification, passstory | qualification_statistics_yearly, pass_stories |
 | CF-02-01 | 자격증 기본정보 조회 | 이은아 | VIEW-06 | pages/QualificationDetail | GET /api/v1/qualifications/{jmcd} | qualification | qualifications |
 | CF-02-02 | 시험과목 조회 | 이은아 | VIEW-06 | pages/QualificationDetail | GET /api/v1/qualifications/{jmcd} | qualification | qualifications |
 | CF-02-03 | 응시자격 조회 | 이은아 | VIEW-06 | pages/QualificationDetail | GET /api/v1/qualifications/{jmcd} | qualification | qualifications, qualification_eligibility_rules |
@@ -35,7 +35,7 @@
 | CF-02-05 | 합격률 그래프 | 이은아 | VIEW-06 | pages/QualificationDetail | GET /api/v1/qualifications/{jmcd} | qualification | qualification_statistics_yearly |
 | CF-02-06 | 연도별 상세조회 | 이은아 | VIEW-06 | pages/QualificationDetail | GET /api/v1/qualifications/{jmcd} | qualification | qualification_statistics_yearly |
 | CF-02-08 | 주목받는 자격증 트렌드 | 이은아 | VIEW-01·05 | pages/Main, pages/Recommend | GET /api/v1/trends | qualification | qualification_statistics_yearly |
-| CF-02-09 | 자격증 검색 및 상세 첫 화면 | 이은아 | VIEW-06 | pages/QualificationDetail | GET /api/v1/options/qualifications · interest_fields · job_categories | option, qualification | qualifications |
+| CF-02-09 | 자격증 검색 및 상세 첫 화면 | 이은아 | VIEW-06 | pages/QualificationDetail | GET /api/v1/options/qualifications · interest_fields · job_categories (`include_etc=true`) | option, qualification | qualifications, interest_fields, job_categories |
 | CF-02-10 | 시험일정 조회 | 이은아 | VIEW-06 | pages/QualificationDetail | GET /api/v1/qualifications/{jmcd} | examschedule | qualification_exam_schedules |
 | CF-03-01 | 찜 등록 | 이은아 | VIEW-05 | pages/Recommend | POST /api/v1/favorites/{jmcd} | favorite | favorites |
 | CF-03-02 | 찜 해제 | 이은아 · 최기완 | VIEW-05·11 | pages/Recommend, pages/MyPage | DELETE /api/v1/favorites/{jmcd} | favorite | favorites |
