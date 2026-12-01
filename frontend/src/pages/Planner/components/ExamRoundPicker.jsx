@@ -5,8 +5,9 @@ import { addDays, todayString } from '@/pages/Planner/plannerDate';
 /**
  * 시험 회차·시험일 고르기 (목표 자격증 추가 창). 앞으로 남은 회차만 보여 주고, 선택은 안 해도 된다
  * value: { scheduleId: '' | string, examDate: '' | 'YYYY-MM-DD' }, onChange(value)
+ * missingDate: 회차는 골랐는데 시험일을 안 골라서 저장을 막았을 때 (날짜 칸을 빨갛게 + 바로 옆에 안내)
  */
-export default function ExamRoundPicker({ jmcd, value, onChange }) {
+export default function ExamRoundPicker({ jmcd, value, onChange, missingDate = false }) {
   const today = todayString();
   const [result, setResult] = useState({ jmcd: null, schedules: [], error: false });
 
@@ -64,7 +65,8 @@ export default function ExamRoundPicker({ jmcd, value, onChange }) {
       {schedule && schedule.exam_start_date !== schedule.exam_end_date && (
         <input
           type="date"
-          className="schedule-modal__date-input"
+          className={`schedule-modal__date-input${missingDate ? ' is-invalid' : ''}`}
+          aria-invalid={missingDate}
           aria-label="시험일"
           value={value.examDate}
           min={[schedule.exam_start_date, addDays(today, 1)].sort()[1]}
@@ -72,6 +74,7 @@ export default function ExamRoundPicker({ jmcd, value, onChange }) {
           onChange={(event) => onChange({ ...value, examDate: event.target.value })}
         />
       )}
+      {missingDate && <span className="schedule-modal__inline-error">시험일을 선택해 주세요</span>}
       {result.error && <span className="schedule-modal__inline-error">회차를 불러오지 못했습니다</span>}
     </div>
   );

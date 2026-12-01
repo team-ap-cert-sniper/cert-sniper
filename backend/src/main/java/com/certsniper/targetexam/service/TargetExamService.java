@@ -31,7 +31,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class TargetExamService {
 
     /** AI 플랜으로 추가할 때 자동으로 고르는 색 (목표 자격증 최대 5개라 6색이면 충분) */
-    static final List<String> PALETTE = List.of("#D98BA6", "#A98BD9", "#7FA3E0", "#6CC3B9", "#F2B36B", "#E88A7D");
+    static final List<String> PALETTE = List.of("#E0699A", "#8C68DE", "#4D8BE6", "#2BAFA2", "#EFA23A", "#E5645A");
 
     private final TargetExamRepository targetExamRepository;
     private final QualificationService qualificationService;

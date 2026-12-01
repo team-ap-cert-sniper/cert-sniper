@@ -124,6 +124,14 @@ export default function ScheduleModal({
     adding && !picked && debouncedKeyword ? { query: debouncedKeyword, limit: 8 } : null,
   );
   const [round, setRound] = useState({ scheduleId: '', examDate: '' });
+  // 목표 자격증 수정: '변경'을 눌러야 회차 고르는 칸이 나온다 (안 고르면 지금 시험일 그대로)
+  const [changingDate, setChangingDate] = useState(false);
+  // 회차만 고르고 시험일을 안 골랐을 때: 아래 안내 대신 시험 날짜 칸 바로 옆에 띄운다 (스크롤 안 해도 보이게)
+  const [roundError, setRoundError] = useState(false);
+  const changeRound = (value) => {
+    setRound(value);
+    setRoundError(false);
+  };
   const [cards, setCards] = useState(() => {
     const list = [...bars].sort((a, b) => a.start_date.localeCompare(b.start_date) || a.id - b.id).map(toCard);
     // 타임라인 빈 줄의 + 로 열면 새 과목 카드를 하나 붙여서 연다
@@ -188,13 +196,17 @@ export default function ScheduleModal({
         ? '추가할 자격증을 검색해서 골라 주세요.'
         : existingJmcds.includes(picked.jmcd)
           ? '이미 목표로 추가한 자격증입니다.'
-          : round.scheduleId && !round.examDate
-            ? '시험 회차를 골랐다면 시험일도 선택해 주세요.'
-            : null);
+          : null);
+    const roundMissingDate = (adding || (targetExam && changingDate)) && round.scheduleId && !round.examDate;
     const originalSubjectCount = new Set(bars.map((bar) => (bar.is_single_day ? SINGLE_DAY_TITLE : bar.title))).size;
     const error = nameError || addError || validate(cards, personal, originalSubjectCount);
     if (error) {
       setMessage(error);
+      return;
+    }
+    if (roundMissingDate) {
+      setMessage('');
+      setRoundError(true);
       return;
     }
     setSaving(true);
@@ -211,6 +223,23 @@ export default function ScheduleModal({
           display_color: color,
         });
         examId = created.id;
+      }
+
+      // 목표 자격증 수정: 시험일·색이 바뀌었으면 맨 먼저 저장 (지난 시험·색 중복이면 일정바를 건드리기 전에 멈춘다)
+      if (targetExam) {
+        const examChanged =
+          changingDate &&
+          round.scheduleId !== '' &&
+          (Number(round.scheduleId) !== targetExam.exam_schedule_id || round.examDate !== targetExam.exam_date);
+        const colorChanged = color.toUpperCase() !== targetExam.display_color.toUpperCase();
+        if (examChanged || colorChanged) {
+          await updateTargetExam(targetExam.id, {
+            jmcd: targetExam.jmcd,
+            exam_schedule_id: examChanged ? Number(round.scheduleId) : targetExam.exam_schedule_id,
+            exam_date: examChanged ? round.examDate : targetExam.exam_date,
+            display_color: color,
+          });
+        }
       }
 
       // 개인 일정: 일정바를 붙이려면 개인 일정이 먼저 있어야 한다
@@ -266,14 +295,6 @@ export default function ScheduleModal({
         }
       }
 
-      if (targetExam && color.toUpperCase() !== targetExam.display_color.toUpperCase()) {
-        await updateTargetExam(targetExam.id, {
-          jmcd: targetExam.jmcd,
-          exam_schedule_id: targetExam.exam_schedule_id,
-          exam_date: targetExam.exam_date,
-          display_color: color,
-        });
-      }
       onSaved(examId);
     } catch (e) {
       // 중간에 실패하면 앞부분은 이미 저장됐을 수 있다 → 다시 저장하지 않게 막고, 닫을 때 새로 불러온다
@@ -304,7 +325,7 @@ export default function ScheduleModal({
                     className="schedule-modal__change"
                     onClick={() => {
                       setPicked(null);
-                      setRound({ scheduleId: '', examDate: '' });
+                      changeRound({ scheduleId: '', examDate: '' });
                     }}
                   >
                     변경
@@ -351,7 +372,7 @@ export default function ScheduleModal({
               <div className="schedule-modal__field">
                 <span className="schedule-modal__label">시험 날짜 선택</span>
                 {picked ? (
-                  <ExamRoundPicker jmcd={picked.jmcd} value={round} onChange={setRound} />
+                  <ExamRoundPicker jmcd={picked.jmcd} value={round} onChange={changeRound} missingDate={roundError} />
                 ) : (
                   <span className="schedule-modal__date">자격증을 먼저 골라 주세요</span>
                 )}
@@ -373,7 +394,33 @@ export default function ScheduleModal({
               <div className="schedule-modal__exam">{targetExam.jmfldnm}</div>
               <div className="schedule-modal__field">
                 <span className="schedule-modal__label">시험 날짜</span>
-                <span className="schedule-modal__date">{targetExam.exam_date?.replaceAll('-', '/') ?? '미정'}</span>
+                {changingDate ? (
+                  <>
+                    <ExamRoundPicker
+                      jmcd={targetExam.jmcd}
+                      value={round}
+                      onChange={changeRound}
+                      missingDate={roundError}
+                    />
+                    <button
+                      type="button"
+                      className="schedule-modal__date-toggle"
+                      onClick={() => {
+                        setChangingDate(false);
+                        changeRound({ scheduleId: '', examDate: '' });
+                      }}
+                    >
+                      변경 취소
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <span className="schedule-modal__date">{targetExam.exam_date?.replaceAll('-', '/') ?? '미정'}</span>
+                    <button type="button" className="schedule-modal__date-toggle" onClick={() => setChangingDate(true)}>
+                      변경
+                    </button>
+                  </>
+                )}
               </div>
             </>
           )}

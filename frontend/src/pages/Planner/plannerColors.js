@@ -1,5 +1,5 @@
-/** 고를 수 있는 일정 색: 팀 화면의 분홍·라벤더 톤에 맞춘 8색 (채도·밝기를 비슷하게). 앞 6색은 AI 자동 색과 같음 */
-export const PLANNER_COLORS = ['#D98BA6', '#A98BD9', '#7FA3E0', '#6CC3B9', '#F2B36B', '#E88A7D', '#93C08A', '#8C93A8'];
+/** 고를 수 있는 일정 색: 빔프로젝터에서도 서로 잘 구분되는 선명한 8색. 앞 6색은 AI 자동 색과 같음 */
+export const PLANNER_COLORS = ['#E0699A', '#8C68DE', '#4D8BE6', '#2BAFA2', '#EFA23A', '#E5645A', '#68B05B', '#6C7690'];
 
 /** 이미 쓰는 색(대문자 Set)을 피해서 첫 번째 남은 색 */
 export const firstUnusedColor = (usedColors) =>

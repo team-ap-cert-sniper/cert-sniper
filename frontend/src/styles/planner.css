@@ -1009,6 +1009,22 @@
   font-size: 13px;
 }
 
+/* 목표 자격증 수정 창: 시험 날짜 '변경' · '변경 취소' */
+.schedule-modal__date-toggle {
+  padding: 7px 12px;
+  border: 1px solid #cdd5f2;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--planner-plum, #775464);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.schedule-modal__date-toggle:hover {
+  background: #eef1ff;
+}
+
 .schedule-modal__chip {
   padding: 6px 12px;
   border-radius: 999px;
@@ -1319,6 +1335,11 @@
 .schedule-modal__inline-error {
   color: var(--color-error);
   font-size: 12px;
+}
+
+.schedule-modal__date-input.is-invalid {
+  border-color: var(--color-error);
+  background: #fff5f5;
 }
 
 .schedule-modal__button {
