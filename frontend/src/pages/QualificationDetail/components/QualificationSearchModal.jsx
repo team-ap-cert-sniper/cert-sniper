@@ -1,21 +1,56 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { getOptions } from '@/api/optionApi';
+import { errorMessage } from '@/components/passstory/utils';
 import { GRADE_LEVELS, QUALIFICATION_TYPES } from '@/constants/qualification';
-import useOptions from '@/hooks/useOptions';
 
-const SEARCH_LIMIT = 50;
+const PAGE_SIZE = 50;
 
-// 종목 검색 팝업: 종목명 부분 일치로 찾아 자격구분·등급(국가기술만)으로 좁히고, 고르면 그 자격증 상세로 이동
+// 종목 검색 팝업: 종목명 부분 일치로 찾아 자격구분·등급(국가기술만)으로 좁히고, 고르면 그 자격증 상세로 이동. 결과는 50개씩 더 보기
 export default function QualificationSearchModal({ initialQuery = '', onSelect, onClose }) {
   const [input, setInput] = useState(initialQuery);
   const [query, setQuery] = useState(initialQuery.trim());
   const [qualgbcd, setQualgbcd] = useState('');
   const [gradeLevel, setGradeLevel] = useState('');
-  const results = useOptions(
-    'qualifications',
-    query
-      ? { query, qualgbcd: qualgbcd || undefined, grade_level: gradeLevel || undefined, limit: SEARCH_LIMIT }
-      : null,
-  );
+  const [searchCount, setSearchCount] = useState(0);
+  const [result, setResult] = useState(null);
+
+  const params = JSON.stringify({
+    query,
+    qualgbcd: qualgbcd || undefined,
+    grade_level: gradeLevel || undefined,
+    limit: PAGE_SIZE,
+  });
+  // 같은 검색어로 다시 검색해도 새로 조회
+  const key = `${searchCount}:${params}`;
+  const current = query && result?.key === key ? result : null;
+
+  useEffect(() => {
+    if (!query) return undefined;
+    let ignore = false;
+    getOptions('qualifications', JSON.parse(params))
+      .then((data) => {
+        if (!ignore) setResult({ key, items: data.items, total: data.total });
+      })
+      .catch((e) => {
+        if (!ignore) setResult({ key, items: [], total: 0, error: errorMessage(e) });
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [query, params, key]);
+
+  const loadMore = () => {
+    const offset = current.items.length;
+    // 그사이 조건이 바뀌었거나 이미 이어 붙였으면 응답을 버린다
+    const update = (next) =>
+      setResult((prev) => (prev.key === key && prev.items.length === offset ? { ...prev, ...next(prev) } : prev));
+    update(() => ({ loadingMore: true, error: null }));
+    getOptions('qualifications', { ...JSON.parse(params), offset })
+      .then((data) =>
+        update((prev) => ({ items: [...prev.items, ...data.items], total: data.total, loadingMore: false })),
+      )
+      .catch((e) => update(() => ({ loadingMore: false, error: errorMessage(e) })));
+  };
 
   const chooseType = (value) => {
     setQualgbcd(value);
@@ -25,23 +60,39 @@ export default function QualificationSearchModal({ initialQuery = '', onSelect, 
   const submit = (e) => {
     e.preventDefault();
     setQuery(input.trim());
+    setSearchCount((count) => count + 1);
   };
 
   const renderResults = () => {
     if (!query) return <p className="qualification-search-modal__placeholder">🔍</p>;
-    if (results === null) return <p className="qualification-search-modal__placeholder">찾는 중입니다.</p>;
-    if (results.length === 0) return <p className="qualification-search-modal__placeholder">검색 결과가 없습니다.</p>;
+    if (!current) return <p className="qualification-search-modal__placeholder">찾는 중입니다.</p>;
+    const { items, total, loadingMore, error } = current;
+    if (items.length === 0) {
+      return <p className="qualification-search-modal__placeholder">{error ?? '검색 결과가 없습니다.'}</p>;
+    }
     return (
-      <ul className="qualification-search-modal__list">
-        {results.map((item) => (
-          <li key={item.jmcd}>
-            <button type="button" onClick={() => onSelect(item.jmcd)}>
-              <strong>{item.jmfldnm}</strong>
-              <span>{[item.qualgbnm, item.grade_level].filter(Boolean).join(' · ')}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <>
+        <ul className="qualification-search-modal__list">
+          {items.map((item) => (
+            <li key={item.jmcd}>
+              <button type="button" onClick={() => onSelect(item.jmcd)}>
+                <strong>{item.jmfldnm}</strong>
+                <span>{[item.qualgbnm, item.grade_level].filter(Boolean).join(' · ')}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {error && (
+          <p className="qualification-search-modal__error" role="alert">
+            {error}
+          </p>
+        )}
+        {items.length < total && (
+          <button type="button" className="qualification-search-modal__more" disabled={loadingMore} onClick={loadMore}>
+            {loadingMore ? '불러오는 중입니다.' : `더 보기 (${items.length}/${total})`}
+          </button>
+        )}
+      </>
     );
   };
 
@@ -93,6 +144,9 @@ export default function QualificationSearchModal({ initialQuery = '', onSelect, 
               </option>
             ))}
           </select>
+          <p className="qualification-search-modal__total" aria-live="polite">
+            {current && !(current.error && current.items.length === 0) && `총 ${current.total}개`}
+          </p>
         </div>
         <div className="qualification-search-modal__results">{renderResults()}</div>
       </div>

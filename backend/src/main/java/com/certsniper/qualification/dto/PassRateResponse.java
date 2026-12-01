@@ -31,7 +31,8 @@ public record PassRateResponse(
 
     public static PassRateResponse of(QualificationStatisticsYearly r) {
         return new PassRateResponse(r.getYear(), r.getExamStage(), r.getApplicants(), r.getExaminees(), r.getPassers(),
-                PercentUtils.percent(r.getExaminees(), r.getApplicants(), 1), r.getPassRatePct(),
+                PercentUtils.percent(r.getExaminees(), r.getApplicants(), 1),
+                PercentUtils.percent(r.getPassers(), r.getExaminees(), 2),
                 r.getDataSource(), r.getSourceUrl());
     }
 }

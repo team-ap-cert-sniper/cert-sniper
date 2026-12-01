@@ -5,6 +5,7 @@ import com.certsniper.examschedule.entity.QualificationExamSchedule;
 import com.certsniper.examschedule.repository.QualificationExamScheduleRepository;
 import com.certsniper.favorite.entity.Favorite;
 import com.certsniper.favorite.repository.FavoriteRepository;
+import com.certsniper.global.util.PercentUtils;
 import com.certsniper.qualification.dto.PassRateResponse;
 import com.certsniper.qualification.entity.Qualification;
 import com.certsniper.qualification.entity.QualificationStatisticsYearly;
@@ -88,7 +89,7 @@ class RecommendationCards {
                 .filter(r -> r.getYear().equals(year))
                 .sorted(Comparator.comparingInt(r -> PassRateResponse.stageOrder(r.getExamStage())))
                 .map(r -> new PassRateResponse(null, r.getExamStage(), null, r.getExaminees(), r.getPassers(),
-                        null, r.getPassRatePct(), null, null))
+                        null, PercentUtils.percent(r.getPassers(), r.getExaminees(), 2), null, null))
                 .toList();
         return items.isEmpty() ? null : new PassRateLatest(year, items);
     }
