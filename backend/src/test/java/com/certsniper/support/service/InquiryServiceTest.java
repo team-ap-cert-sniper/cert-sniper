@@ -114,6 +114,39 @@ class InquiryServiceTest {
     }
 
     @Test
+    void 관리자_문의_상세는_본인_확인_없이_내용_답변_닉네임을_포함한다() {
+        when(inquiryRepository.findById(10L)).thenReturn(Optional.of(inquiry(10L, 2L)));
+        when(inquiryAnswerRepository.findByInquiryId(10L)).thenReturn(Optional.of(new InquiryAnswer(10L, 99L, "답변")));
+        when(userService.getNicknames(Set.of(2L))).thenReturn(Map.of(2L, "저격수"));
+
+        InquiryResponse result = inquiryService.getInquiryForAdmin(10L);
+
+        assertThat(result.userId()).isEqualTo(2L);
+        assertThat(result.nickname()).isEqualTo("저격수");
+        assertThat(result.content()).isEqualTo("내용");
+        assertThat(result.answer()).isEqualTo("답변");
+    }
+
+    @Test
+    void 관리자_문의_상세는_답변이_없으면_답변_null() {
+        when(inquiryRepository.findById(10L)).thenReturn(Optional.of(inquiry(10L, 2L)));
+        when(inquiryAnswerRepository.findByInquiryId(10L)).thenReturn(Optional.empty());
+        when(userService.getNicknames(Set.of(2L))).thenReturn(Map.of());
+
+        InquiryResponse result = inquiryService.getInquiryForAdmin(10L);
+
+        assertThat(result.answer()).isNull();
+        assertThat(result.nickname()).isNull();
+    }
+
+    @Test
+    void 관리자_문의_상세_없는_문의는_404() {
+        when(inquiryRepository.findById(10L)).thenReturn(Optional.empty());
+
+        assertErrorCode(() -> inquiryService.getInquiryForAdmin(10L), ErrorCode.NOT_FOUND);
+    }
+
+    @Test
     void 관리자_목록의_상태값이_잘못되면_입력_오류() {
         assertErrorCode(() -> inquiryService.getInquiriesForAdmin("DONE", null, 0, 5), ErrorCode.VALIDATION_ERROR);
     }

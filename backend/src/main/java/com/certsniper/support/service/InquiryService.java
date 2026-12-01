@@ -62,12 +62,15 @@ public class InquiryService {
         if (!inquiry.getUserId().equals(userId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
-        String answer = inquiryAnswerRepository.findByInquiryId(inquiryId)
-                .map(InquiryAnswer::getContent)
-                .orElse(null);
-        return new InquiryResponse(inquiry.getId(), inquiry.getUserId(), null,
-                InquiryType.valueOf(inquiry.getInquiryType()), inquiry.getTitle(), inquiry.getContent(),
-                inquiry.getStatus(), answer, inquiry.getCreatedAt());
+        return toDetailResponse(inquiry, null);
+    }
+
+    /** 관리자 문의 상세: 본인 확인 없이 내용·답변·작성자 닉네임까지 */
+    public InquiryResponse getInquiryForAdmin(Long inquiryId) {
+        Inquiry inquiry = inquiryRepository.findById(inquiryId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+        String nickname = userService.getNicknames(Set.of(inquiry.getUserId())).get(inquiry.getUserId());
+        return toDetailResponse(inquiry, nickname);
     }
 
     /** 관리자 문의 목록: 상태·회원 조건은 값이 있을 때만. 닉네임은 한 번에 조회 */
@@ -116,6 +119,15 @@ public class InquiryService {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR);
         }
         return PageRequest.of(page, size);
+    }
+
+    private InquiryResponse toDetailResponse(Inquiry inquiry, String nickname) {
+        String answer = inquiryAnswerRepository.findByInquiryId(inquiry.getId())
+                .map(InquiryAnswer::getContent)
+                .orElse(null);
+        return new InquiryResponse(inquiry.getId(), inquiry.getUserId(), nickname,
+                InquiryType.valueOf(inquiry.getInquiryType()), inquiry.getTitle(), inquiry.getContent(),
+                inquiry.getStatus(), answer, inquiry.getCreatedAt());
     }
 
     private static InquiryResponse toListResponse(InquiryRepository.ListRow row, String nickname) {

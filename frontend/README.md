@@ -65,7 +65,8 @@
    ├─ 📁 styles/                      [유다연]
    │  ├─ 📄 global.css                ★
    │  ├─ 📄 variables.css             ★ 색·글꼴·간격
-   │  └─ 📄 recommend.css · trend.css · qualification-detail.css  [이은아]
+   │  ├─ 📄 recommend.css · trend.css · qualification-detail.css  [이은아]
+   │  └─ 📄 support.css               고객센터 화면 (.support 아래로 범위 지정) [황정규]          CS-01~05
    └─ 📁 components/common/           [컴포넌트마다 담당]
       ├─ 📄 Header.jsx             [유다연] ★ 로고·메뉴·로그인/마이페이지·로그아웃 확인, ADMIN이면 마이페이지 옆 관리자 페이지 버튼        CF-00-01
       ├─ 📄 Footer.jsx             [유다연] ★ 고객센터·1:1 문의 바로가기
@@ -169,19 +170,27 @@
 │     └─ 📄 WithdrawTab.jsx               탈퇴·철회                                         AUTH-04
 ├─ 📁 Support/ [황정규]                    VIEW-12~13  /support?menu=
 │  ├─ 📄 SupportPage.jsx                  왼쪽 메뉴 틀                                      CS-01
+│  ├─ 📄 supportShared.js                 고객센터 공통 문구·날짜·번호·페이지 값 도우미
+│  ├─ 📄 faqData.js                       FAQ 질문·답변 (화면 고정 문구, 서버 저장 없음)    CS-03
+│  ├─ 📁 assets/                          고객센터 아이콘 (svg)
 │  └─ 📁 components/
+│     ├─ 📄 SupportParts.jsx              경로 표시·제목 영역 (고객센터 화면 공용)
 │     ├─ 📄 NoticeSection.jsx             공지 목록·상세                                    CS-02
 │     ├─ 📄 FaqSection.jsx                질문·답변 펼치기                                  CS-03
 │     ├─ 📄 InquiryFormSection.jsx        1:1 문의 (회원)                                   CS-04
 │     └─ 📄 MyInquirySection.jsx          나의 문의 내역·상세 (회원)                        CS-05
-└─ 📁 Admin/ [황정규]                      VIEW-14~19  /admin/**
+└─ 📁 Admin/ [황정규]                      VIEW-14~19  /admin/**  (관리자 화면 CSS는 구현 전)
    ├─ 📄 AdminLayout.jsx                  관리자 전용 레이아웃: 왼쪽 메뉴 · 사이트로 이동 · 로그아웃
-   ├─ 📄 AdminDashboardPage.jsx           VIEW-14                                         ADMIN-10
+   ├─ 📄 AdminDashboardPage.jsx           VIEW-14  건수 카드 5개                          ADMIN-10
    ├─ 📄 AdminUserPage.jsx                VIEW-15  목록·상세·정정·정지                    ADMIN-02·07
-   ├─ 📄 AdminNoticePage.jsx              VIEW-16                                         ADMIN-03
-   ├─ 📄 AdminInquiryPage.jsx             VIEW-17                                         ADMIN-04
-   ├─ 📄 AdminReportPage.jsx              VIEW-18  신고 검토·재검토                        ADMIN-05·06
-   └─ 📄 AdminPassStoryPage.jsx           VIEW-19                                         ADMIN-11
+   ├─ 📄 AdminNoticePage.jsx              VIEW-16  목록·등록·수정·삭제                    ADMIN-03
+   ├─ 📄 AdminInquiryPage.jsx             VIEW-17  목록·상세·답변 (유형 필터는 구현 전)    ADMIN-04
+   ├─ 📄 AdminReportPage.jsx              VIEW-18  신고 검토·재검토 (수정 전·후 비교는 구현 전)  ADMIN-05·06
+   ├─ 📄 AdminPassStoryPage.jsx           VIEW-19  목록·상세                              ADMIN-11
+   ├─ 📄 adminShared.js                   관리자 화면 공통 값·도우미
+   └─ 📁 components/
+      ├─ 📄 NoticeEditor.jsx              공지 본문 서식 버튼 (굵게·기울임·밑줄·목록)     ADMIN-03
+      └─ 📄 StoryDetail.jsx               글 상세 (숨김·삭제 글 본문 포함, 신고·전체 글 공용)  ADMIN-05·11
 ```
 
 ### 4. 여러 화면이 같이 쓰는 컴포넌트 (components)
@@ -215,8 +224,8 @@
 | AiPlanner (박준성) | `examScheduleApi` 시험일 회차 · `qualificationApi` 자격증명 (이은아) | CF-06-01·02 |
 | PassStory (최기완) | `optionApi` 자격증 검색 · `qualificationApi` 시험과목 (이은아) | CF-05-02·06 |
 | MyPage (최기완) | `authApi` 비밀번호 변경 (유다연), `optionApi` 학력·자격증 (이은아), `common/EmailVerifyField` | AUTH-03·06 |
-| Support (황정규) | `common/Pagination` | CS-02·05 |
-| Admin (황정규) | `passstory/RankBadge`·`HiddenNotice` (최기완), `common/Pagination` | ADMIN-02·05·11 |
+| Support (황정규) | `common/Pagination` (최기완), `common/AlertModal`·`FieldError` (유다연), `common/EmptyState` (이은아), `common/Loading` (박준성), `constants/inquiry`·`utils/date` | CS-02·04·05 |
+| Admin (황정규) | `passstory/RankBadge`·`labels` (최기완), `common/Pagination` (최기완), `common/ConfirmModal`·`AlertModal`·`FieldError` · `authApi` 로그아웃 (유다연), `common/EmptyState` (이은아), `common/Loading` (박준성), `supportApi` 공지 목록·상세, `constants/inquiry`·`grades`·`utils/date` | ADMIN-02~07·10·11 |
 
 ## 🧭 화면 경로
 
@@ -230,8 +239,8 @@
 | `/ai-planner?jmcd=` | VIEW-08 AI 플래너 설문 | 회원 | 박준성 |
 | `/pass-stories` · `/pass-stories/:id` · `/pass-stories/new` · `/pass-stories/:id/edit` | VIEW-09 · 10 | 회원 | 최기완 |
 | `/mypage?tab=profile·password·favorites·posts·reports·withdraw` | VIEW-11 마이페이지 탭 6개 | 회원 | 최기완 |
-| `/support?menu=notices·faq` · `/support?menu=inquiry·my-inquiries` (상세는 `&id=`) | VIEW-12 · 13 | 회원 | 황정규 |
-| `/admin` · `/admin/users` · `/admin/notices` · `/admin/inquiries` · `/admin/reports` · `/admin/pass-stories` | VIEW-14~19 | 관리자 | 황정규 |
+| `/support?menu=notices·faq` · `/support?menu=inquiry·my-inquiries` (목록 페이지는 `&page=`, 상세는 `&id=`, FAQ 펼칠 질문은 `&faq=`) | VIEW-12 · 13 | 회원 | 황정규 |
+| `/admin` · `/admin/users?keyword=&status=&page=&id=` · `/admin/notices?page=&mode=new·edit&id=` · `/admin/inquiries?status=&user_id=&page=` · `/admin/reports?status=&page=` · `/admin/pass-stories?nickname=&status=&page=&id=` (`page`는 0부터, 상세는 `&id=`) | VIEW-14~19 | 관리자 | 황정규 |
 
 ## 🔀 화면 이동 (전체)
 
@@ -294,11 +303,15 @@
 | VIEW-14 | 공지 · 미답변 문의 · 미처리 신고 · 전체 회원 카드 | `/admin/notices` · `/admin/inquiries` · `/admin/reports` · `/admin/users` | ADMIN-10 |
 | VIEW-14 | 등록 자격증 카드 | 이동 없음 (숫자만 표시) | ADMIN-10 |
 | VIEW-15 | 회원 상세 작성 글 조회 · 1:1 문의 조회 | `/admin/pass-stories?nickname=` · `/admin/inquiries?user_id=` | ADMIN-02 |
-| VIEW-15 | 정지 · 해제 · 정보 정정 저장 | 같은 화면 팝업 → 같은 회원 상세 | ADMIN-02·07 |
-| VIEW-16 | 공지 등록 · 수정 · 삭제 완료 | 공지 관리 목록 `/admin/notices` | ADMIN-03 |
-| VIEW-17 | 문의 제목 · 답변 저장 | 문의 상세 → 저장 후 같은 상세 (답변완료) | ADMIN-04 |
-| VIEW-18 | 신고 상세 · 재검토 | 숨김 확정·해제 · 숨김 해제·삭제 → 신고 목록 (보던 페이지 유지) | ADMIN-05·06 |
-| VIEW-19 | 게시글 | 관리자 화면 안 상세 (숨김 글 본문·신고·숨김 상태 표시, 일반 상세 페이지로 이동 안 함) | ADMIN-11 |
+| VIEW-15 | 회원 이메일 | 같은 화면 회원 상세 (`?id=`, 목록 검색 조건·페이지 유지) | ADMIN-02 |
+| VIEW-15 | 정지 · 해제 · 정보 정정 저장 | 같은 화면 확인 팝업 → 완료 안내 → 같은 회원 상세 | ADMIN-02·07 |
+| VIEW-16 | 공지 등록 · 수정 | 같은 화면 작성 폼 (`?mode=new` · `?mode=edit&id=`) | ADMIN-03 |
+| VIEW-16 | 공지 등록 · 수정 · 삭제 완료 | 완료 안내 → 공지 관리 목록 (등록은 첫 페이지, 수정·삭제는 보던 페이지) | ADMIN-03 |
+| VIEW-17 | 문의 제목 | 같은 화면 목록 아래 문의 상세 (본문 · 등록된 답변, 대기 중이면 답변 작성) | ADMIN-04 |
+| VIEW-17 | 답변 저장 | 완료 안내 → 문의 목록 새로 불러옴 (답변완료) | ADMIN-04 |
+| VIEW-18 | 신고 목록 · 재검토 대기 글의 글 번호 | 같은 화면 상세 (숨김·삭제 글 본문 포함, 목록으로 버튼) | ADMIN-05·06 |
+| VIEW-18 | 신고 상세 숨김 확정 · 기각 / 재검토 숨김 기각 · 숨김 유지 | 사유 입력 팝업 → 완료 안내 → 신고 목록 (보던 탭·페이지 유지) | ADMIN-05·06 |
+| VIEW-19 | 글 번호 | 같은 화면 상세 (`?id=`, 숨김·삭제 글 본문 포함, 일반 상세 페이지로 이동 안 함). 재검토 대기 글은 신고 관리로 이동 링크 | ADMIN-11 |
 
 ## 뼈대 사용법
 

@@ -79,15 +79,15 @@
 | CF-05-12 | 등급 승급 알림 팝업 | 최기완 | VIEW-09 | pages/PassStory | POST /api/v1/pass-stories (응답에 이전·새 등급) | rank | user_ranks (등록 응답의 이전·새 등급) |
 | CF-05-13 | 내 신고내역 | 최기완 | VIEW-11 | pages/MyPage | GET /api/v1/users/me/reports | report | pass_story_reports |
 | ADMIN-02 | 회원 목록·상세·정보 정정 | 황정규 | VIEW-15 | pages/Admin | GET /api/v1/admin/users · /admin/users/{id} · PATCH /admin/users/{id} | admin, user | users, admin_audit_logs |
-| ADMIN-03 | 공지사항 관리 | 황정규 | VIEW-16 | pages/Admin | POST /api/v1/admin/notices · PUT · DELETE /admin/notices/{id} | admin, support | notices |
-| ADMIN-04 | 1:1 문의 관리 | 황정규 | VIEW-17 | pages/Admin | GET /api/v1/admin/inquiries · POST /admin/inquiries/{id}/answer | admin, support | inquiries, inquiry_answers |
-| ADMIN-05 | 신고 검토 및 숨김 확정·해제 | 황정규 | VIEW-18 | pages/Admin | GET /api/v1/admin/reports · PATCH /admin/reports/{id} | admin, report | pass_story_reports, pass_story_moderation_logs, admin_audit_logs |
-| ADMIN-06 | 재검토·숨김 해제·삭제 | 황정규 | VIEW-18 | pages/Admin | PATCH /api/v1/admin/pass-stories/{id}/re-review | admin, report | pass_story_moderation_logs, admin_audit_logs |
-| ADMIN-07 | 계정 정지·해제 | 황정규 | VIEW-15 | pages/Admin | POST · DELETE /api/v1/admin/users/{id}/suspension | admin, user | users, account_status_histories, admin_audit_logs |
-| ADMIN-10 | 관리자 대시보드 | 황정규 | VIEW-14 | pages/Admin | GET /api/v1/admin/dashboard | admin | notices, inquiries |
-| ADMIN-11 | 저격왕 전체 글 보기(관리자) | 황정규 | VIEW-19 | pages/Admin | GET /api/v1/admin/pass-stories | admin | pass_stories |
+| ADMIN-03 | 공지사항 관리 | 황정규 | VIEW-16 | pages/Admin | POST /api/v1/admin/notices · PUT · DELETE /admin/notices/{id} (목록·상세는 CS-02 API) | admin, support | notices, admin_audit_logs |
+| ADMIN-04 | 1:1 문의 관리 | 황정규 | VIEW-17 | pages/Admin | GET /api/v1/admin/inquiries · /admin/inquiries/{id} · POST /admin/inquiries/{id}/answer | admin, support | inquiries, inquiry_answers, admin_audit_logs |
+| ADMIN-05 | 신고 검토 및 숨김 확정·해제 | 황정규 | VIEW-18 | pages/Admin | GET /api/v1/admin/reports · PATCH /admin/reports/{id} · GET /admin/pass-stories/{id} | admin, report, passstory, user, rank | pass_story_reports, pass_stories, pass_story_moderation_logs, users, admin_audit_logs |
+| ADMIN-06 | 재검토·숨김 기각·숨김 유지 | 황정규 | VIEW-18 | pages/Admin | PATCH /api/v1/admin/pass-stories/{id}/re-review · GET /admin/pass-stories/{id} | admin, report, passstory, rank | pass_stories, pass_story_moderation_logs, admin_audit_logs |
+| ADMIN-07 | 계정 정지·해제 | 황정규 | VIEW-15 | pages/Admin | POST · DELETE /api/v1/admin/users/{id}/suspension | admin, user, auth | users, account_status_histories, user_tokens, admin_audit_logs |
+| ADMIN-10 | 관리자 대시보드 | 황정규 | VIEW-14 | pages/Admin | GET /api/v1/admin/dashboard | admin, support, report, user, qualification | notices, inquiries, pass_story_reports, users, qualifications |
+| ADMIN-11 | 저격왕 전체 글 보기(관리자) | 황정규 | VIEW-19 | pages/Admin | GET /api/v1/admin/pass-stories · /admin/pass-stories/{id} | admin, passstory | pass_stories |
 | CS-01 | 고객센터 메인 | 황정규 | VIEW-12 | pages/Support | (API 없음) | support | (저장 없음) |
 | CS-02 | 공지사항 | 황정규 | VIEW-12 | pages/Support | GET /api/v1/notices · /notices/{id} | support | notices |
-| CS-03 | FAQ | 황정규 | VIEW-12 | pages/Support | GET /api/v1/faqs | support | faqs |
+| CS-03 | FAQ | 황정규 | VIEW-12 | pages/Support (faqData.js 화면 고정 문구) | (API 없음, `GET /api/v1/faqs`는 쓰지 않음) | (없음) | (저장 없음) |
 | CS-04 | 1:1 문의하기 | 황정규 | VIEW-13 | pages/Support | POST /api/v1/inquiries | support | inquiries (유형 CHECK) |
 | CS-05 | 나의 문의 내역 | 황정규 | VIEW-13 | pages/Support | GET /api/v1/inquiries · /inquiries/{id} | support | inquiries, inquiry_answers |
