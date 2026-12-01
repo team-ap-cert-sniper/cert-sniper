@@ -4,12 +4,14 @@ import Header from '@/components/common/Header';
 import LoginRequiredModal from '@/components/common/LoginRequiredModal';
 import ScrollProgressBar from '@/components/common/ScrollProgressBar';
 import useAuth from '@/hooks/useAuth';
+import useScrollToTop from '@/hooks/useScrollToTop';
 import { authStore } from '@/store/authStore';
 import '@/styles/cursor.css';
 
 export default function App() {
   const navigate = useNavigate();
   const { loginRequired } = useAuth();
+  useScrollToTop();
 
   const goLogin = () => {
     authStore.closeLoginRequired();

@@ -51,7 +51,8 @@
    ├─ 📁 hooks/
    │  ├─ 📄 useAuth.js                ★
    │  ├─ 📄 useDebounce.js            ★ 검색 입력 지연
-   │  └─ 📄 useOptions.js             선택 목록 조회 [이은아]
+   │  ├─ 📄 useOptions.js             선택 목록 조회 [이은아]
+   │  └─ 📄 useScrollToTop.js         페이지 이동 시 맨 위부터 표시 (뒤로 가기·같은 경로 이동은 제외) [이은아]
    ├─ 📁 utils/
    │  ├─ 📄 color.js                  차트에 쓸 CSS 색 값 읽기 [이은아]
    │  ├─ 📄 date.js                   ★ 날짜 형식·D-Day 문자열

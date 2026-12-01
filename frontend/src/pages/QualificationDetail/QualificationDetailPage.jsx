@@ -65,7 +65,7 @@ export default function QualificationDetailPage() {
 
   const open = (code) => {
     setSearchOpen(false);
-    navigate(`/qualifications/${code}`);
+    navigate(`/qualifications/${code}`, { state: { keepScroll: true } });
   };
 
   const renderDetail = () => {
