@@ -40,7 +40,7 @@ function Cursor({ className }) {
 }
 
 // ① 맞춤 자격증 추천: 커버플로우 카드 3장이 차례로 가운데로 돌아옴
-function RecommendDemo() {
+export function RecommendDemo() {
   return (
     <div className="demo demo-rec">
       <div className="demo-rec__track">
@@ -84,7 +84,7 @@ function RecommendDemo() {
 }
 
 // ② 플래너 다이어리: AI 플래너 설문 입력 → "AI 플래너 생성하기" 클릭 → 만드는 중 → 다이어리(일정 바)로 이동
-function PlannerDemo() {
+export function PlannerDemo() {
   return (
     <div className="demo demo-plan">
       <div className="demo-scene demo-plan__form">
@@ -166,7 +166,7 @@ function PlannerDemo() {
 }
 
 // ③ 합격수기(저격왕): 글 작성 → "작성 완료" 클릭 → 목록으로 이동 → 등급 상승 팝업
-function StoryDemo() {
+export function StoryDemo() {
   return (
     <div className="demo demo-story">
       <div className="demo-scene demo-story__form">
@@ -211,9 +211,3 @@ function StoryDemo() {
     </div>
   );
 }
-
-export const SHOWCASE_DEMOS = {
-  recommend: RecommendDemo,
-  planner: PlannerDemo,
-  story: StoryDemo,
-};

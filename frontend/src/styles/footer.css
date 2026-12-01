@@ -90,3 +90,38 @@ footer.footer {
 .footer__info a {
   color: inherit;
 }
+
+/* 좁은 화면: 높이 200px 고정이면 글자가 꺾이고 잘려서 내용만큼 늘어나게, 로고와 정보를 세로로 */
+@media (max-width: 768px) {
+  footer.footer {
+    height: auto;
+  }
+
+  .footer__top {
+    padding: 0 20px 8px;
+  }
+
+  .footer__body {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 0 20px;
+  }
+
+  .footer__logo {
+    width: 48px;
+    height: 48px;
+  }
+
+  .footer__wordmark {
+    font-size: 28px;
+  }
+
+  .footer__info p {
+    font-size: 14px;
+  }
+
+  .footer__info a {
+    overflow-wrap: anywhere;
+  }
+}

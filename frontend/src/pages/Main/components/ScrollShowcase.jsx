@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { SHOWCASE_DEMOS } from '@/pages/Main/components/ShowcaseDemos';
+import { PlannerDemo, RecommendDemo, StoryDemo } from '@/pages/Main/components/ShowcaseDemos';
 import '@/styles/main-showcase.css';
+
+const SHOWCASE_DEMOS = { recommend: RecommendDemo, planner: PlannerDemo, story: StoryDemo };
 
 const STEPS = [
   {
