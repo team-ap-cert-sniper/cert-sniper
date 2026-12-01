@@ -43,6 +43,12 @@ public class PassStoryReport extends BaseTimeEntity {
         return r;
     }
 
+    /** 기각된 신고를 같은 신고자가 다시 신고: (글, 신고자) 유니크라 새 행 대신 검토 대기로 되돌림 */
+    public void reopen(String reportType) {
+        this.reportType = reportType;
+        this.status = "PENDING";
+    }
+
     public void resolve(String status) {
         this.status = status;
     }

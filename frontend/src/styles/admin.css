@@ -622,32 +622,10 @@
 }
 
 /* 대시보드 */
-.admin-stats {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.admin-stat {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 24px;
-  overflow: hidden;
-}
-
-.admin-stat--alert::before {
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: 4px;
-  background: var(--admin-pink);
-  content: '';
+.admin-dash__today {
+  color: var(--admin-ink-sub);
+  font-size: 13px;
+  line-height: 20px;
 }
 
 .admin-stat__label {
@@ -672,7 +650,6 @@
 }
 
 .admin-stat__link {
-  margin-top: auto;
   color: var(--admin-plum);
   font-size: 13px;
   font-weight: 600;
@@ -684,11 +661,173 @@
   text-decoration: underline;
 }
 
-.admin-stat__none {
+/* 처리할 일 */
+.admin-dash__todos,
+.admin-dash__services,
+.admin-dash__recent-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.admin-dash__todos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.admin-dash__todo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  border: 1px solid transparent;
+}
+
+.admin-dash__todo--alert {
+  border-color: var(--admin-pink);
+}
+
+.admin-dash__todo-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.admin-dash__value--alert {
+  color: var(--admin-plum);
+}
+
+.admin-dash__todo-foot {
+  display: flex;
+  justify-content: flex-end;
   margin-top: auto;
+}
+
+/* 서비스 현황 */
+.admin-dash__services {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.admin-dash__service {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 100%;
+  padding: 20px 24px;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.admin-dash__service--link:hover {
+  background: var(--admin-surface);
+}
+
+.admin-dash__icon {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--admin-pink-soft);
+}
+
+.admin-dash__service-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.admin-dash__service-value {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 30px;
+  letter-spacing: -0.4px;
+}
+
+/* 최근 신고 · 최근 문의 */
+.admin-dash__recents {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.admin-dash__recent {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 24px;
+}
+
+.admin-dash__recent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.admin-dash__recent-heading {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.admin-dash__more {
+  color: var(--admin-ink-sub);
+  font-size: 13px;
+  line-height: 18px;
+  text-decoration: none;
+}
+
+.admin-dash__more:hover {
+  color: var(--admin-plum);
+  text-decoration: underline;
+}
+
+.admin-dash__recent-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--admin-line);
+}
+
+.admin-dash__recent-item:first-child {
+  border-top: 0;
+}
+
+.admin-dash__recent-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-dash__recent-title {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-dash__recent-meta {
   color: var(--admin-ink-muted);
   font-size: 12px;
   line-height: 18px;
+}
+
+.admin-dash__empty {
+  padding: 24px 0;
+  color: var(--admin-ink-muted);
+  font-size: 13px;
+  text-align: center;
 }
 
 /* 상세 (회원 · 문의 · 글) */

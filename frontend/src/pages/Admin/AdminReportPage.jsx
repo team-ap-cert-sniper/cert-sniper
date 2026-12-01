@@ -139,7 +139,7 @@ export default function AdminReportPage() {
 // 신고 처리 상태: 검토 대기(빨강) · 숨김 확정(자주) · 기각(회색)
 const REPORT_PILL = { PENDING: 'admin-pill--waiting', CONFIRMED: 'admin-pill--plum' };
 
-function ReportStatusPill({ status }) {
+export function ReportStatusPill({ status }) {
   return <span className={`admin-pill ${REPORT_PILL[status] ?? ''}`}>{REPORT_STATUS[status] ?? status}</span>;
 }
 

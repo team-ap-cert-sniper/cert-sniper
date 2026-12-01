@@ -197,13 +197,14 @@ class AdminReportServiceTest {
     @Test
     void 재검토_숨김_기각은_공개로_바꾸고_등급을_다시_계산한다() {
         when(passStoryService.getPassStoryForAdmin(STORY_ID)).thenReturn(story("REVIEW_PENDING"));
+        when(reportService.dismissLatestConfirmed(STORY_ID)).thenReturn(REPORT_ID);
 
         adminReportService.reReviewPassStory(ADMIN_ID, STORY_ID, new ReviewRequest("UNHIDE", null));
 
         verify(passStoryService).changeStatus(STORY_ID, "PUBLISHED", null);
         verify(userService).subtractConfirmedHidden(AUTHOR_ID);
         verify(rankService).recalculate(AUTHOR_ID);
-        verify(reportService).recordModeration(STORY_ID, "UNHIDE", ADMIN_ID, "ADMIN", null, null, "REVIEW_PENDING",
+        verify(reportService).recordModeration(STORY_ID, "UNHIDE", ADMIN_ID, "ADMIN", REPORT_ID, null, "REVIEW_PENDING",
                 "PUBLISHED");
         verify(auditLogService).record(eq(ADMIN_ID), eq(AUTHOR_ID), eq("STORY_UNHIDE"), eq("pass_stories"), eq("20"),
                 anyString(), anyString(), isNull());
@@ -218,6 +219,7 @@ class AdminReportServiceTest {
         verify(passStoryService).changeStatus(STORY_ID, "HIDDEN", null);
         verify(userService, never()).addConfirmedHidden(anyLong());
         verify(userService, never()).subtractConfirmedHidden(anyLong());
+        verify(reportService, never()).dismissLatestConfirmed(anyLong());
         verify(reportService).recordModeration(STORY_ID, "CONFIRM_HIDE", ADMIN_ID, "ADMIN", null, null,
                 "REVIEW_PENDING", "HIDDEN");
         verify(auditLogService).record(eq(ADMIN_ID), eq(AUTHOR_ID), eq("STORY_HIDE"), eq("pass_stories"), eq("20"),

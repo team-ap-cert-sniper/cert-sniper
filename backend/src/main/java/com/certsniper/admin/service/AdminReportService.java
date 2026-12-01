@@ -133,11 +133,13 @@ public class AdminReportService {
         Long authorId = story.userId();
 
         passStoryService.changeStatus(storyId, next, null);
+        Long reportId = null;
         if (unhide) {
             userService.subtractConfirmedHidden(authorId);
+            reportId = reportService.dismissLatestConfirmed(storyId);
         }
         rankService.recalculate(authorId);
-        reportService.recordModeration(storyId, action, userId, ACTOR_ROLE, null, null, previous, next);
+        reportService.recordModeration(storyId, action, userId, ACTOR_ROLE, reportId, null, previous, next);
         auditLogService.record(userId, authorId, unhide ? "STORY_UNHIDE" : "STORY_HIDE", TARGET_TABLE,
                 String.valueOf(storyId), statusJson(previous, null), statusJson(next, null), request.reasonText());
     }

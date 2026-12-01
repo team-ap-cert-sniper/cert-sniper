@@ -52,11 +52,27 @@ class ReportServiceTest {
     }
 
     @Test
-    void 같은_글_재신고는_DUPLICATE() {
+    void 숨김_확정된_신고가_있는_글_재신고는_DUPLICATE() {
         stored("PUBLISHED");
-        when(reportRepo.existsByStoryIdAndReporterId(STORY, REPORTER)).thenReturn(true);
+        PassStoryReport old = PassStoryReport.of(STORY, REPORTER, "AD");
+        old.resolve("CONFIRMED");
+        when(reportRepo.findByStoryIdAndReporterId(STORY, REPORTER)).thenReturn(Optional.of(old));
         assertEquals(ErrorCode.DUPLICATE,
                 assertThrows(BusinessException.class, () -> service.reportPassStory(REPORTER, STORY, abuse)).getErrorCode());
+    }
+
+    @Test
+    void 기각된_신고가_있는_글은_다시_신고하면_같은_신고를_검토_대기로() {
+        stored("PUBLISHED");
+        PassStoryReport old = PassStoryReport.of(STORY, REPORTER, "AD");
+        old.resolve("DISMISSED");
+        when(reportRepo.findByStoryIdAndReporterId(STORY, REPORTER)).thenReturn(Optional.of(old));
+
+        service.reportPassStory(REPORTER, STORY, abuse);
+
+        assertEquals("PENDING", old.getStatus());
+        assertEquals("ABUSE", old.getReportType());
+        verify(passStoryService).hideByReport(STORY, "ABUSE");
     }
 
     @Test

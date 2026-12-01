@@ -1,6 +1,7 @@
 package com.certsniper.report.repository;
 
 import com.certsniper.report.entity.PassStoryReport;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -9,9 +10,11 @@ import org.springframework.data.repository.query.Param;
 
 public interface PassStoryReportRepository extends JpaRepository<PassStoryReport, Long> {
 
-    boolean existsByStoryIdAndReporterId(Long storyId, Long reporterId);
+    Optional<PassStoryReport> findByStoryIdAndReporterId(Long storyId, Long reporterId);
 
     long countByStatus(String status);
+
+    Optional<PassStoryReport> findFirstByStoryIdAndStatusOrderByCreatedAtDescIdDesc(Long storyId, String status);
 
     Page<PassStoryReport> findByStatus(String status, Pageable pageable);
 

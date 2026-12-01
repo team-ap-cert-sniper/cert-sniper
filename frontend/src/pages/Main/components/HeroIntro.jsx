@@ -1,22 +1,41 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import '@/styles/hero-intro.css';
 
 /*
  * 메인 히어로 인트로 (담당: 유다연) - 스파이 영화 오프닝 느낌
- * ① 가로 · 세로 조준선이 화면 전체를 가로지름 → ② 교차점이 화면을 휙휙 옮겨 다니며 추적
- * → ③ 교차점에 렌즈 원이 그려지고 조여지며 조준 완료 → ④ 흰 화면이 확 퍼져 전체를 덮음
+ * ① 가로 · 세로 조준선이 히어로를 가로지름 → ② 교차점이 휙휙 옮겨 다니며 추적
+ * → ③ 교차점에 렌즈 원이 그려지고 조여지며 조준 완료 → ④ 흰 화면이 확 퍼져 히어로를 덮음
  * → ⑤ 흰 화면이 6줄 블라인드로 좌우 엇갈려 빠짐 → ⑥ Target. Track. Triumph.가 한 줄씩 올라옴
  * 흰색만 쓰는 장식용 애니메이션. 들어올 때 한 번만 재생하고, 움직임은 전부 hero-intro.css가 담당.
- * 덮개(.hero-intro)는 헤더까지 덮어야 해서 body 바로 아래에 그린다(createPortal). 끝나면 지운다.
+ * 덮개(.hero-intro)는 히어로(첫 화면, Recommend 위까지) 안에만 그린다. 끝나면 지운다.
+ * 재생하는 동안은 페이지 스크롤을 막고, 끝나면 다시 스크롤할 수 있다.
  */
 const BAR_COUNT = 6;
 const LAST_ANIMATION = `hero-intro-bar${BAR_COUNT}`;
+// 애니메이션 끝 신호를 못 받았을 때(탭을 다른 데 두었다 오는 등)도 스크롤이 풀리도록 하는 안전 시간 (5.6초 + 여유)
+const SAFETY_UNLOCK_MS = 6500;
+
+// 움직임 줄이기 설정을 켠 사용자는 인트로 없이 바로 시작
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export default function HeroIntro() {
-  const [isDone, setIsDone] = useState(false);
+  const [isDone, setIsDone] = useState(prefersReducedMotion);
 
-  // 마지막 블라인드가 빠져나가면 덮개를 화면에서 지움
+  // 재생하는 동안 페이지 스크롤 막기 → 끝나거나 다른 페이지로 나가면 원래대로
+  useEffect(() => {
+    if (isDone) return undefined;
+    const root = document.documentElement;
+    const previous = root.style.overflow;
+    root.style.overflow = 'hidden';
+    const timer = window.setTimeout(() => setIsDone(true), SAFETY_UNLOCK_MS);
+    return () => {
+      root.style.overflow = previous;
+      window.clearTimeout(timer);
+    };
+  }, [isDone]);
+
+  // 마지막 블라인드가 빠져나가면 덮개를 지우고 스크롤을 풀어 줌
   const handleAnimationEnd = (event) => {
     if (event.animationName === LAST_ANIMATION) setIsDone(true);
   };

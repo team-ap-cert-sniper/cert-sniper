@@ -20,3 +20,15 @@
   background: #e8bcce;
   transform-origin: left center;
 }
+
+/*
+ * 메인 페이지에서만: 분홍 배경에 핑크가 묻혀 잘 안 보이므로 검정 바탕 + 흰색으로 채움
+ * body:has(.main-page)는 메인이 화면에 있을 때만 적용 → 다른 페이지는 위의 핑크 그대로
+ */
+body:has(.main-page) .scroll-progress {
+  background: #000;
+}
+
+body:has(.main-page) .scroll-progress__fill {
+  background: #fff;
+}
