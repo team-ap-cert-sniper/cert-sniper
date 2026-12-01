@@ -2,7 +2,7 @@
  * 메인 히어로 인트로 (HeroIntro.jsx, 담당: 유다연) - 스파이 영화 오프닝 느낌
  * - 색은 흰색 하나. 들어올 때 한 번만 재생 (--intro-time)
  * - 조준선 → 교차점 추적 → 렌즈 원 → 조준 완료 → 흰 화면 → 블라인드로 빠짐 → 문구 등장
- * - 조준 완료 위치: 화면 가로 62% · 세로 45% (hero-intro-aim, hero-intro-flash의 62vw 45vh)
+ * - 조준 완료 위치: 화면 가로 62% · 세로 45% (hero-intro-aim, hero-intro-flash의 62cqw 45cqh)
  * - 움직임 줄이기 설정: 인트로 없이 문구만 바로 보임
  */
 
@@ -11,15 +11,21 @@
   --intro-time: 5.6s;
 }
 
-/* 화면 전체 덮개: 헤더(50)보다 위, 클릭은 막지 않음 */
+/* 인트로가 히어로(첫 화면, Recommend 위까지) 안에서만 그려지도록 기준을 잡음 */
+/*
+ * 덮개: 헤더 + 히어로(첫 화면, Recommend 위까지)를 함께 덮음
+ * 헤더(84px) + 히어로(100vh - 84px) = 화면 한 장이라 화면 전체에 고정하면 딱 그 범위.
+ * 재생 중에는 스크롤을 막으므로(HeroIntro.jsx) 아래 Recommend 위로 겹치지 않음.
+ * container-type: size → 안쪽 위치 · 크기는 cqw(덮개 가로 1%) · cqh(덮개 세로 1%) 기준
+ */
 .hero-intro {
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: 1000; /* 헤더(50) · 스크롤 진행 바(60)보다 위, 클릭은 막지 않음 */
   overflow: hidden;
   pointer-events: none;
+  container-type: size;
 }
-
 /* 조준선 교차점: 이 점이 화면을 옮겨 다님 */
 .hero-intro__aim {
   position: absolute;
@@ -39,25 +45,25 @@
 /* 가로 조준선: 왼쪽 끝에서 오른쪽 끝까지 그어짐 */
 .hero-intro__line--h {
   top: -1.5px;
-  left: -150vw;
-  width: 300vw;
+  left: -150cqw;
+  width: 300cqw;
   height: 3px;
   transform-origin: 0 50%;
 }
 
 /* 세로 조준선: 위에서 떨어짐 */
 .hero-intro__line--v {
-  top: -150vh;
+  top: -150cqh;
   left: -1.5px;
   width: 3px;
-  height: 300vh;
+  height: 300cqh;
   transform-origin: 50% 0;
   animation-name: hero-intro-line-v;
 }
 
 /* 렌즈 원 */
 .hero-intro__lens {
-  --lens-size: clamp(200px, 20vw, 320px);
+  --lens-size: clamp(200px, 20cqw, 320px);
   position: absolute;
   top: calc(var(--lens-size) / -2);
   left: calc(var(--lens-size) / -2);
@@ -84,7 +90,7 @@
   position: absolute;
   inset: 0;
   background: #ffffff;
-  clip-path: circle(0 at 62vw 45vh);
+  clip-path: circle(0 at 62cqw 45cqh);
   animation: hero-intro-flash var(--intro-time) cubic-bezier(0.7, 0, 0.2, 1) 1 both;
 }
 
@@ -92,40 +98,40 @@
 .hero-intro__bar {
   position: absolute;
   left: 0;
-  width: 100vw;
-  height: calc(100vh / 6 + 1px);
+  width: 100cqw;
+  height: calc(100cqh / 6 + 1px);
   background: #ffffff;
   opacity: 0;
   animation: hero-intro-bar1 var(--intro-time) cubic-bezier(0.75, 0, 0.2, 1) 1 both;
 }
 
 .hero-intro__bar--1 {
-  top: calc(100vh / 6 * 0);
+  top: calc(100cqh / 6 * 0);
   animation-name: hero-intro-bar1;
 }
 
 .hero-intro__bar--2 {
-  top: calc(100vh / 6 * 1);
+  top: calc(100cqh / 6 * 1);
   animation-name: hero-intro-bar2;
 }
 
 .hero-intro__bar--3 {
-  top: calc(100vh / 6 * 2);
+  top: calc(100cqh / 6 * 2);
   animation-name: hero-intro-bar3;
 }
 
 .hero-intro__bar--4 {
-  top: calc(100vh / 6 * 3);
+  top: calc(100cqh / 6 * 3);
   animation-name: hero-intro-bar4;
 }
 
 .hero-intro__bar--5 {
-  top: calc(100vh / 6 * 4);
+  top: calc(100cqh / 6 * 4);
   animation-name: hero-intro-bar5;
 }
 
 .hero-intro__bar--6 {
-  top: calc(100vh / 6 * 5);
+  top: calc(100cqh / 6 * 5);
   animation-name: hero-intro-bar6;
 }
 
@@ -146,17 +152,17 @@ body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
 @keyframes hero-intro-aim {
   0%,
   14% {
-    transform: translate(30vw, 62vh);
+    transform: translate(30cqw, 62cqh);
   }
   24% {
-    transform: translate(74vw, 28vh);
+    transform: translate(74cqw, 28cqh);
   }
   32% {
-    transform: translate(52vw, 52vh);
+    transform: translate(52cqw, 52cqh);
   }
   38%,
   100% {
-    transform: translate(62vw, 45vh);
+    transform: translate(62cqw, 45cqh);
   }
 }
 
@@ -244,16 +250,16 @@ body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
   0%,
   48% {
     opacity: 1;
-    clip-path: circle(0 at 62vw 45vh);
+    clip-path: circle(0 at 62cqw 45cqh);
   }
   58% {
     opacity: 1;
-    clip-path: circle(150vmax at 62vw 45vh);
+    clip-path: circle(150cqmax at 62cqw 45cqh);
   }
   59%,
   100% {
     opacity: 0;
-    clip-path: circle(150vmax at 62vw 45vh);
+    clip-path: circle(150cqmax at 62cqw 45cqh);
   }
 }
 
@@ -271,7 +277,7 @@ body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
   72%,
   100% {
     opacity: 1;
-    transform: translateX(-101vw);
+    transform: translateX(-101cqw);
   }
 }
 
@@ -289,7 +295,7 @@ body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
   73.2%,
   100% {
     opacity: 1;
-    transform: translateX(101vw);
+    transform: translateX(101cqw);
   }
 }
 
@@ -307,7 +313,7 @@ body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
   74.4%,
   100% {
     opacity: 1;
-    transform: translateX(-101vw);
+    transform: translateX(-101cqw);
   }
 }
 
@@ -325,7 +331,7 @@ body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
   75.6%,
   100% {
     opacity: 1;
-    transform: translateX(101vw);
+    transform: translateX(101cqw);
   }
 }
 
@@ -343,7 +349,7 @@ body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
   76.8%,
   100% {
     opacity: 1;
-    transform: translateX(-101vw);
+    transform: translateX(-101cqw);
   }
 }
 
@@ -361,7 +367,7 @@ body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
   78%,
   100% {
     opacity: 1;
-    transform: translateX(101vw);
+    transform: translateX(101cqw);
   }
 }
 

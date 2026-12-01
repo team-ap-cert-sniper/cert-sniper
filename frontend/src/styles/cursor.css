@@ -1,0 +1,23 @@
+/*
+ * 사이트 전체 마우스 커서: 조준선 (담당: 유다연)
+ * 그림을 따로 파일로 두지 않고 CSS 안에 직접 넣음 (data:image/svg+xml)
+ * → 파일 경로 · 브라우저 캐시 문제 없이 항상 같은 그림이 보임
+ * 크기 20px (막대 2px · 길이 7px · 틈 2px, 픽셀에 맞춰 그려서 작아도 또렷함)
+ * 가운데 네모가 클릭 지점 → 10 10. 못 불러오면 기본 십자(crosshair)
+ * 다른 담당 CSS의 cursor: pointer(손가락)까지 한 번에 바꾸려고 !important 사용
+ */
+*,
+*::before,
+*::after {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20'%3E%3Cg fill='%23000'%3E%3Crect x='9' y='0' width='2' height='7' rx='0.6'/%3E%3Crect x='9' y='13' width='2' height='7' rx='0.6'/%3E%3Crect x='0' y='9' width='7' height='2' rx='0.6'/%3E%3Crect x='13' y='9' width='7' height='2' rx='0.6'/%3E%3Crect x='9' y='9' width='2' height='2' rx='0.4'/%3E%3C/g%3E%3C/svg%3E")
+      10 10,
+    crosshair !important;
+}
+
+/* 글자 입력칸은 입력 위치가 보이도록 원래 I자 커서 유지 */
+input:not([type='checkbox'], [type='radio'], [type='button'], [type='submit'], [type='range']),
+textarea,
+[contenteditable='true'] {
+  cursor: text !important;
+}
