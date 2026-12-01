@@ -187,7 +187,7 @@ function InquiryList({ status, userId, page, selectedId, onPage, onSelect }) {
 }
 
 // 답변 대기(빨강) · 답변 완료(분홍)
-function InquiryStatusPill({ status }) {
+export function InquiryStatusPill({ status }) {
   const tone = status === 'ANSWERED' ? 'admin-pill--done' : 'admin-pill--waiting';
   return <span className={`admin-pill ${tone}`}>{INQUIRY_STATUS[status] ?? status}</span>;
 }
