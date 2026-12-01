@@ -155,11 +155,7 @@
 │  ├─ 📄 RecommendationService.java       전공 맞춤 추천(대학교·전공·학년)·최대 5개, 0개면 needs_school_info로 안내 구분  CF-01-05
 │  ├─ 📄 ConditionRecommendationService.java 조건 선택 추천(학교·전공·학년 제외)        CF-01-09
 │  ├─ 📄 ExamWindowRules.java             응시 시점 판정·학년 시작 등급·하위 등급 (etl eligibility.py와 같은 규칙)  CF-01-04
-│  ├─ 📄 RecommendationCards.java         카드 정보 (한 줄 소개·최근 합격률·다음 접수·시험일·찜)  CF-01-10
-│  ├─ 📄 CandidateMatcher.java            빈 클래스 (사용 안 함)
-│  ├─ 📄 EligibilityCalculator.java       빈 클래스 (사용 안 함)
-│  ├─ 📄 ScoreCalculator.java             빈 클래스 (사용 안 함)
-│  └─ 📄 RecommendationCardAssembler.java 빈 클래스 (사용 안 함)
+│  └─ 📄 RecommendationCards.java         카드 정보 (한 줄 소개·최근 합격률·다음 접수·시험일·찜)  CF-01-10
 ├─ 📁 repository/
 │  └─ 📄 MajorQualificationLinkRepository.java
 ├─ 📁 entity/
