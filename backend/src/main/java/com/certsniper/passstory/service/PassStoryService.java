@@ -161,6 +161,7 @@ public class PassStoryService {
                 s.getExamDate(),
                 s.getStatus(),
                 s.getHiddenReason(),
+                s.getHiddenConfirmedAt() != null,
                 mine,
                 s.getCreatedAt());
     }
@@ -173,10 +174,17 @@ public class PassStoryService {
         return rankService.recalculate(userId);
     }
 
-    /** 공개 글은 그대로 공개, 숨김·재검토 대기 글은 재검토 대기로. 종목이 바뀔 수 있어 등급도 다시 계산 */
+    /**
+     * 공개 글은 그대로 공개, 숨김 확정 글은 재검토 대기로. 종목이 바뀔 수 있어 등급도 다시 계산.
+     * 신고 직후(관리자 검토 전)와 재검토 대기 중에는 결과가 나올 때까지 수정 불가
+     */
     @Transactional
     public void updatePassStory(Long userId, Long storyId, PassStoryRequest request) {
         PassStory s = findOwnedActive(userId, storyId);
+        if ("REVIEW_PENDING".equals(s.getStatus())
+                || ("HIDDEN".equals(s.getStatus()) && s.getHiddenConfirmedAt() == null)) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR, "관리자 검토 결과가 나온 뒤에 수정할 수 있습니다.");
+        }
         qualificationName(request.jmcd());
         requireNewCert(userId, request.jmcd(), storyId);
         String previous = s.getStatus();

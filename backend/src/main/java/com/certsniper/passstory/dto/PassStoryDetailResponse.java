@@ -22,6 +22,7 @@ public record PassStoryDetailResponse(
         @Schema(description = "시험일") LocalDate examDate,
         @Schema(description = "게시 상태") String status,
         @Schema(description = "숨김 사유") String hiddenReason,
+        @Schema(description = "숨김 확정 여부 (true면 작성자가 수정 후 재검토 요청 가능)") boolean hiddenConfirmed,
         @Schema(description = "내 글 여부") boolean mine,
         @Schema(description = "등록 일시") LocalDateTime createdAt
 ) {}

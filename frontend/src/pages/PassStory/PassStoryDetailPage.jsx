@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { deletePassStory, getPassStory } from '@/api/passStoryApi';
 import { reportPassStory } from '@/api/reportApi';
 import AlertModal from '@/components/common/AlertModal';
 import Loading from '@/components/common/Loading';
+import Pagination from '@/components/common/Pagination';
+import { fetchStories } from '@/components/passstory/fetchStories';
 import HiddenNotice from '@/components/passstory/HiddenNotice';
+import PassStoryCard from '@/components/passstory/PassStoryCard';
 import RankBadge from '@/components/passstory/RankBadge';
 import { ATTEMPT_LABELS, EXAMINEE_BASE_LABELS, PREP_PERIOD_LABELS } from '@/components/passstory/labels';
 import { errorMessage } from '@/components/passstory/utils';
@@ -17,6 +20,45 @@ const REPORT_ERRORS = {
   DUPLICATE: '이미 신고한 글입니다.',
   FORBIDDEN: '본인 글은 신고할 수 없습니다.',
 };
+
+// 좌측: 들어오기 전 보던 목록 쪽(검색·탭·쪽 유지)에서 지금 글을 뺀 나머지
+function SideList({ currentId }) {
+  const [params, setParams] = useSearchParams();
+  const { search } = useLocation();
+  const mine = params.get('mine') === 'true';
+  const q = params.get('q') ?? '';
+  const page = Number(params.get('page') ?? 0);
+  const [data, setData] = useState(null);
+
+  useEffect(() => {
+    let ignore = false;
+    fetchStories(mine, q, page)
+      .then((result) => !ignore && setData(result))
+      .catch(() => !ignore && setData(null)); // 좌측 목록은 보조 정보라 실패하면 그냥 숨김
+    return () => {
+      ignore = true;
+    };
+  }, [mine, q, page]);
+
+  if (!data) return null;
+  const others = data.items.filter((s) => String(s.id) !== String(currentId));
+  const changePage = (p) => {
+    const next = new URLSearchParams(params);
+    next.set('page', String(p));
+    setParams(next);
+  };
+
+  return (
+    <aside className="ps-detail__side">
+      <div className="ps-cards">
+        {others.map((s) => (
+          <PassStoryCard key={s.id} story={s} search={search} />
+        ))}
+      </div>
+      <Pagination page={data.page} total={data.total} size={data.size} onChange={changePage} />
+    </aside>
+  );
+}
 
 // 선택 입력 항목: 값이 없으면 줄을 그리지 않음
 function Info({ label, value }) {
@@ -32,6 +74,7 @@ function Info({ label, value }) {
 export default function PassStoryDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { search } = useLocation();
   const [story, setStory] = useState(null);
   const [error, setError] = useState('');
   const [modal, setModal] = useState(null); // 'delete' | 'report' | { alert: string }
@@ -78,14 +121,19 @@ export default function PassStoryDetailPage() {
 
   return (
     <section className="ps">
-      <div className="ps-detail">
+      <div className="ps-detail ps-detail--with-side">
+        <SideList currentId={id} />
         <article className="ps-detail__card ps-box">
           <h1 className="ps-detail__cert">{story.jmfldnm}</h1>
           <p className="ps-detail__meta">
             {story.nickname} <RankBadge rank={story.current_rank} /> | {formatDate(story.created_at)}
           </p>
 
-          <HiddenNotice status={story.status} hiddenReason={story.hidden_reason} />
+          <HiddenNotice
+            status={story.status}
+            hiddenReason={story.hidden_reason}
+            hiddenConfirmed={story.hidden_confirmed}
+          />
 
           <div className="ps-detail__panel">
             <dl>
@@ -109,9 +157,12 @@ export default function PassStoryDetailPage() {
           <div className="ps-detail__actions">
             {story.mine && (
               <>
-                <Link to={`/pass-stories/${id}/edit`} className="btn">
-                  ✎ 수정하기
-                </Link>
+                {/* 공개 글과 숨김 확정 글만 수정 가능 (신고 직후·재검토 대기는 결과 전까지 잠금) */}
+                {(story.status === 'PUBLISHED' || (story.status === 'HIDDEN' && story.hidden_confirmed)) && (
+                  <Link to={`/pass-stories/${id}/edit`} className="btn">
+                    ✎ 수정하기
+                  </Link>
+                )}
                 <button type="button" className="btn btn--danger" onClick={() => setModal('delete')}>
                   삭제
                 </button>
@@ -122,7 +173,7 @@ export default function PassStoryDetailPage() {
                 신고하기
               </button>
             )}
-            <Link to="/pass-stories" className="btn btn--primary">
+            <Link to={`/pass-stories${search}`} className="btn btn--primary">
               ← 목록으로
             </Link>
           </div>

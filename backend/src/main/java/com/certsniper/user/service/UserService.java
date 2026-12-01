@@ -188,6 +188,12 @@ public class UserService {
         getUser(userId).addConfirmedHidden();
     }
 
+    /** admin 재검토 숨김 기각: 숨김 확정 때 올린 누적 숨김 −1 (0 아래로는 안 내려감) */
+    @Transactional
+    public void subtractConfirmedHidden(Long userId) {
+        getUser(userId).subtractConfirmedHidden();
+    }
+
     /** admin 회원 목록 검색: keyword는 이메일·이름·닉네임 부분 일치 (빈 값이면 전체) */
     public Page<User> searchUsers(String keyword, String status, Pageable pageable) {
         String k = keyword == null || keyword.isBlank() ? null : keyword.trim();

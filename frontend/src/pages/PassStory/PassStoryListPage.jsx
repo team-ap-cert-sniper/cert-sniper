@@ -1,28 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { getOptions } from '@/api/optionApi';
-import { getPassStories } from '@/api/passStoryApi';
 import EmptyState from '@/components/common/EmptyState';
 import Loading from '@/components/common/Loading';
 import Pagination from '@/components/common/Pagination';
+import { fetchStories } from '@/components/passstory/fetchStories';
 import PassStoryCard from '@/components/passstory/PassStoryCard';
 import { errorMessage } from '@/components/passstory/utils';
 import RankDashboard from '@/pages/PassStory/components/RankDashboard';
 import RankUpModal from '@/pages/PassStory/components/RankUpModal';
-
-const PAGE_SIZE = 5;
-const EMPTY = { items: [], total: 0, page: 0, size: PAGE_SIZE };
-
-// 자격증 이름 검색: 이름 → 종목코드(옵션 API) → jmcds로 합격수기 조회
-// shortcut: 이름이 일치하는 종목은 앞 100개까지만 반영, 그 이상이 흔해지면 서버 검색(keyword)으로 전환
-async function fetchStories(mine, q, page) {
-  if (mine || !q) {
-    return getPassStories({ mine, page, size: PAGE_SIZE });
-  }
-  const options = await getOptions('qualifications', { query: q, limit: 100 });
-  const jmcds = options.items.map((item) => item.jmcd);
-  return jmcds.length ? getPassStories({ jmcds: jmcds.join(','), page, size: PAGE_SIZE }) : EMPTY;
-}
 
 export default function PassStoryListPage() {
   const [params, setParams] = useSearchParams();
@@ -120,7 +105,7 @@ export default function PassStoryListPage() {
         <>
           <div className="ps-cards">
             {data.items.map((story) => (
-              <PassStoryCard key={story.id} story={story} />
+              <PassStoryCard key={story.id} story={story} search={location.search} />
             ))}
           </div>
           <Pagination page={data.page} total={data.total} size={data.size} onChange={changePage} />
