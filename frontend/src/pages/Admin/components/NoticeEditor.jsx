@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 // 버튼 → 브라우저 서식 명령. 만들어지는 태그(b, i, u, ul, ol, li, p, br)는 서버 HtmlSanitizer 허용 목록 안
 const TOOLS = [
   { command: 'bold', label: 'B', title: '굵게' },
-  { command: 'italic', label: 'I', title: '기울임' },
-  { command: 'underline', label: 'U', title: '밑줄' },
+  { command: 'italic', label: 'I', title: '기울임', modifier: 'italic' },
+  { command: 'underline', label: 'U', title: '밑줄', modifier: 'underline' },
   { command: 'insertUnorderedList', label: '•', title: '글머리 기호 목록' },
   { command: 'insertOrderedList', label: '1.', title: '번호 목록' },
 ];
@@ -50,13 +50,13 @@ export default function NoticeEditor({ labelId, initialHtml, onChange }) {
   };
 
   return (
-    <div>
-      <div role="toolbar" aria-label="본문 서식">
+    <div className="admin-editor">
+      <div className="admin-editor__toolbar" role="toolbar" aria-label="본문 서식">
         {TOOLS.map((tool) => (
           <button
             key={tool.command}
             type="button"
-            className="btn"
+            className={`admin-editor__tool${tool.modifier ? ` admin-editor__tool--${tool.modifier}` : ''}`}
             title={tool.title}
             aria-label={tool.title}
             aria-pressed={active[tool.command]}
@@ -70,6 +70,7 @@ export default function NoticeEditor({ labelId, initialHtml, onChange }) {
       </div>
       <div
         ref={ref}
+        className="admin-editor__area"
         role="textbox"
         aria-multiline="true"
         aria-labelledby={labelId}

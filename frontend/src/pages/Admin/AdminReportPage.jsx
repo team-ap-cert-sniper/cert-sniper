@@ -72,10 +72,19 @@ export default function AdminReportPage() {
     </>
   );
 
+  const head = (
+    <div className="admin-head">
+      <div>
+        <h1 className="admin-head__title">신고 관리</h1>
+        <p className="admin-head__desc">신고된 글 내용을 보고 숨김 확정·기각하고, 작성자가 고친 글을 재검토합니다.</p>
+      </div>
+    </div>
+  );
+
   if (selected) {
     return (
-      <section>
-        <h1>신고 관리</h1>
+      <section className="admin-page">
+        {head}
         <ReviewDetail selected={selected} onBack={() => setSelected(null)} onAction={setTarget} />
         {modals}
       </section>
@@ -83,44 +92,55 @@ export default function AdminReportPage() {
   }
 
   return (
-    <section>
-      <h1>신고 관리</h1>
+    <section className="admin-page">
+      {head}
 
-      <h2>신고 목록</h2>
-      <div role="tablist" aria-label="신고 상태">
-        {[
-          ['PENDING', '검토 대기'],
-          ['CONFIRMED', '숨김 확정'],
-          ['DISMISSED', '기각'],
-          ['', '전체'],
-        ].map(([value, label]) => (
-          <button
-            key={label}
-            type="button"
-            role="tab"
-            className="btn"
-            aria-selected={status === value}
-            onClick={() => setParams({ status: value })}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="admin-section">
+        <h2 className="admin-section-title">신고 목록</h2>
+        <div className="admin-tabs" role="tablist" aria-label="신고 상태">
+          {[
+            ['PENDING', '검토 대기'],
+            ['CONFIRMED', '숨김 확정'],
+            ['DISMISSED', '기각'],
+            ['', '전체'],
+          ].map(([value, label]) => (
+            <button
+              key={label}
+              type="button"
+              role="tab"
+              className="admin-tab"
+              aria-selected={status === value}
+              onClick={() => setParams({ status: value })}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <ReportList
+          key={`r${reloadKey}`}
+          status={status}
+          page={page}
+          onPage={(p) => setParams({ status, page: String(p) })}
+          onOpen={(report) => setSelected({ kind: 'report', report })}
+        />
       </div>
-      <ReportList
-        key={`r${reloadKey}`}
-        status={status}
-        page={page}
-        onPage={(p) => setParams({ status, page: String(p) })}
-        onOpen={(report) => setSelected({ kind: 'report', report })}
-      />
 
-      <h2>재검토 대기 글</h2>
-      <p>숨김 확정된 글을 작성자가 고친 뒤 다시 검토를 요청한 글입니다.</p>
-      <ReReviewList key={`s${reloadKey}`} onOpen={(storyId) => setSelected({ kind: 'story', storyId })} />
+      <div className="admin-section">
+        <h2 className="admin-section-title">재검토 대기 글</h2>
+        <p className="admin-desc">숨김 확정된 글을 작성자가 고친 뒤 다시 검토를 요청한 글입니다.</p>
+        <ReReviewList key={`s${reloadKey}`} onOpen={(storyId) => setSelected({ kind: 'story', storyId })} />
+      </div>
 
       {modals}
     </section>
   );
+}
+
+// 신고 처리 상태: 검토 대기(빨강) · 숨김 확정(자주) · 기각(회색)
+const REPORT_PILL = { PENDING: 'admin-pill--waiting', CONFIRMED: 'admin-pill--plum' };
+
+function ReportStatusPill({ status }) {
+  return <span className={`admin-pill ${REPORT_PILL[status] ?? ''}`}>{REPORT_STATUS[status] ?? status}</span>;
 }
 
 function ReportList({ status, page, onPage, onOpen }) {
@@ -143,44 +163,64 @@ function ReportList({ status, page, onPage, onOpen }) {
     };
   }, [status, page]);
 
-  if (error) return <p role="alert">{error}</p>;
+  if (error)
+    return (
+      <p role="alert" className="admin-card admin-error">
+        {error}
+      </p>
+    );
   if (!data) return <Loading />;
-  if (data.items.length === 0) return <EmptyState message="해당하는 신고가 없습니다." />;
 
   return (
-    <div>
-      <p>
-        총 {data.total}건 {status === 'PENDING' && '(먼저 들어온 신고부터)'}
-      </p>
-      <table>
-        <thead>
-          <tr>
-            <th>신고 ID</th>
-            <th>글</th>
-            <th>신고 사유</th>
-            <th>신고자 ID</th>
-            <th>상태</th>
-            <th>신고 일시</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.items.map((r) => (
-            <tr key={r.report_id}>
-              <td>{r.report_id}</td>
-              <td>
-                <button type="button" className="btn--link" onClick={() => onOpen(r)}>
-                  글 {r.story_id}번{r.jmfldnm && ` (${r.jmfldnm})`}
-                </button>
-              </td>
-              <td>{REPORT_LABELS[r.report_type] ?? r.report_type}</td>
-              <td>{r.reporter_id}</td>
-              <td>{REPORT_STATUS[r.status] ?? r.status}</td>
-              <td>{formatDateTime(r.created_at)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <Pagination page={data.page} total={data.total} size={data.size} onChange={onPage} />
+    <div className="admin-card admin-card--clip">
+      <div className="admin-list-head">
+        <span>
+          총 <strong>{data.total}</strong>건
+        </span>
+        {status === 'PENDING' && <span>먼저 들어온 신고부터</span>}
+      </div>
+      {data.items.length === 0 ? (
+        <EmptyState message="해당하는 신고가 없습니다." />
+      ) : (
+        <>
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>신고 ID</th>
+                  <th>글</th>
+                  <th>신고 사유</th>
+                  <th>신고자 ID</th>
+                  <th>상태</th>
+                  <th>신고 일시</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.items.map((r) => (
+                  <tr key={r.report_id}>
+                    <td className="admin-table__num">{r.report_id}</td>
+                    <td>
+                      <button type="button" className="admin-link" onClick={() => onOpen(r)}>
+                        글 {r.story_id}번
+                      </button>
+                      {r.jmfldnm && <span className="admin-table__sub"> · {r.jmfldnm}</span>}
+                    </td>
+                    <td className="admin-table__nowrap">{REPORT_LABELS[r.report_type] ?? r.report_type}</td>
+                    <td className="admin-table__num">{r.reporter_id}</td>
+                    <td>
+                      <ReportStatusPill status={r.status} />
+                    </td>
+                    <td className="admin-table__date">{formatDateTime(r.created_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="admin-table-foot">
+            <Pagination page={data.page} total={data.total} size={data.size} onChange={onPage} />
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -206,39 +246,53 @@ function ReReviewList({ onOpen }) {
     };
   }, [page]);
 
-  if (error) return <p role="alert">{error}</p>;
+  if (error)
+    return (
+      <p role="alert" className="admin-card admin-error">
+        {error}
+      </p>
+    );
   if (!data) return <Loading />;
-  if (data.items.length === 0) return <EmptyState message="재검토를 기다리는 글이 없습니다." />;
 
   return (
-    <div>
-      <table>
-        <thead>
-          <tr>
-            <th>글 ID</th>
-            <th>자격증</th>
-            <th>작성자</th>
-            <th>미리보기</th>
-            <th>작성일시</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.items.map((s) => (
-            <tr key={s.id}>
-              <td>
-                <button type="button" className="btn--link" onClick={() => onOpen(s.id)}>
-                  글 {s.id}번
-                </button>
-              </td>
-              <td>{s.jmfldnm}</td>
-              <td>{s.nickname}</td>
-              <td>{s.body_preview}</td>
-              <td>{formatDateTime(s.created_at)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <Pagination page={data.page} total={data.total} size={data.size} onChange={setPage} />
+    <div className="admin-card admin-card--clip">
+      {data.items.length === 0 ? (
+        <EmptyState message="재검토를 기다리는 글이 없습니다." />
+      ) : (
+        <>
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>글 ID</th>
+                  <th>자격증</th>
+                  <th>작성자</th>
+                  <th>미리보기</th>
+                  <th>작성일시</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.items.map((s) => (
+                  <tr key={s.id}>
+                    <td className="admin-table__nowrap">
+                      <button type="button" className="admin-link" onClick={() => onOpen(s.id)}>
+                        글 {s.id}번
+                      </button>
+                    </td>
+                    <td>{s.jmfldnm}</td>
+                    <td className="admin-table__nowrap">{s.nickname}</td>
+                    <td className="admin-table__preview">{s.body_preview}</td>
+                    <td className="admin-table__date">{formatDateTime(s.created_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="admin-table-foot">
+            <Pagination page={data.page} total={data.total} size={data.size} onChange={setPage} />
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -250,39 +304,45 @@ function ReviewDetail({ selected, onBack, onAction }) {
   const storyId = report ? report.story_id : selected.storyId;
 
   const header = report && (
-    <>
-      <h2>신고 {report.report_id}번</h2>
-      <dl>
+    <div className="admin-card admin-detail">
+      <h2 className="admin-detail__title">
+        신고 {report.report_id}번
+        <ReportStatusPill status={report.status} />
+      </h2>
+      <dl className="admin-dl">
         <dt>신고 사유</dt>
         <dd>
-          {REPORT_LABELS[report.report_type] ?? report.report_type}
-          {REPORT_DESCRIPTIONS[report.report_type] && ` (${REPORT_DESCRIPTIONS[report.report_type]})`}
+          <span className="admin-pill admin-pill--type">{REPORT_LABELS[report.report_type] ?? report.report_type}</span>
+          {REPORT_DESCRIPTIONS[report.report_type]}
         </dd>
         <dt>신고자 ID</dt>
         <dd>{report.reporter_id}</dd>
         <dt>신고 일시</dt>
         <dd>{formatDateTime(report.created_at)}</dd>
-        <dt>처리 상태</dt>
-        <dd>{REPORT_STATUS[report.status] ?? report.status}</dd>
       </dl>
-    </>
+    </div>
   );
 
+  // 처리 버튼: 숨김으로 가는 쪽(숨김 확정 · 숨김 유지)은 빨강, 공개로 가는 쪽(기각 · 숨김 기각)은 기본
   const footer = (story) => {
     const actionable = report ? report.status === 'PENDING' : story.status === 'REVIEW_PENDING';
     const title = report ? `신고 ${report.report_id}번` : `글 ${story.id}번`;
     const targetId = report ? report.report_id : story.id;
     return (
       <>
-        {kind === 'story' && <p>※ 고치기 전 내용과 나란히 비교하는 기능은 이력 조회 방법이 생기면 추가합니다.</p>}
-        {actionable && story.status === 'DELETED' && <p>처리해도 글은 삭제 상태로 남습니다.</p>}
+        {kind === 'story' && (
+          <p className="admin-note">고치기 전 내용과 나란히 비교하는 기능은 이력 조회 방법이 생기면 추가합니다.</p>
+        )}
+        {actionable && story.status === 'DELETED' && (
+          <p className="admin-note admin-note--warn">처리해도 글은 삭제 상태로 남습니다.</p>
+        )}
         {actionable && (
-          <div>
+          <div className="admin-actions">
             {Object.entries(ACTIONS[kind]).map(([action, { label }]) => (
               <button
                 key={action}
                 type="button"
-                className="btn"
+                className={`admin-btn${action === 'CONFIRM_HIDE' ? ' admin-btn--danger' : ' admin-btn--plum'}`}
                 onClick={() => onAction({ kind, id: targetId, action, title })}
               >
                 {label}
@@ -327,22 +387,35 @@ function ActionForm({ target, onCancel, onDone }) {
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="report-action-title">
       <form className="modal" onSubmit={submit} noValidate>
         <p id="report-action-title">
-          {target.title}을(를) <strong>{action.label}</strong> 처리합니다. {action.notice}
+          {target.title}을(를) <strong>{action.label}</strong> 처리합니다.
         </p>
-        <label htmlFor="report-action-reason">사유{action.reasonRequired ? ' (필수)' : ' (선택)'}</label>
-        <textarea
-          id="report-action-reason"
-          value={reason}
-          maxLength={REASON_MAX}
-          rows={4}
-          onChange={(e) => setReason(e.target.value)}
-        />
-        <FieldError message={error} />
+        <p className="admin-note">{action.notice}</p>
+        <div className="admin-field">
+          <label htmlFor="report-action-reason" className="admin-field__label">
+            사유{action.reasonRequired ? ' (필수)' : ' (선택)'}
+            <span className="admin-field__hint">
+              {reason.length}/{REASON_MAX}
+            </span>
+          </label>
+          <textarea
+            id="report-action-reason"
+            className="admin-input admin-input--textarea"
+            value={reason}
+            maxLength={REASON_MAX}
+            rows={4}
+            onChange={(e) => setReason(e.target.value)}
+          />
+          <FieldError message={error} />
+        </div>
         <div className="modal__actions">
-          <button type="button" className="btn" onClick={onCancel}>
+          <button type="button" className="admin-btn" onClick={onCancel}>
             취소
           </button>
-          <button type="submit" className="btn btn--primary" disabled={submitting}>
+          <button
+            type="submit"
+            className={`admin-btn${target.action === 'CONFIRM_HIDE' ? ' admin-btn--danger' : ' admin-btn--plum'}`}
+            disabled={submitting}
+          >
             {action.label}
           </button>
         </div>

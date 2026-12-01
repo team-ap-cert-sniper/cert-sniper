@@ -29,23 +29,40 @@ export default function AdminInquiryPage() {
   };
 
   return (
-    <section>
-      <h1>1:1 문의 관리</h1>
-      <div>
-        <label htmlFor="inquiry-status">상태</label>
-        <select id="inquiry-status" value={status} onChange={(e) => setQuery({ status: e.target.value, page: '0' })}>
-          <option value="">전체</option>
-          {Object.entries(INQUIRY_STATUS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+    <section className="admin-page">
+      <div className="admin-head">
+        <div>
+          <h1 className="admin-head__title">1:1 문의 관리</h1>
+          <p className="admin-head__desc">회원 문의를 확인하고 답변을 등록합니다. 문의 1건에 답변은 1건입니다.</p>
+        </div>
+      </div>
+      <div className="admin-card admin-toolbar">
+        <div className="admin-field">
+          <label htmlFor="inquiry-status" className="admin-field__label">
+            상태
+          </label>
+          <select
+            id="inquiry-status"
+            className="admin-input"
+            value={status}
+            onChange={(e) => setQuery({ status: e.target.value, page: '0' })}
+          >
+            <option value="">전체</option>
+            {Object.entries(INQUIRY_STATUS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
         {userId && (
-          <span>
-            {' '}
-            회원 ID {userId}의 문의만 보는 중{' '}
-            <button type="button" className="btn--link" onClick={() => setQuery({ user_id: '', page: '0' })}>
+          <span className="admin-toolbar__note">
+            회원 ID {userId}의 문의만 보는 중
+            <button
+              type="button"
+              className="admin-btn admin-btn--sm"
+              onClick={() => setQuery({ user_id: '', page: '0' })}
+            >
               조건 해제
             </button>
           </span>
@@ -104,46 +121,75 @@ function InquiryList({ status, userId, page, selectedId, onPage, onSelect }) {
     };
   }, [status, userId, page]);
 
-  if (error) return <p role="alert">{error}</p>;
+  if (error)
+    return (
+      <p role="alert" className="admin-card admin-error">
+        {error}
+      </p>
+    );
   if (!data) return <Loading />;
-  if (data.items.length === 0) return <EmptyState message="조건에 맞는 문의가 없습니다." />;
 
   return (
-    <div>
-      <p>총 {data.total}건</p>
-      <table>
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>유형</th>
-            <th>제목</th>
-            <th>작성자</th>
-            <th>상태</th>
-            <th>작성일시</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.items.map((q) => (
-            <tr key={q.id} aria-selected={q.id === selectedId}>
-              <td>{q.id}</td>
-              <td>{inquiryTypeLabel(q.inquiry_type)}</td>
-              <td>
-                <button type="button" className="btn--link" onClick={() => onSelect(q)}>
-                  {q.title}
-                </button>
-              </td>
-              <td>
-                {q.nickname} (ID {q.user_id})
-              </td>
-              <td>{INQUIRY_STATUS[q.status] ?? q.status}</td>
-              <td>{formatDateTime(q.created_at)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <Pagination page={data.page} total={data.total} size={data.size} onChange={onPage} />
+    <div className="admin-card admin-card--clip">
+      <div className="admin-list-head">
+        <span>
+          총 <strong>{data.total}</strong>건
+        </span>
+        <span>제목을 누르면 아래에 상세가 열립니다</span>
+      </div>
+      {data.items.length === 0 ? (
+        <EmptyState message="조건에 맞는 문의가 없습니다." />
+      ) : (
+        <>
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>유형</th>
+                  <th>제목</th>
+                  <th>작성자</th>
+                  <th>상태</th>
+                  <th>작성일시</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.items.map((q) => (
+                  <tr key={q.id} aria-selected={q.id === selectedId}>
+                    <td className="admin-table__num">{q.id}</td>
+                    <td>
+                      <span className="admin-pill admin-pill--type">{inquiryTypeLabel(q.inquiry_type)}</span>
+                    </td>
+                    <td>
+                      <button type="button" className="admin-link" onClick={() => onSelect(q)}>
+                        {q.title}
+                      </button>
+                    </td>
+                    <td className="admin-table__nowrap">
+                      {q.nickname} <span className="admin-table__sub">(ID {q.user_id})</span>
+                    </td>
+                    <td>
+                      <InquiryStatusPill status={q.status} />
+                    </td>
+                    <td className="admin-table__date">{formatDateTime(q.created_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="admin-table-foot">
+            <Pagination page={data.page} total={data.total} size={data.size} onChange={onPage} />
+          </div>
+        </>
+      )}
     </div>
   );
+}
+
+// 답변 대기(빨강) · 답변 완료(분홍)
+function InquiryStatusPill({ status }) {
+  const tone = status === 'ANSWERED' ? 'admin-pill--done' : 'admin-pill--waiting';
+  return <span className={`admin-pill ${tone}`}>{INQUIRY_STATUS[status] ?? status}</span>;
 }
 
 // 문의 상세(본문·등록된 답변)를 불러와 보여 주고, 대기 중이면 답변 작성
@@ -186,16 +232,18 @@ function InquiryAnswerPanel({ inquiryId, onClose, onAnswered }) {
   };
 
   const closeButton = (
-    <button type="button" className="btn" onClick={onClose}>
+    <button type="button" className="admin-btn admin-btn--sm" onClick={onClose}>
       닫기
     </button>
   );
 
   if (loadError) {
     return (
-      <div>
-        <p role="alert">{loadError}</p>
-        {closeButton}
+      <div className="admin-card admin-detail">
+        <p role="alert" className="admin-note admin-note--warn">
+          {loadError}
+        </p>
+        <div className="admin-actions">{closeButton}</div>
       </div>
     );
   }
@@ -204,39 +252,54 @@ function InquiryAnswerPanel({ inquiryId, onClose, onAnswered }) {
   const answered = inquiry.status === 'ANSWERED';
 
   return (
-    <div>
-      <h2>
-        [{inquiryTypeLabel(inquiry.inquiry_type)}] {inquiry.title}
+    <div className="admin-card admin-detail">
+      <div className="admin-actions admin-actions--between">
+        <span className="admin-pill admin-pill--type">{inquiryTypeLabel(inquiry.inquiry_type)}</span>
+        {closeButton}
+      </div>
+      <h2 className="admin-detail__title">
+        {inquiry.title}
+        <InquiryStatusPill status={inquiry.status} />
       </h2>
-      <p>
-        작성자 {inquiry.nickname ?? '(알 수 없음)'} (ID {inquiry.user_id}) · {formatDateTime(inquiry.created_at)} ·{' '}
-        {INQUIRY_STATUS[inquiry.status] ?? inquiry.status}
+      <p className="admin-detail__meta">
+        <span>
+          작성자 {inquiry.nickname ?? '(알 수 없음)'} (ID {inquiry.user_id})
+        </span>
+        <span>{formatDateTime(inquiry.created_at)}</span>
       </p>
-      <h3>문의 내용</h3>
-      <p>{inquiry.content}</p>
-      <h3>답변</h3>
+      <h3 className="admin-block-title">문의 내용</h3>
+      <p className="admin-body admin-body--plain">{inquiry.content}</p>
+      <h3 className="admin-block-title">답변</h3>
       {answered ? (
-        <p>{inquiry.answer ?? '등록된 답변을 불러오지 못했습니다.'}</p>
+        <p className="admin-body admin-body--plain admin-body--answer">
+          {inquiry.answer ?? '등록된 답변을 불러오지 못했습니다.'}
+        </p>
       ) : (
-        <form onSubmit={submit} noValidate>
-          <label htmlFor="answer-content">답변 작성</label>
-          <textarea
-            id="answer-content"
-            value={content}
-            maxLength={ANSWER_MAX}
-            rows={8}
-            onChange={(e) => setContent(e.target.value)}
-          />
-          <span>
-            {content.length}/{ANSWER_MAX}
-          </span>
-          <FieldError message={error} />
-          <button type="submit" className="btn btn--primary" disabled={submitting}>
-            답변 등록
-          </button>
+        <form className="admin-form" onSubmit={submit} noValidate>
+          <div className="admin-field">
+            <label htmlFor="answer-content" className="admin-field__label">
+              답변 작성
+              <span className="admin-field__hint">
+                {content.length}/{ANSWER_MAX}
+              </span>
+            </label>
+            <textarea
+              id="answer-content"
+              className="admin-input admin-input--textarea"
+              value={content}
+              maxLength={ANSWER_MAX}
+              rows={8}
+              onChange={(e) => setContent(e.target.value)}
+            />
+            <FieldError message={error} />
+          </div>
+          <div className="admin-actions">
+            <button type="submit" className="admin-btn admin-btn--primary" disabled={submitting}>
+              답변 등록
+            </button>
+          </div>
         </form>
       )}
-      {closeButton}
     </div>
   );
 }

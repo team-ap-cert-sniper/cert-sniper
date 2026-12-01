@@ -55,7 +55,6 @@ export default function AdminNoticePage() {
       <NoticeList
         page={page}
         onPage={goList}
-        onNew={() => setParams({ page: String(page), mode: 'new' })}
         onEdit={(noticeId) => setParams({ page: String(page), mode: 'edit', id: String(noticeId) })}
         onDeleted={() => setMessage('공지를 삭제했습니다.')}
       />
@@ -63,15 +62,29 @@ export default function AdminNoticePage() {
   }
 
   return (
-    <section>
-      <h1>공지사항 관리</h1>
+    <section className="admin-page">
+      <div className="admin-head">
+        <div>
+          <h1 className="admin-head__title">공지사항 관리</h1>
+          <p className="admin-head__desc">고객센터 공지사항을 등록·수정·삭제합니다.</p>
+        </div>
+        {!mode && (
+          <button
+            type="button"
+            className="admin-btn admin-btn--primary"
+            onClick={() => setParams({ page: String(page), mode: 'new' })}
+          >
+            + 공지 등록
+          </button>
+        )}
+      </div>
       {body}
       {message && <AlertModal message={message} onClose={() => setMessage('')} />}
     </section>
   );
 }
 
-function NoticeList({ page, onPage, onNew, onEdit, onDeleted }) {
+function NoticeList({ page, onPage, onEdit, onDeleted }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
@@ -106,45 +119,65 @@ function NoticeList({ page, onPage, onNew, onEdit, onDeleted }) {
   };
 
   return (
-    <div>
-      <button type="button" className="btn btn--primary" onClick={onNew}>
-        공지 등록
-      </button>
-      {error && <p role="alert">{error}</p>}
+    <div className="admin-card admin-card--clip">
+      {error && (
+        <p role="alert" className="admin-error">
+          {error}
+        </p>
+      )}
       {!error && !data && <Loading />}
+      {data && (
+        <div className="admin-list-head">
+          <span>
+            총 <strong>{data.total}</strong>건
+          </span>
+        </div>
+      )}
       {data && data.items.length === 0 && <EmptyState message="등록된 공지사항이 없습니다." />}
       {data && data.items.length > 0 && (
         <>
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>유형</th>
-                <th>제목</th>
-                <th>작성일</th>
-                <th>관리</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((n) => (
-                <tr key={n.id}>
-                  <td>{n.id}</td>
-                  <td>{NOTICE_TYPE_LABELS[n.notice_type] ?? n.notice_type}</td>
-                  <td>{n.title}</td>
-                  <td>{formatDate(n.created_at)}</td>
-                  <td>
-                    <button type="button" className="btn" onClick={() => onEdit(n.id)}>
-                      수정
-                    </button>{' '}
-                    <button type="button" className="btn" onClick={() => setDeleting(n)}>
-                      삭제
-                    </button>
-                  </td>
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>유형</th>
+                  <th>제목</th>
+                  <th>작성일</th>
+                  <th>관리</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <Pagination page={data.page} total={data.total} size={data.size} onChange={onPage} />
+              </thead>
+              <tbody>
+                {data.items.map((n) => (
+                  <tr key={n.id}>
+                    <td className="admin-table__num">{n.id}</td>
+                    <td>
+                      <span className={`admin-pill${n.notice_type === 'MAINTENANCE' ? ' admin-pill--type' : ''}`}>
+                        {NOTICE_TYPE_LABELS[n.notice_type] ?? n.notice_type}
+                      </span>
+                    </td>
+                    <td>{n.title}</td>
+                    <td className="admin-table__date">{formatDate(n.created_at)}</td>
+                    <td className="admin-table__actions">
+                      <button type="button" className="admin-btn admin-btn--sm" onClick={() => onEdit(n.id)}>
+                        수정
+                      </button>
+                      <button
+                        type="button"
+                        className="admin-btn admin-btn--sm admin-btn--danger"
+                        onClick={() => setDeleting(n)}
+                      >
+                        삭제
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="admin-table-foot">
+            <Pagination page={data.page} total={data.total} size={data.size} onChange={onPage} />
+          </div>
         </>
       )}
       {deleting && (
@@ -184,11 +217,15 @@ function NoticeForm({ noticeId, onCancel, onSaved }) {
 
   if (!form) {
     return submitError ? (
-      <div>
-        <p role="alert">{submitError}</p>
-        <button type="button" className="btn" onClick={onCancel}>
-          목록으로
-        </button>
+      <div className="admin-card admin-card--pad admin-form">
+        <p role="alert" className="admin-note admin-note--warn">
+          {submitError}
+        </p>
+        <div className="admin-actions">
+          <button type="button" className="admin-btn" onClick={onCancel}>
+            목록으로
+          </button>
+        </div>
       </div>
     ) : (
       <Loading />
@@ -224,39 +261,66 @@ function NoticeForm({ noticeId, onCancel, onSaved }) {
   };
 
   return (
-    <form onSubmit={submit} noValidate>
-      <h2>{editing ? '공지 수정' : '공지 등록'}</h2>
-      <label htmlFor="notice-type">유형</label>
-      <select id="notice-type" name="noticeType" value={form.noticeType} onChange={change}>
-        {Object.entries(NOTICE_TYPE_LABELS).map(([value, label]) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </select>
-      <label htmlFor="notice-title">제목</label>
-      <input id="notice-title" name="title" value={form.title} maxLength={TITLE_MAX} onChange={change} />
-      <span>
-        {form.title.length}/{TITLE_MAX}
-      </span>
-      <FieldError message={errors.title} />
-      <span id="notice-content-label">본문</span>
-      <NoticeEditor
-        labelId="notice-content-label"
-        initialHtml={form.content}
-        onChange={(content, contentText) => {
-          setForm((prev) => ({ ...prev, content, contentText }));
-          setErrors((prev) => ({ ...prev, content: undefined }));
-        }}
-      />
-      <FieldError message={errors.content} />
-      {submitError && <p role="alert">{submitError}</p>}
-      <button type="button" className="btn" onClick={onCancel}>
-        취소
-      </button>{' '}
-      <button type="submit" className="btn btn--primary" disabled={submitting}>
-        {editing ? '수정 저장' : '등록'}
-      </button>
+    <form className="admin-card admin-card--pad admin-form" onSubmit={submit} noValidate>
+      <h2 className="admin-section-title">{editing ? '공지 수정' : '공지 등록'}</h2>
+      <div className="admin-form__grid">
+        <div className="admin-field">
+          <label htmlFor="notice-type" className="admin-field__label">
+            유형
+          </label>
+          <select id="notice-type" name="noticeType" className="admin-input" value={form.noticeType} onChange={change}>
+            {Object.entries(NOTICE_TYPE_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div className="admin-field">
+        <label htmlFor="notice-title" className="admin-field__label">
+          제목
+          <span className="admin-field__hint">
+            {form.title.length}/{TITLE_MAX}
+          </span>
+        </label>
+        <input
+          id="notice-title"
+          name="title"
+          className="admin-input"
+          value={form.title}
+          maxLength={TITLE_MAX}
+          onChange={change}
+        />
+        <FieldError message={errors.title} />
+      </div>
+      <div className="admin-field">
+        <span id="notice-content-label" className="admin-field__label">
+          본문
+        </span>
+        <NoticeEditor
+          labelId="notice-content-label"
+          initialHtml={form.content}
+          onChange={(content, contentText) => {
+            setForm((prev) => ({ ...prev, content, contentText }));
+            setErrors((prev) => ({ ...prev, content: undefined }));
+          }}
+        />
+        <FieldError message={errors.content} />
+      </div>
+      {submitError && (
+        <p role="alert" className="admin-note admin-note--warn">
+          {submitError}
+        </p>
+      )}
+      <div className="admin-actions">
+        <button type="button" className="admin-btn" onClick={onCancel}>
+          취소
+        </button>
+        <button type="submit" className="admin-btn admin-btn--primary" disabled={submitting}>
+          {editing ? '수정 저장' : '등록'}
+        </button>
+      </div>
     </form>
   );
 }
