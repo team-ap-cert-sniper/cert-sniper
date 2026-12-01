@@ -5,6 +5,7 @@ import LoginRequiredModal from '@/components/common/LoginRequiredModal';
 import ScrollProgressBar from '@/components/common/ScrollProgressBar';
 import useAuth from '@/hooks/useAuth';
 import { authStore } from '@/store/authStore';
+import '@/styles/cursor.css';
 
 export default function App() {
   const navigate = useNavigate();
