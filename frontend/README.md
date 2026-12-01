@@ -127,7 +127,7 @@
 ├─ 📁 QualificationDetail/ [이은아]        VIEW-06  /qualifications · /qualifications/:jmcd
 │  ├─ 📄 QualificationDetailPage.jsx      검색 첫 화면 / 선택 자격증 상세                  CF-02-01~06·08~10
 │  └─ 📁 components/
-│     ├─ 📄 QualificationSearchModal.jsx  종목명 검색 팝업·자격구분·등급 필터                CF-02-09
+│     ├─ 📄 QualificationSearchModal.jsx  종목명 검색 팝업·자격구분·등급 필터·더 보기         CF-02-09
 │     ├─ 📄 QualificationBrowser.jsx      자격구분 → 직무분야 → 분류 → 종목 탐색 (없는 값은 기타)  CF-02-09
 │     ├─ 📄 QualificationInfo.jsx         기본정보·자격증 소개(한 줄 소개·개요·수행직무)·시험과목  CF-02-01~02
 │     ├─ 📄 EligibilityInfo.jsx           수수료·응시자격 요약·조건 목록                    CF-02-03

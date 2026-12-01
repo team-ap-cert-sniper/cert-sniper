@@ -68,7 +68,7 @@
    │  └─ 📄 PageResponse.java         ★ 목록 응답 {items, total, page, size}
    └─ 📁 util/
       ├─ 📄 DateUtils.java            ★ 오늘 날짜(Asia/Seoul), LocalDate 변환                   CF-03-04
-      ├─ 📄 PercentUtils.java         ★ 비율(%) 계산                                        CF-02-04·08
+      ├─ 📄 PercentUtils.java         ★ 비율(%) 계산                                        CF-01-10, CF-02-04·08
       └─ 📄 HtmlSanitizer.java        ★ 메모·게시글 허용 태그만 남기기 (XSS 방지)               CF-04-17, CF-05-06
 ```
 
@@ -366,8 +366,19 @@
 
 ```
 📁 test/java/com/certsniper/
+├─ 📁 global/util/  [이은아]
+│  └─ 📄 PercentUtilsTest.java             비율 반올림
+├─ 📁 qualification/dto/  [이은아]
+│  └─ 📄 PassRateResponseTest.java         상세 합격률·응시율 계산
+├─ 📁 recommendation/service/  [이은아]
+│  ├─ 📄 EtlData.java                      etl CSV를 읽는 테스트 데이터
+│  ├─ 📄 ExamWindowRulesTest.java          학년·보유 자격별 응시 시점
+│  ├─ 📄 RecommendationCardsTest.java      추천 카드 합격률
+│  └─ 📄 RecommendationServiceTest.java    기준 사례 30개·보유 자격·학부 합산
 └─ 📁 (각 패키지)/                          담당자가 같은 구조로 추가 (예: planner/ScheduleLimitValidatorTest.java)
 ```
+
+추천 테스트는 DB 없이 `etl/data`와 `etl/tests/golden_recommendations.json`을 바로 읽습니다. etl 규칙이나 데이터를 바꾸면 `./gradlew test`로 Java 결과도 확인합니다.
 
 > 엔티티 31개 = auth 1 · user 3 · university 3 · job 2 · recommendation 1 · qualification 3 · examschedule 1 · favorite 1 · targetexam 1 · planner 5 · memo 1 · passstory 1 · report 2 · rank 1 · support 4 · admin 1
 
@@ -380,7 +391,7 @@
 | `BaseTimeEntity` | user, favorite, targetexam, planner, passstory, report, support, admin (created_at이 있는 테이블) |
 | `PageResponse` | passstory, report, support, admin |
 | `DateUtils` | examschedule(D-Day·회차 상태), planner(오늘의 일정), recommendation(남은 시험), qualification(최근 완결 연도) |
-| `PercentUtils` | qualification |
+| `PercentUtils` | qualification, recommendation |
 | `HtmlSanitizer` | memo, passstory |
 | `spring.mail` (application.yml, JavaMailSender 자동 설정) | auth |
 | `AiClientConfig` | aiplanner |
