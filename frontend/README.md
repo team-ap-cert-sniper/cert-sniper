@@ -68,6 +68,7 @@
    │  ├─ 📄 variables.css             ★ 색·글꼴·간격
    │  ├─ 📄 recommend.css · trend.css · qualification-detail.css  [이은아]
    │  ├─ 📄 passstory.css · mypage.css  저격왕·마이페이지 화면 [최기완]                     CF-05-01~13, AUTH-03·04·06
+   │  ├─ 📄 planner.css · ai-planner.css · mini-calendar.css · day-schedule.css  플래너·AI 플래너·작은 캘린더·그날의 일정 [박준성]  CF-04-01~19, CF-06-01~05
    │  └─ 📄 support.css               고객센터 화면 (.support 아래로 범위 지정) [황정규]          CS-01~05
    └─ 📁 components/common/           [컴포넌트마다 담당]
       ├─ 📄 Header.jsx             [유다연] ★ 로고·메뉴·로그인/마이페이지·로그아웃 확인, ADMIN이면 마이페이지 옆 관리자 페이지 버튼        CF-00-01
@@ -138,21 +139,25 @@
 │     ├─ 📄 PassRateTable.jsx             연도별 상세·종목별 검정현황 표                     CF-02-06
 │     └─ 📄 ExamScheduleTable.jsx         회차·단계별 일정(정기·빈자리 접수)·상태·상시 안내  CF-02-10
 ├─ 📁 Planner/ [박준성]                    VIEW-07  /planner
-│  ├─ 📄 PlannerPage.jsx                  드롭다운·타임라인·작은 캘린더·메모·모드          CF-04-01~19
+│  ├─ 📄 PlannerPage.jsx                  상단 바(드롭다운·시험일·D-Day)·메모·타임라인·사이드바(작은 캘린더·그날의 일정)  CF-04-01~19
+│  ├─ 📄 plannerColors.js                 일정 색 8가지(앞 6색은 AI 자동 색과 같음)·일정바 70% 투명도   CF-04-10·14·18
+│  ├─ 📄 plannerDate.js                   날짜 계산 (7일 보기·일요일 시작, AI 플래너도 사용)            CF-04-03·19
 │  └─ 📁 components/
-│     ├─ 📄 TargetExamDropdown.jsx        목표 자격증 토글                                 CF-04-04
+│     ├─ 📄 TargetExamDropdown.jsx        목표 자격증 선택·추가·삭제 (고르면 시험일·D-Day·메모만 바뀜)  CF-04-04·09·11
 │     ├─ 📄 DdayBadge.jsx                 시험일·D-Day 표시                                CF-04-05·06
-│     ├─ 📄 Timeline.jsx                  타임라인 눈금·세로줄                             CF-04-19
-│     ├─ 📄 TimelineBar.jsx               일정바                                           CF-04-13
-│     ├─ 📄 Milestone.jsx                 당일 일정 원형                                   CF-04-15
-│     ├─ 📄 ScheduleModal.jsx             자격증 일정 등록·수정                            CF-04-14
-│     ├─ 📄 PersonalScheduleModal.jsx     개인 일정                                        CF-04-18
-│     ├─ 📄 TargetExamSearchModal.jsx     목표 자격증 검색 추가                            CF-04-09
-│     └─ 📄 MemoModal.jsx                 메모 편집·서식·축소·확장                         CF-04-01·08·17
+│     ├─ 📄 MemoPanel.jsx                 자격증별 메모 (항상 펼침, 500자 초과 입력 차단, 자격증 바꾸면 자동 저장)  CF-04-01·08·17
+│     ├─ 📄 Timeline.jsx                  타임라인 (목표 자격증마다 한 줄 + 개인 일정 한 줄, 끌기·스크롤한 자리에 멈춤, ‹ › 7일 이동)  CF-04-03·13·19
+│     ├─ 📄 TimelineBar.jsx               일정바·세부 일정 ◆·말풍선 (당일 일정은 ◆만)     CF-04-13·15
+│     ├─ 📄 ScheduleModal.jsx             일정 관리 창 (목표 자격증 추가·자격증 일정·개인 일정, 시험일 변경·색·기간 겹침 검사)  CF-04-07·09·10·14·15·16·18
+│     ├─ 📄 ExamRoundPicker.jsx           시험 회차·시험일 선택 (남은 회차만)              CF-03-03, CF-04-09·10
+│     ├─ 📄 Milestone.jsx                 사용 안 함 (빈 파일, 세부 일정 ◆는 TimelineBar)
+│     ├─ 📄 PersonalScheduleModal.jsx     사용 안 함 (빈 파일, 개인 일정은 ScheduleModal)
+│     ├─ 📄 TargetExamSearchModal.jsx     사용 안 함 (빈 파일, 목표 자격증 추가는 ScheduleModal)
+│     └─ 📄 MemoModal.jsx                 사용 안 함 (빈 파일, 메모는 MemoPanel)
 ├─ 📁 AiPlanner/ [박준성]                  VIEW-08  /ai-planner?jmcd=
-│  ├─ 📄 AiPlannerPage.jsx                진입 검사·단계 이동·로딩·저장 후 이동            CF-06-01~05
+│  ├─ 📄 AiPlannerPage.jsx                설문 7항목(한 화면)·진입 검사·다시 만들기 확인·로딩·저장 후 이동, 직접 플래너 생성하기  CF-06-01~05
 │  └─ 📁 components/
-│     └─ 📄 SurveyStep.jsx                설문 한 단계 (7단계 공통 틀)                     CF-06-02
+│     └─ 📄 SurveyStep.jsx                설문 한 항목 (7항목 공통 틀)                     CF-06-02
 ├─ 📁 PassStory/ [최기완]                  VIEW-09~10
 │  ├─ 📄 PassStoryListPage.jsx            /pass-stories?mine=&q=&page=  등급 대시보드·목록·자격증 이름 검색·내 글  CF-05-01~04·11·12
 │  ├─ 📄 PassStoryDetailPage.jsx          /pass-stories/:id  상세·옆 목록(보던 목록 유지)·신고(타인 공개 글)·수정·삭제  CF-05-05·08·09
@@ -206,9 +211,10 @@
 ├─ 📁 qualification/ [이은아]
 │  └─ 📄 TrendList.jsx                    주목받는 자격증 (메인 · 추천 1~3위)  CF-02-08
 ├─ 📁 planner/ [박준성]
-│  ├─ 📄 TodaySchedulePanel.jsx           메인 작은 달력·오늘의 일정                       CF-00-04
-│  ├─ 📄 MiniCalendar.jsx                 작은 캘린더 (메인 패널 · 플래너)                 CF-04-03
-│  └─ 📄 DailyQuote.jsx                   오늘의 사자성어 (GET /api/v1/daily-idiom, 한국시간 기준 공통)          CF-00-04, CF-04-19
+│  ├─ 📄 TodaySchedulePanel.jsx           사용 안 함 (메인 사이드바 제거, CF-00-04 삭제)
+│  ├─ 📄 MiniCalendar.jsx                 작은 캘린더 (플래너 사이드바, 오늘 버튼)         CF-04-03
+│  ├─ 📄 DaySchedule.jsx                  그날의 일정 (GET /api/v1/planner/today, 자격증·개인 일정별)  CF-04-03
+│  └─ 📄 DailyQuote.jsx                   오늘의 사자성어 (GET /api/v1/daily-idiom, 한국시간 기준 공통)          CF-04-19
 └─ 📁 passstory/ [최기완]
    ├─ 📄 PassStoryCard.jsx                카드 (저격왕 목록·상세 옆 목록 · 마이페이지 내 작성글)  CF-05-03·05
    ├─ 📄 RankBadge.jsx                    닉네임 옆 등급 아이콘 (저격왕 · 마이페이지 회원정보 · 추천 미리보기 · 관리자)  CF-05-04, CF-01-12
@@ -226,8 +232,8 @@
 | Auth 회원가입 (유다연) | `optionApi` 대학교·전공·자격증 목록 (이은아), `common/SearchSelect`·`EmailVerifyField` | AUTH-01, CF-01-01·07 |
 | Recommend (이은아) | `passstory/RankBadge`, `userApi` 회원정보, `favoriteApi` 찜, `passStoryApi` 미리보기 (최기완), `common/AlertModal` (유다연) | CF-01-05·10·12, CF-03-01·02 |
 | Recommend · QualificationDetail · TrendList (이은아) | `passstory/utils`의 오류 문구 함수 (최기완), `common/Loading` (박준성) | CF-01-05, CF-02-01·08 |
-| Planner (박준성) | `optionApi` 종목명 검색 · `examScheduleApi` 회차 (이은아) | CF-03-03, CF-04-09·14 |
-| AiPlanner (박준성) | `examScheduleApi` 시험일 회차 · `qualificationApi` 자격증명 (이은아) | CF-06-01·02 |
+| Planner (박준성) | `optionApi` 종목명 검색(`hooks/useOptions`) · `qualificationApi` 시험 회차 (이은아), `common/ConfirmModal` (유다연), `utils/date` | CF-03-03, CF-04-09·10·11 |
+| AiPlanner (박준성) | `optionApi` 종목명 검색(`hooks/useOptions`) · `qualificationApi` 시험 회차·자격증명 (이은아), `common/ConfirmModal` (유다연) | CF-06-01·02 |
 | PassStory (최기완) | `optionApi` 자격증 검색, `common/SearchSelect`·`EmptyState` (이은아), `common/AlertModal`·`ConfirmModal`·`FieldError` (유다연), `common/Loading` (박준성), `constants/report`·`utils/date` | CF-05-02·05·06·09 |
 | MyPage (최기완) | `authApi` 비밀번호 변경, `common/EmailVerifyField`·`AlertModal`·`ConfirmModal`·`FieldError`, `utils/authRules` (유다연), `optionApi` 학력·자격증, `common/SearchSelect`·`EmptyState`, `Recommend/components/RecommendCard`의 `BookmarkIcon`·`recommend.css` (이은아), `common/Loading` (박준성), `constants/grades`·`utils/date`·`store/authStore` | AUTH-03·04·06, CF-03-09 |
 | Support (황정규) | `common/Pagination` (최기완), `common/AlertModal`·`FieldError` (유다연), `common/EmptyState` (이은아), `common/Loading` (박준성), `constants/inquiry`·`utils/date` | CS-02·04·05 |
@@ -281,11 +287,14 @@
 | VIEW-05 | 조건 선택 결과 0개 | 같은 화면, 조건 변경 안내 (고른 조건 유지) | CF-01-05, CF-01-09 |
 | VIEW-06 | 검색하기 → 결과 팝업에서 선택 · 탐색 목록 종목 선택 | 같은 화면 아래 상세 (`/qualifications/:jmcd`) | CF-02-09 |
 | VIEW-06 | Q-Net 응시자격 자가진단 확인 | Q-Net (새 창) | CF-02-03 |
-| VIEW-07 | 목표 자격증 추가 · 일정 연필 · 개인 일정 연필 · 메모 | 같은 화면 팝업 | CF-04-01·07·09·14·17·18 |
-| VIEW-07 | 플래너 직접 수정하기 | 같은 화면 직접 수정 상태 | CF-04-12 |
-| VIEW-08 | 일정 6개 초과 (새 자격증) | 설문 시작 전 안내 | CF-06-01 |
-| VIEW-08 | 설문 중 나가기 | 확인 팝업 → 이전 화면 (입력 내용 저장 안 함) | CF-06-02 |
-| VIEW-08 | 플랜 저장 완료 | `/planner` (AI 렌더링 상태) | CF-06-05 |
+| VIEW-07 | 목표 자격증 추가 (드롭다운 · 타임라인 빈 줄 +) · 자격증 줄 ✎ · 개인 일정 ✎ | 같은 화면 팝업 (메모는 팝업 없이 화면에서 바로 수정) | CF-04-01·07·09·10·14·17·18 |
+| VIEW-07 | 목표 자격증 🗑 (드롭다운 · 자격증 줄) | 확인 팝업 → 일정·메모 같이 삭제 | CF-04-11 |
+| VIEW-07 | AI 플래너 생성하기 | `/ai-planner?jmcd=` (고른 목표 자격증) | CF-06-01 |
+| VIEW-08 | 목표 자격증 5개가 다 찬 상태에서 새 자격증으로 생성 | 같은 화면, 안내 문구 (생성 안 함) | CF-06-01 |
+| VIEW-08 | 이미 목표인 자격증으로 생성 | 확인 팝업 (그 자격증 일정 전체 교체) → 생성 | CF-06-05 |
+| VIEW-08 | 직접 플래너 생성하기 | `/planner` (고른 자격증을 목표에 추가·선택, 시험일 미정) | CF-04-09 |
+| VIEW-08 | 설문 중 나가기 | 이전 화면 (입력 내용 저장 안 함, 나가기 확인 팝업은 구현 전) | CF-06-02 |
+| VIEW-08 | 플랜 저장 완료 | `/planner` (만든 자격증 선택) | CF-06-05 |
 | VIEW-09 | 카드 | `/pass-stories/:id` | CF-05-05 |
 | VIEW-09 | 글쓰기 | `/pass-stories/new` (목록 오른쪽 위 버튼) | CF-05-06 |
 | VIEW-09 | 전체보기 · 내가 쓴 글 보기 | 같은 화면 목록 전환 | CF-05-03 |

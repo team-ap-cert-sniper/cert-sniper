@@ -217,22 +217,22 @@
 
 📁 targetexam/  [박준성]                   목표 자격증·목표 시험일                         CF-03-03, CF-04-04~06·09~11
 ├─ 📁 controller/  📄 TargetExamController.java     /api/v1/target-exams
-├─ 📁 service/     📄 TargetExamService.java        추가·수정(시험일·색상 중복 금지)·삭제(일정·메모 같이)
+├─ 📁 service/     📄 TargetExamService.java        추가·수정(시험 회차·시험일·색상, 색은 다른 목표·개인 일정과 중복 금지)·삭제(일정·메모 같이)·AI 플랜용 목표 자동 추가(안 쓰는 색)
 ├─ 📁 repository/  📄 TargetExamRepository.java
 ├─ 📁 entity/      📄 TargetExam.java               target_exams
 └─ 📁 dto/
    ├─ 📄 TargetExamRequest.java
    └─ 📄 TargetExamResponse.java
 
-📁 planner/  [박준성]                      플래너 다이어리                                 CF-04-03·07·12~16·18·19, CF-00-04
+📁 planner/  [박준성]                      플래너 다이어리                                 CF-04-03·07·12~16·18·19
 ├─ 📁 controller/
-│  ├─ 📄 PlannerController.java           /api/v1/planner (모드·일정바·당일 일정·개인 일정)
-│  ├─ 📄 TodayScheduleController.java     GET /api/v1/planner/today (메인 오늘의 일정)
-│  └─ 📄 DailyIdiomController.java        GET /api/v1/daily-idiom (오늘의 사자성어, 로그인 무관)  CF-00-04, CF-04-19
+│  ├─ 📄 PlannerController.java           /api/v1/planner (타임라인 조회·일정바·당일 일정·세부 일정·개인 일정, 모드 전환 API는 화면에서 사용 안 함)
+│  ├─ 📄 TodayScheduleController.java     GET /api/v1/planner/today (플래너 사이드바 그날의 일정)
+│  └─ 📄 DailyIdiomController.java        GET /api/v1/daily-idiom (오늘의 사자성어, 로그인 무관)  CF-04-19
 ├─ 📁 service/
-│  ├─ 📄 PlannerService.java              타임라인 조회·일정 등록·수정·삭제·모드 전환
-│  ├─ 📄 ScheduleLimitValidator.java      6개 제한 (aiplanner도 사용)              CF-04-16
-│  └─ 📄 DailyIdiomService.java           오늘의 사자성어 (기준일부터 1~50번 하루 1개씩 순환, etl daily_idiom 이식)  CF-00-04, CF-04-19
+│  ├─ 📄 PlannerService.java              타임라인 조회·일정바·세부 일정·개인 일정 등록·수정·삭제, 그날의 일정(공부하지 않는 날은 과목 이름), AI 플랜 저장(그 자격증 일정 전체 교체)
+│  ├─ 📄 ScheduleLimitValidator.java      목표 자격증 최대 5개 + 개인 일정 1개 (targetexam도 사용)  CF-04-16
+│  └─ 📄 DailyIdiomService.java           오늘의 사자성어 (기준일부터 1~50번 하루 1개씩 순환, etl daily_idiom 이식)  CF-04-19
 ├─ 📁 repository/
 │  ├─ 📄 PlannerRepository.java
 │  ├─ 📄 PersonalScheduleRepository.java
@@ -240,16 +240,17 @@
 │  ├─ 📄 PlannerMilestoneRepository.java
 │  └─ 📄 DailyIdiomRepository.java
 ├─ 📁 entity/
-│  ├─ 📄 Planner.java                     planners (모드·6개 제한 잠금)
+│  ├─ 📄 Planner.java                     planners (모드 칸은 화면에서 사용 안 함)
 │  ├─ 📄 PersonalSchedule.java            personal_schedules
 │  ├─ 📄 PlannerBar.java                  planner_bars (일정바·당일 일정)
-│  ├─ 📄 PlannerMilestone.java            planner_milestones (세부 일정·AI 일일 항목·휴식)
+│  ├─ 📄 PlannerMilestone.java            planner_milestones (세부 일정·AI 일일 항목·공부하지 않는 날 표시)
 │  └─ 📄 DailyIdiom.java                  daily_idioms (사자성어 50개, display_order 순서로 순환)
 └─ 📁 dto/
    ├─ 📄 PlannerResponse.java
    ├─ 📄 BarRequest.java
    ├─ 📄 MilestoneRequest.java
    ├─ 📄 PersonalScheduleRequest.java
+   ├─ 📄 IdResponse.java                  새로 만든 일정바·개인 일정 ID
    ├─ 📄 TodayScheduleResponse.java
    └─ 📄 DailyIdiomResponse.java
 
@@ -265,11 +266,13 @@
 📁 aiplanner/  [박준성]                    AI 플래너 (엔티티 없음)                         CF-06-01~05
 ├─ 📁 controller/  📄 AiPlannerController.java      POST /api/v1/ai-planner
 ├─ 📁 service/
-│  ├─ 📄 AiPlannerService.java            진입 검사·저장·기존 일정 교체
-│  ├─ 📄 QwenClient.java                  Qwen2.5 API 호출·프롬프트
-│  └─ 📄 AiPlanValidator.java             JSON·날짜·기간·연속성·참조 검증
+│  ├─ 📄 AiPlannerService.java            진입 검사·Qwen 초안 요청·저장(그 자격증 일정 전체 교체), 과목 최대 5개
+│  ├─ 📄 QwenClient.java                  Qwen2.5(Ollama) 호출·프롬프트 (과목 초안: 제목·일수·주제)
+│  ├─ 📄 DailyPointPlanner.java           과목 기간을 공부하는 날 기준으로 나눠 날짜 배정, 날마다 주제·복습 (공부하지 않는 날은 휴식 표시)
+│  └─ 📄 AiPlanValidator.java             설문 검사·AI 초안 다듬기(과목 최대 5개)·서버 플랜 검증(기간·연속성)
 └─ 📁 dto/
-   ├─ 📄 SurveyRequest.java               7단계 설문
+   ├─ 📄 SurveyRequest.java               설문 7항목
+   ├─ 📄 AiDraft.java                     Qwen 초안 (과목 제목·일수·주제)
    └─ 📄 AiPlanResponse.java              meta · timelineBars · dailyPoints
 
 📁 passstory/  [최기완]                    저격왕 합격수기                                 CF-05-01~08·10·11
@@ -381,6 +384,18 @@
 │  └─ 📄 ReportServiceTest.java            본인 글·중복·기각 후 재신고·즉시 숨김·숨김 글 신고 불가
 ├─ 📁 rank/  [최기완]
 │  └─ 📄 RankServiceTest.java              자격증 수별 등급 경계·승급 판정
+├─ 📁 targetexam/  [박준성]
+│  └─ 📄 TargetExamServiceTest.java        추가·수정(시험일·색)·삭제·색 중복·5개 제한·AI 플랜용 자동 추가
+├─ 📁 planner/  [박준성]
+│  ├─ 📄 PlannerServiceTest.java           일정바·세부 일정·개인 일정, AI 플랜 저장(전체 교체), 그날의 일정
+│  └─ 📄 ScheduleLimitValidatorTest.java   목표 자격증 5개·개인 일정 1개 제한
+├─ 📁 memo/  [박준성]
+│  └─ 📄 MemoServiceTest.java              500자·서식 정리·버전 충돌·삭제 후 다시 쓰기·권한
+├─ 📁 aiplanner/service/  [박준성]
+│  ├─ 📄 AiPlannerServiceTest.java         생성·저장, AI 실패 시 저장 안 함, 중복 요청 429
+│  ├─ 📄 AiPlanValidatorTest.java          설문 날짜·요일, 초안 다듬기(최대 5과목), 플랜 연속성
+│  ├─ 📄 DailyPointPlannerTest.java        공부하는 날 기준 기간 배분·휴식·복습 반복
+│  └─ 📄 QwenClientTest.java               응답 JSON 읽기·프롬프트
 └─ 📁 (각 패키지)/                          담당자가 같은 구조로 추가 (예: planner/ScheduleLimitValidatorTest.java)
 ```
 
@@ -423,8 +438,8 @@
 | favorite, passstory, aiplanner | `QualificationService.getInfo` (이은아) | 자격증 이름·등급·한 줄 소개·시험과목 | CF-03-09, CF-05-06, CF-06-02 |
 | targetexam | `QualificationService.getInfo` (이은아) | 종목 확인·자격증 이름 | CF-03-03, CF-04-04·09·10, CF-06-05 |
 | targetexam | `ExamScheduleService.getSchedules`, `DdayCalculator.label` (이은아) | 시험일 회차 선택·D-Day | CF-03-03·04, CF-04-05·06, CF-06-02 |
-| targetexam, planner, aiplanner | `ScheduleLimitValidator.validateCanAdd` (박준성) | 일정 6개 제한 | CF-04-16, CF-06-01 |
-| aiplanner | `TargetExamService.getOrCreateTargetExam`, `PlannerService.replaceAiSchedule` (박준성) | 플랜 저장, 기존 AI 일정 교체 | CF-06-05 |
+| targetexam, planner | `ScheduleLimitValidator.validateCanAddTargetExam` · `validateCanAddPersonalSchedule` (박준성) | 목표 자격증 5개 · 개인 일정 1개 제한 (AI 플랜으로 새 목표를 만들 때도 targetexam이 검사) | CF-04-16, CF-06-01 |
+| aiplanner | `TargetExamService.validateBeforeAiPlan` · `getOrCreateTargetExam`, `PlannerService.replaceAiSchedule` (박준성) | AI 부르기 전 검사, 플랜 저장 (그 자격증 일정 전체 교체) | CF-06-01·05 |
 | auth | `MailService.sendVerificationCode` (유다연) | 인증 메일 발송 | AUTH-01·05·06 |
 | passstory, admin | `RankService.recalculate` (최기완) | 등록·삭제·숨김 확정·재검토 후 등급 계산·승급 알림 | CF-05-06·12 |
 | report | `PassStoryService.hideByReport` (최기완) | 신고 즉시 숨김 | CF-05-09 |
@@ -438,7 +453,7 @@
 | user 탈퇴 확정 (구현 전, 현재 호출 안 함) | `FavoriteService.deleteAllByUser` (최기완), `TargetExamService.deleteAllByUser` · `PlannerService.deleteAllByUser` (박준성) | 개인 데이터 삭제 (회원 행은 비식별 처리, 글·문의는 남음) | AUTH-04 |
 | user 회원정보 | `OptionService.getSchoolNames` (이은아) | 대학·학부·학과 표시명 | AUTH-03 |
 | planner, memo | `TargetExamService.validateOwner` (박준성) | 내 목표 자격증인지 확인 | CF-04-01·07·14 |
-| planner | `TargetExamService.countByUser` (박준성) | 일정 6개 제한 계산 | CF-04-16 |
+| planner (`ScheduleLimitValidator`) | `TargetExamRepository.countByUserId` (박준성) | 목표 자격증 5개 제한 계산 | CF-04-16 |
 | passstory, support 목록 | `UserService.getNicknames` (최기완), `RankService.getCurrentRanks` (최기완, passstory만) | 작성자 닉네임·등급 한 번에 조회 (admin 전체 글은 `getPassStoriesForAdmin`이 채움) | CF-05-01·05, ADMIN-04·11 |
 | passstory, admin | `ReportService.recordModeration` (최기완) | 수정·삭제·숨김·재검토 상태 변경 이력 | CF-05-07·08·10, ADMIN-05·06 |
 | admin | `ReportService.getReportsForAdmin` · `getReport` · `resolve` (최기완), `UserService.addConfirmedHidden` · `searchUsers` · `correctProfile` · `suspend` · `unsuspend` (최기완) | 신고 목록·상세·처리, 누적 숨김 횟수 증가(정지는 관리자가 직접), 회원 관리 | ADMIN-02·05·07 |

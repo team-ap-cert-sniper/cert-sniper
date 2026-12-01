@@ -40,31 +40,31 @@
 | CF-03-01 | 찜 등록 | 이은아 | VIEW-05 | pages/Recommend | POST /api/v1/favorites/{jmcd} | favorite | favorites |
 | CF-03-02 | 찜 해제 | 이은아 · 최기완 | VIEW-05·11 | pages/Recommend, pages/MyPage | DELETE /api/v1/favorites/{jmcd} | favorite | favorites |
 | CF-03-03 | 목표 시험일 설정 | 박준성 | VIEW-07·08 | pages/Planner, pages/AiPlanner | POST /api/v1/target-exams · PATCH /target-exams/{id} | targetexam, examschedule | qualification_exam_schedules, target_exams |
-| CF-03-04 | D-Day 계산 | 박준성 | VIEW-07 | pages/Planner | GET /api/v1/exam-schedules/{id}/dday | examschedule | target_exams |
+| CF-03-04 | D-Day 계산 (목표 자격증 조회 응답의 `dday_label`. `/exam-schedules/{id}/dday`는 화면에서 사용 안 함) | 박준성 | VIEW-07 | pages/Planner | GET /api/v1/target-exams | targetexam, examschedule | target_exams |
 | CF-03-09 | 관심 자격증 조회 및 AI 플래너 만들기 | 최기완 | VIEW-11 | pages/MyPage | GET /api/v1/favorites | favorite | favorites |
 | CF-04-01 | 자격증별 메모 | 박준성 | VIEW-07 | pages/Planner | GET · PUT · DELETE /api/v1/target-exams/{id}/memo | memo | memos |
-| CF-04-03 | 작은 캘린더 날짜 선택 | 박준성 | VIEW-07 | pages/Planner | GET /api/v1/planner?from=&to= | planner | planner_bars |
+| CF-04-03 | 작은 캘린더 날짜 선택 (그날의 일정 표시, 타임라인이 그 주로 이동) | 박준성 | VIEW-07 | pages/Planner, components/planner | GET /api/v1/planner?from=&to= · GET /planner/today | planner | planner_bars, planner_milestones |
 | CF-04-04 | 목표 자격증 목록 | 박준성 | VIEW-07 | pages/Planner | GET /api/v1/target-exams | targetexam | target_exams |
 | CF-04-05 | 시험 날짜 표시 | 박준성 | VIEW-07 | pages/Planner | GET /api/v1/target-exams | targetexam | target_exams |
-| CF-04-06 | 시험 잔여기간(D-Day) | 박준성 | VIEW-07 | pages/Planner | GET /api/v1/target-exams · GET /api/v1/exam-schedules/{id}/dday | targetexam, examschedule | target_exams |
+| CF-04-06 | 시험 잔여기간(D-Day) (`dday_label`. `/exam-schedules/{id}/dday`는 화면에서 사용 안 함) | 박준성 | VIEW-07 | pages/Planner | GET /api/v1/target-exams | targetexam, examschedule | target_exams |
 | CF-04-07 | 자격증 일정 수정·삭제 | 박준성 | VIEW-07 | pages/Planner | PATCH · DELETE /api/v1/planner/bars/{id} | planner | planner_bars |
-| CF-04-08 | 메모 팝업 축소·확장 | 박준성 | VIEW-07 | pages/Planner | (API 없음, 화면 동작) | memo | memos |
+| CF-04-08 | 메모 표시 (축소·확장 삭제, 항상 펼침·높이 고정) | 박준성 | VIEW-07 | pages/Planner | (API 없음, 화면 동작) | memo | memos |
 | CF-04-09 | 목표 자격증 추가 | 박준성 | VIEW-07 | pages/Planner | POST /api/v1/target-exams | targetexam | target_exams |
-| CF-04-10 | 목표 자격증 수정 | 박준성 | VIEW-07 | pages/Planner | PATCH /api/v1/target-exams/{id} | targetexam | target_exams |
+| CF-04-10 | 목표 자격증 수정 (시험 회차·시험일·색, 자격증 자체는 못 바꿈) | 박준성 | VIEW-07 | pages/Planner | PATCH /api/v1/target-exams/{id} | targetexam | target_exams |
 | CF-04-11 | 목표 자격증 삭제 | 박준성 | VIEW-07 | pages/Planner | DELETE /api/v1/target-exams/{id} | targetexam | target_exams |
-| CF-04-12 | 플래너 모드 표시·전환 | 박준성 | VIEW-07 | pages/Planner | GET /api/v1/planner · PATCH /planner/mode | planner | planners |
-| CF-04-13 | AI 일정 렌더링 | 박준성 | VIEW-07 | pages/Planner | GET /api/v1/planner | planner | planner_bars, planner_milestones |
+| CF-04-12 | 플래너 모드 표시·전환 (삭제: 모드 구분 없이 항상 수정 가능. API·`planners.mode`는 남아 있으나 화면에서 사용 안 함) | 박준성 | VIEW-07 | (사용 안 함) | PATCH /api/v1/planner/mode | planner | planners |
+| CF-04-13 | AI 일정 렌더링 (직접 만든 일정과 같은 자격증 줄에 함께 표시) | 박준성 | VIEW-07 | pages/Planner | GET /api/v1/planner | planner | planner_bars, planner_milestones |
 | CF-04-14 | 자격증 일정 등록·수정 팝업 | 박준성 | VIEW-07 | pages/Planner | POST /api/v1/planner/bars · PATCH /planner/bars/{id} · POST /planner/bars/{id}/milestones | planner | planner_bars, planner_milestones |
 | CF-04-15 | 당일 일정(마일스톤) | 박준성 | VIEW-07 | pages/Planner | POST /api/v1/planner/bars/{id}/milestones · PATCH · DELETE /planner/milestones/{id} | planner | planner_milestones |
-| CF-04-16 | 일정 개수 제한 | 박준성 | VIEW-07·08 | pages/Planner, pages/AiPlanner | (등록 API에서 검사, 409 LIMIT_EXCEEDED) | planner | planners, personal_schedules |
-| CF-04-17 | 메모 편집 팝업·서식 | 박준성 | VIEW-07 | pages/Planner | PUT /api/v1/target-exams/{id}/memo | memo | memos |
-| CF-04-18 | 개인(일반) 일정 | 박준성 | VIEW-07 | pages/Planner | POST /api/v1/planner/personal-schedules · PATCH · DELETE /planner/personal-schedules/{id} | planner | personal_schedules |
+| CF-04-16 | 일정 개수 제한 (목표 자격증 5개 + 개인 일정 1개, 자격증마다 학습 과목 5개, 같은 자격증·개인 일정 안에서 기간 겹침 금지) | 박준성 | VIEW-07·08 | pages/Planner, pages/AiPlanner | (목표 자격증·개인 일정 추가 API에서 검사, 409 LIMIT_EXCEEDED. 과목 수·기간 겹침은 화면에서 검사) | planner, targetexam | target_exams, personal_schedules, planner_bars |
+| CF-04-17 | 메모 편집·서식 (팝업 없이 같은 칸에서 편집, 500자 초과 입력 차단, 수정 중 자격증을 바꾸면 자동 저장) | 박준성 | VIEW-07 | pages/Planner | PUT · DELETE /api/v1/target-exams/{id}/memo | memo | memos |
+| CF-04-18 | 개인(일반) 일정 (회원당 1개, 타임라인 맨 아래 한 줄. 개인 일정 삭제 API는 화면에서 사용 안 함, 일정바 삭제로 관리) | 박준성 | VIEW-07 | pages/Planner | POST /api/v1/planner/personal-schedules · PATCH /planner/personal-schedules/{id} | planner | personal_schedules |
 | CF-04-19 | 타임라인·사자성어 표시 | 박준성 | VIEW-07 | pages/Planner | GET /api/v1/daily-idiom | planner | daily_idioms |
-| CF-06-01 | AI 플래너 진입 | 박준성 | VIEW-08 | pages/AiPlanner | POST /api/v1/ai-planner | aiplanner | planners |
-| CF-06-02 | 7단계 설문 입력 | 박준성 | VIEW-08 | pages/AiPlanner | POST /api/v1/ai-planner | aiplanner | qualification_exam_schedules |
-| CF-06-03 | AI 플랜 생성 요청 | 박준성 | VIEW-08 | pages/AiPlanner | POST /api/v1/ai-planner | aiplanner | qualifications (시험과목) |
+| CF-06-01 | AI 플래너 진입 (새 자격증이면 목표 자격증 5개 제한 검사) | 박준성 | VIEW-08 | pages/AiPlanner | GET /api/v1/target-exams · POST /api/v1/ai-planner | aiplanner, targetexam | target_exams |
+| CF-06-02 | 설문 입력 (7항목을 한 화면에서) | 박준성 | VIEW-08 | pages/AiPlanner | POST /api/v1/ai-planner | aiplanner | qualification_exam_schedules |
+| CF-06-03 | AI 플랜 생성 요청 (Qwen2.5는 과목 초안만, 날짜는 서버가 공부하는 날 기준으로 배정) | 박준성 | VIEW-08 | pages/AiPlanner | POST /api/v1/ai-planner | aiplanner | qualifications (시험과목) |
 | CF-06-04 | AI 결과 검증 | 박준성 | VIEW-08 | pages/AiPlanner | POST /api/v1/ai-planner | aiplanner | (저장 없음) |
-| CF-06-05 | 플랜 저장 및 다이어리 이동 | 박준성 | VIEW-08·07 | pages/AiPlanner, pages/Planner | POST /api/v1/ai-planner | aiplanner | target_exams, planner_bars, planner_milestones |
+| CF-06-05 | 플랜 저장 및 다이어리 이동 (이미 목표면 확인 후 그 자격증 일정 전체 교체) | 박준성 | VIEW-08·07 | pages/AiPlanner, pages/Planner | POST /api/v1/ai-planner | aiplanner | target_exams, planner_bars, planner_milestones |
 | CF-05-01 | 합격수기 목록 조회 | 최기완 | VIEW-09 | pages/PassStory | GET /api/v1/pass-stories | passstory | pass_stories |
 | CF-05-02 | 합격수기 검색·정렬 (자격증 이름 → 종목코드로 검색, 최신순만. `keyword` 서버 검색은 구현 전) | 최기완 | VIEW-09·10 | pages/PassStory, components/passstory | GET /api/v1/options/qualifications?query= → GET /api/v1/pass-stories?jmcds=&sort=LATEST | option, passstory | qualifications, pass_stories |
 | CF-05-03 | 전체보기·내가 쓴 글 보기 | 최기완 | VIEW-09·11 | pages/PassStory, pages/MyPage | GET /api/v1/pass-stories?mine= | passstory | pass_stories |
