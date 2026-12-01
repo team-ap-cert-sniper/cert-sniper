@@ -275,14 +275,9 @@ public class PlannerService {
         return new TodayScheduleResponse(date, groups);
     }
 
-    /** aiplanner: 이 목표 자격증에서 직접 만든 학습 과목 수 (AI 과목은 5에서 이만큼 빼고 만든다) */
-    public int countManualSubjects(Long targetExamId) {
-        return (int) plannerBarRepository.countManualSubjects(targetExamId);
-    }
-
     /**
-     * aiplanner 플랜 저장: 이 자격증의 기존 AI 일정바(세부 일정 포함)를 지우고 새 플랜으로 채운 뒤 AI_RENDER 모드로 전환.
-     * 사용자가 직접 만든(MANUAL) 일정바는 남긴다. 일일 항목은 날짜가 들어가는 일정바에 붙이고, 어느 일정바에도 안 들어가면 400
+     * aiplanner 플랜 저장: 이 자격증의 기존 일정바(직접 만든 것·세부 일정 포함)를 모두 지우고 새 플랜으로 채운 뒤 AI_RENDER 모드로 전환.
+     * 같은 자격증 안에서는 일정 기간이 겹칠 수 없어서 통째로 바꾼다. 일일 항목은 날짜가 들어가는 일정바에 붙이고, 어느 일정바에도 안 들어가면 400
      */
     @Transactional
     public void replaceAiSchedule(Long userId, Long targetExamId, AiPlanResponse plan) {
@@ -290,7 +285,7 @@ public class PlannerService {
         if (plan.timelineBars() == null || plan.timelineBars().isEmpty()) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "AI 플랜에 일정바가 없습니다.");
         }
-        plannerBarRepository.deleteAiBarsByTargetExamId(targetExamId);
+        plannerBarRepository.deleteAllByTargetExamId(targetExamId);
 
         List<PlannerBar> bars = new ArrayList<>();
         for (AiPlanResponse.TimelineBar t : plan.timelineBars()) {

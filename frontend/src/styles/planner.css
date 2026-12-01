@@ -576,6 +576,32 @@
   color: var(--planner-ink-sub);
 }
 
+/* 목표 자격증 줄: 왼쪽 색 점 + 자격증 이름, 오른쪽 아래 ✎ 🗑 */
+.timeline__row-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.timeline__row-actions {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  align-self: flex-end;
+  margin-bottom: 5px;
+}
+
+/* 드롭다운에서 고른 자격증 줄: 이름 칸만 강조 (잔여일자·시험일·메모가 이 자격증 기준) */
+.timeline__row--exam.is-selected .timeline__row-head {
+  background: var(--color-brand-pink-light);
+  box-shadow: inset 3px 0 0 var(--planner-pink-dark);
+}
+
+.timeline__row--exam.is-selected .timeline__row-title {
+  font-weight: 700;
+}
+
 .timeline__row-action {
   display: flex;
   align-items: center;
@@ -663,10 +689,11 @@
 
 .timeline-bar__wrap {
   position: relative;
+  top: 6px; /* 칸 세로 가운데보다 조금 아래 */
   grid-row: 1;
   z-index: 1;
   min-width: 0;
-  height: 24px;
+  height: 14px;
 }
 
 .timeline-bar__wrap:hover,
@@ -675,9 +702,9 @@
 }
 
 .timeline-bar {
-  height: 24px;
+  height: 14px;
   margin: 0 4px;
-  border-radius: 999px;
+  border-radius: 12px;
   outline: none;
   cursor: default;
 }
@@ -730,7 +757,7 @@
 
 /* 이름 칸만큼 바를 조금 아래로 */
 .timeline__row--personal .timeline-bar__wrap {
-  top: 8px;
+  top: 10px;
 }
 
 /* 일정바에 마우스를 올리면 뜨는 간단한 정보 (◆ 위에서는 ◆ 말풍선만) */
@@ -779,25 +806,25 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   transform: translate(-50%, -50%);
   outline: none;
   cursor: default;
 }
 
 .timeline-ms__shape {
-  width: 11px;
-  height: 11px;
-  border: 2px solid var(--planner-card);
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--planner-card);
   transform: rotate(45deg);
   filter: brightness(0.82);
   box-shadow: 0 1px 2px rgba(21, 27, 41, 0.25);
 }
 
 .timeline-bar__wrap.is-single .timeline-ms__shape {
-  width: 14px;
-  height: 14px;
+  width: 10px;
+  height: 10px;
   filter: none;
 }
 

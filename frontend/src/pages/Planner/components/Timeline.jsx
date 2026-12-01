@@ -1,24 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { deleteBar, getPlanner } from '@/api/plannerApi';
-import ConfirmModal from '@/components/common/ConfirmModal';
+import { getPlanner } from '@/api/plannerApi';
 import ScheduleModal from '@/pages/Planner/components/ScheduleModal';
 import TimelineBar from '@/pages/Planner/components/TimelineBar';
 import { VIEW_DAYS, addDays, diffDays, todayString, weekStart, weekdayOf } from '@/pages/Planner/plannerDate';
 
-/** 같은 제목의 일정바는 한 과목 줄로 묶는다 (예: 오답 복습 여러 번). 먼저 시작하는 과목이 위 */
-function groupBySubject(bars) {
-  const rows = new Map();
-  [...bars]
-    .sort((a, b) => a.start_date.localeCompare(b.start_date) || a.id - b.id)
-    .forEach((bar) => {
-      if (!rows.has(bar.title)) rows.set(bar.title, []);
-      rows.get(bar.title).push(bar);
-    });
-  return [...rows.entries()].map(([title, items]) => ({ title, bars: items }));
-}
-
 /**
- * 과목 줄이 주마다 바뀌지 않게, 보이는 주 앞뒤 약 반년의 일정을 함께 불러온다 (서버 최대 1년).
+ * 주를 넘길 때마다 다시 부르지 않게, 보이는 주 앞뒤 약 반년의 일정을 함께 불러온다 (서버 최대 1년).
  * 90일 단위 구간마다 한 번만 불러와서 주를 넘길 때마다 다시 부르지 않는다
  */
 const BUCKET_DAYS = 90;
@@ -40,8 +27,8 @@ const fromDay = (day) => addDays(BUCKET_BASE, day);
  * 가운데 7일만 보여 준다
  */
 const STRIP_DAYS = VIEW_DAYS * 3;
-/** 학습 과목 줄 수 (비어 있어도 이만큼 빈 줄을 깐다) */
-const SUBJECT_ROWS = 5;
+/** 목표 자격증 줄 수 (목표 자격증 최대 5개, 비어 있어도 이만큼 빈 줄을 깐다) */
+const EXAM_ROWS = 5;
 
 const overlaps = (bar, from, to) => bar.start_date <= to && bar.end_date >= from;
 
@@ -58,19 +45,21 @@ function placeOf(bar, stripStart) {
 }
 
 /**
- * 학습 일정 타임라인 (CF-04-04·05). 선택한 날짜가 있는 1주(일~토)를 보여 준다.
- * 줄: 고른 목표 자격증의 학습 과목(최대 5) + 맨 아래 개인 일정 한 줄
+ * 학습 일정 타임라인 (CF-04-04·05). 7일씩 보여 주고 끌거나 스크롤한 자리에 멈춘다.
+ * 줄: 목표 자격증마다 한 줄(최대 5, 그 자격증의 일정바 전부) + 맨 아래 개인 일정 한 줄.
+ * 드롭다운에서 고른 자격증(selectedId)은 이름 칸만 강조한다 (타임라인 내용은 그대로)
  */
 export default function Timeline({
-  targetExam,
+  targetExams = [],
+  selectedId = null,
   refreshKey = 0,
-  examColors = [],
   selectedDate,
   calendarPick = 0,
   onSelectDate,
   onExamChanged,
   onScheduleChanged,
   onAddExam,
+  onDeleteExam,
 }) {
   /**
    * 보이는 범위의 왼쪽 끝 (BUCKET_BASE부터 며칠째, 소수면 칸 중간에서 멈춘 상태).
@@ -97,10 +86,8 @@ export default function Timeline({
   const bucket = bucketOf(viewStart);
   const requestKey = `${bucket}#${reloadCount}#${refreshKey}`;
   const [result, setResult] = useState({ key: null, data: null, error: '' });
-  const [deleting, setDeleting] = useState(null);
-  // 수정 창: { personal: false, title, addNew } 또는 { personal: true }
+  // 수정 창: { examId } (목표 자격증) 또는 { personal: true }
   const [editing, setEditing] = useState(null);
-  const [actionError, setActionError] = useState('');
 
   useEffect(() => {
     let ignore = false;
@@ -209,34 +196,21 @@ export default function Timeline({
   const today = todayString();
   const selectedColumn = diffDays(stripStart, selectedDate);
 
-  const examBars = targetExam ? (data?.bars ?? []).filter((bar) => bar.target_exam_id === targetExam.id) : [];
-  const subjectRows = groupBySubject(examBars);
+  const barsOf = (examId) => (data?.bars ?? []).filter((bar) => bar.target_exam_id === examId);
+  const examRows = targetExams.slice(0, EXAM_ROWS);
   const personalById = new Map((data?.personal_schedules ?? []).map((schedule) => [schedule.id, schedule]));
   // 개인 일정은 회원마다 하나 (목표 자격증 5 + 개인 일정 1)
   const personalSchedule = data?.personal_schedules?.[0] ?? null;
   const usedColors = new Set(
-    [...examColors, ...(data?.personal_schedules ?? []).map((schedule) => schedule.display_color)].map((color) =>
-      color.toUpperCase(),
-    ),
+    [
+      ...targetExams.map((exam) => exam.display_color),
+      ...(data?.personal_schedules ?? []).map((schedule) => schedule.display_color),
+    ].map((color) => color.toUpperCase()),
   );
   const personalBars = (data?.bars ?? []).filter(
     (bar) => bar.personal_schedule_id !== null && overlaps(bar, stripStart, stripEnd),
   );
-
-  /** 과목 삭제: 그 과목의 일정바를 모두 지운다 (세부 일정은 DB에서 같이 삭제) */
-  const confirmDelete = async () => {
-    const row = deleting;
-    setDeleting(null);
-    try {
-      await Promise.all(row.bars.map((bar) => deleteBar(bar.id)));
-      setActionError('');
-    } catch (e) {
-      setActionError(e.response?.data?.message ?? '과목을 삭제하지 못했습니다. 다시 시도해 주세요.');
-    } finally {
-      setReloadCount((count) => count + 1);
-      onScheduleChanged();
-    }
-  };
+  const editingExam = editing && !editing.personal ? targetExams.find((exam) => exam.id === editing.examId) : null;
 
   // 세로줄: 사이드바·날짜 칸에서 고른 날짜를 따라 움직인다 (오늘은 날짜 칸 밑줄)
   // (선택 날짜가 그려 둔 21일 밖이면 세로줄 없음)
@@ -300,41 +274,48 @@ export default function Timeline({
           </div>
         </div>
 
-        {subjectRows.map((row) => (
-          <div key={row.title} className="timeline__row">
+        {/* 목표 자격증 줄: 자격증마다 한 줄, 그 자격증의 일정바 전부 (같은 자격증 안에서는 기간이 겹치지 않는다) */}
+        {examRows.map((exam) => (
+          <div
+            key={exam.id}
+            className={`timeline__row timeline__row--exam${exam.id === selectedId ? ' is-selected' : ''}`}
+          >
             <div className="timeline__row-head">
-              <span className="timeline__row-title" title={row.title}>
-                {row.title}
+              <span className="timeline__row-dot" style={{ background: exam.display_color }} aria-hidden="true" />
+              <span className="timeline__row-title" title={exam.jmfldnm}>
+                {exam.jmfldnm}
               </span>
-              <button
-                type="button"
-                className="timeline__row-action timeline__row-action--edit"
-                onClick={() => setEditing({ personal: false, title: row.title })}
-                aria-label={`${row.title} 수정`}
-                title="수정"
-              >
-                ✎
-              </button>
-              <button
-                type="button"
-                className="timeline__row-action timeline__row-action--delete"
-                onClick={() => setDeleting(row)}
-                aria-label={`${row.title} 삭제`}
-                title="삭제"
-              >
-                🗑
-              </button>
+              <span className="timeline__row-actions">
+                <button
+                  type="button"
+                  className="timeline__row-action timeline__row-action--edit"
+                  onClick={() => setEditing({ examId: exam.id })}
+                  aria-label={`${exam.jmfldnm} 일정 수정`}
+                  title="일정 수정"
+                >
+                  ✎
+                </button>
+                <button
+                  type="button"
+                  className="timeline__row-action timeline__row-action--delete"
+                  onClick={() => onDeleteExam(exam)}
+                  aria-label={`${exam.jmfldnm} 목표에서 삭제`}
+                  title="목표에서 삭제"
+                >
+                  🗑
+                </button>
+              </span>
             </div>
             <div className="timeline__track">
               <div className="timeline__strip">
                 {todayLine}
-                {row.bars
+                {barsOf(exam.id)
                   .filter((bar) => overlaps(bar, stripStart, stripEnd))
                   .map((bar) => (
                     <TimelineBar
                       key={bar.id}
                       bar={bar}
-                      color={targetExam.display_color}
+                      color={exam.display_color}
                       viewStart={viewStart}
                       stripStart={stripStart}
                       {...placeOf(bar, stripStart)}
@@ -345,19 +326,17 @@ export default function Timeline({
           </div>
         ))}
 
-        {/* 빈 줄: 과목이 5개보다 적으면 빈 줄을 깔고, 첫 빈 줄에 + (자격증 없으면 자격증 추가, 있으면 과목 추가) */}
-        {Array.from({ length: Math.max(0, SUBJECT_ROWS - subjectRows.length) }, (_, index) => (
+        {/* 빈 줄: 목표 자격증이 5개보다 적으면 빈 줄을 깔고, 첫 빈 줄에 + (목표 자격증 추가) */}
+        {Array.from({ length: Math.max(0, EXAM_ROWS - examRows.length) }, (_, index) => (
           <div key={`empty-${index}`} className="timeline__row timeline__row--empty">
             <div className="timeline__row-head">
               {index === 0 && !loading && (
                 <button
                   type="button"
                   className="timeline__row-add"
-                  onClick={() =>
-                    targetExam ? setEditing({ personal: false, title: null, addNew: true }) : onAddExam()
-                  }
-                  aria-label={targetExam ? '학습 과목 추가' : '목표 자격증 추가'}
-                  title={targetExam ? '학습 과목 추가' : '목표 자격증 추가'}
+                  onClick={onAddExam}
+                  aria-label="목표 자격증 추가"
+                  title="목표 자격증 추가"
                 >
                   +
                 </button>
@@ -409,19 +388,16 @@ export default function Timeline({
 
       {loading && <p className="timeline__message">일정을 불러오는 중입니다.</p>}
       {!loading && result.error && <p className="timeline__message timeline__message--error">{result.error}</p>}
-      {actionError && <p className="timeline__message timeline__message--error">{actionError}</p>}
 
-      {editing && (editing.personal || targetExam) && (
+      {editing && (editing.personal || editingExam) && (
         <ScheduleModal
-          targetExam={editing.personal ? null : targetExam}
+          targetExam={editing.personal ? null : editingExam}
           personalSchedule={editing.personal ? personalSchedule : null}
           bars={
             editing.personal
               ? (data?.bars ?? []).filter((bar) => personalSchedule && bar.personal_schedule_id === personalSchedule.id)
-              : examBars
+              : barsOf(editingExam.id)
           }
-          focusTitle={editing.title}
-          startWithNewCard={Boolean(editing.addNew)}
           usedColors={usedColors}
           onClose={() => setEditing(null)}
           onSaved={() => {
@@ -430,15 +406,6 @@ export default function Timeline({
             onExamChanged();
             onScheduleChanged();
           }}
-        />
-      )}
-
-      {deleting && (
-        <ConfirmModal
-          message={`'${deleting.title}' 과목을 삭제할까요? 이 과목의 일정과 세부 일정이 모두 삭제되고 되돌릴 수 없습니다.`}
-          confirmText="삭제"
-          onConfirm={confirmDelete}
-          onCancel={() => setDeleting(null)}
         />
       )}
     </section>

@@ -172,7 +172,7 @@ export default function AiPlannerPage() {
       return;
     }
     setMessage('');
-    // 이미 목표인 자격증이면 AI 일정이 새로 바뀐다는 것을 먼저 확인 (A안)
+    // 이미 목표인 자격증이면 그 자격증의 일정이 통째로 바뀐다는 것을 먼저 확인
     if (existing) setConfirmReplace(true);
     else generate();
   };
@@ -408,7 +408,7 @@ export default function AiPlannerPage() {
 
       {confirmReplace && (
         <ConfirmModal
-          message={`${exam.jmfldnm}은(는) 이미 목표 자격증이에요. AI 일정이 새 계획으로 바뀌고, AI 일정에서 직접 고치거나 추가한 내용도 함께 사라집니다. (직접 만든 일정은 그대로 남아요)`}
+          message={`${exam.jmfldnm}은(는) 이미 목표 자격증이에요. 다시 만들면 이 자격증의 일정바·세부 일정이 모두 새 계획으로 바뀌고, 직접 만들거나 고친 일정도 함께 사라집니다. (메모는 그대로 남아요)`}
           confirmText="다시 만들기"
           onConfirm={generate}
           onCancel={() => setConfirmReplace(false)}

@@ -49,10 +49,32 @@ class DailyPointPlannerTest {
         List<AiPlanResponse.TimelineBar> bars = plan.timelineBars();
         assertEquals(LocalDate.of(2026, 12, 1), bars.get(0).startDate());
         assertEquals(LocalDate.of(2026, 12, 8), bars.get(0).endDate());
+        // 공부하는 날(월·수·금·토) 11일을 8:8:4 비율로 4·4·3일씩 나누고, 쉬는 날은 앞 일정바에 붙인다
         assertEquals(LocalDate.of(2026, 12, 9), bars.get(1).startDate());
-        assertEquals(LocalDate.of(2026, 12, 16), bars.get(1).endDate());
-        assertEquals(LocalDate.of(2026, 12, 17), bars.get(2).startDate());
+        assertEquals(LocalDate.of(2026, 12, 15), bars.get(1).endDate());
+        assertEquals(LocalDate.of(2026, 12, 16), bars.get(2).startDate());
         assertEquals(LocalDate.of(2026, 12, 20), bars.get(2).endDate());
+    }
+
+    @Test
+    void 짧은_과목이_쉬는_날에만_걸리지_않는다() {
+        // 12/01(화) ~ 12/13(일), 월~금만 공부. 예전에는 달력 13일을 6:5:2로 나눠 '최종 점검'이 토·일(휴식만)에 걸렸다
+        AiDraft draft = new AiDraft(List.of(
+                new AiDraft.Bar("이론", 6, List.of()),
+                new AiDraft.Bar("문제풀이", 5, List.of()),
+                new AiDraft.Bar("최종 점검", 2, List.of())));
+        List<DayOfWeek> weekdays = List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
+                DayOfWeek.THURSDAY, DayOfWeek.FRIDAY);
+        AiPlanResponse plan = planner.expand("2290", survey(START, LocalDate.of(2026, 12, 14), weekdays), draft);
+
+        List<AiPlanResponse.TimelineBar> bars = plan.timelineBars();
+        assertEquals(LocalDate.of(2026, 12, 6), bars.get(0).endDate());
+        assertEquals(LocalDate.of(2026, 12, 9), bars.get(1).endDate());
+        assertEquals(LocalDate.of(2026, 12, 10), bars.get(2).startDate());
+        assertEquals(LocalDate.of(2026, 12, 13), bars.get(2).endDate());
+        assertEquals("최종 점검", pointOn(plan, LocalDate.of(2026, 12, 10)).content());
+        assertEquals("최종 점검 복습", pointOn(plan, LocalDate.of(2026, 12, 11)).content());
+        assertTrue(pointOn(plan, LocalDate.of(2026, 12, 12)).isRest());
     }
 
     @Test
@@ -79,8 +101,9 @@ class DailyPointPlannerTest {
     @Test
     void 주제가_없으면_일정바_제목으로() {
         AiPlanResponse plan = samplePlan();
-        assertEquals("기출 풀이", pointOn(plan, LocalDate.of(2026, 12, 18)).content());
-        assertEquals("기출 풀이 복습", pointOn(plan, LocalDate.of(2026, 12, 19)).content());
+        // 기출 풀이 일정바(12/16 ~ 12/20)의 공부일: 12/16 · 12/18 · 12/19
+        assertEquals("기출 풀이", pointOn(plan, LocalDate.of(2026, 12, 16)).content());
+        assertEquals("기출 풀이 복습", pointOn(plan, LocalDate.of(2026, 12, 18)).content());
     }
 
     @Test

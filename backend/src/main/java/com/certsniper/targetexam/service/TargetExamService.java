@@ -16,7 +16,6 @@ import com.certsniper.targetexam.entity.TargetExam;
 import com.certsniper.targetexam.repository.TargetExamRepository;
 import java.time.LocalDate;
 import java.util.Objects;
-import java.util.Optional;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -31,7 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class TargetExamService {
 
     /** AI 플랜으로 추가할 때 자동으로 고르는 색 (목표 자격증 최대 5개라 6색이면 충분) */
-    static final List<String> PALETTE = List.of("#E0699A", "#8C68DE", "#4D8BE6", "#2BAFA2", "#EFA23A", "#E5645A");
+    static final List<String> PALETTE = List.of("#D97B8F", "#B46A7B", "#DED5A7", "#A7BFA7", "#8FB3C9", "#7B8FB8");
 
     private final TargetExamRepository targetExamRepository;
     private final QualificationService qualificationService;
@@ -113,12 +112,6 @@ public class TargetExamService {
                             .save(TargetExam.create(userId, jmcd, examScheduleId, examDate, color))
                             .getId();
                 });
-    }
-
-    /** aiplanner: 이미 목표인 자격증이면 그 ID */
-    public Optional<Long> findIdByJmcd(Long userId, String rawJmcd) {
-        String jmcd = qualificationService.getInfo(rawJmcd).jmcd();
-        return targetExamRepository.findByUserIdAndJmcd(userId, jmcd).map(TargetExam::getId);
     }
 
     /** planner·memo: 내 목표 자격증인지 확인 (없으면 NOT_FOUND, 남의 것이면 FORBIDDEN) */

@@ -16,14 +16,10 @@ public interface PlannerBarRepository extends JpaRepository<PlannerBar, Long> {
     List<PlannerBar> findOverlapping(@Param("userId") Long userId, @Param("from") LocalDate from,
                                      @Param("to") LocalDate to);
 
-    /** 직접 만든 학습 과목 수 (같은 제목은 한 과목) */
-    @Query("select count(distinct b.title) from PlannerBar b where b.targetExamId = :targetExamId and b.source <> 'AI'")
-    long countManualSubjects(@Param("targetExamId") Long targetExamId);
-
-    /** AI 재생성: 이 목표 자격증의 AI 일정바만 삭제 (세부 일정은 DB의 ON DELETE CASCADE로 같이 삭제) */
+    /** AI 재생성: 이 목표 자격증의 일정바를 모두 삭제 (직접 만든 것 포함, 세부 일정은 DB의 ON DELETE CASCADE로 같이 삭제) */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
-    @Query("delete from PlannerBar b where b.targetExamId = :targetExamId and b.source = 'AI'")
-    void deleteAiBarsByTargetExamId(@Param("targetExamId") Long targetExamId);
+    @Query("delete from PlannerBar b where b.targetExamId = :targetExamId")
+    void deleteAllByTargetExamId(@Param("targetExamId") Long targetExamId);
 
     // 탈퇴 시 벌크 삭제: 세부 일정(마일스톤)은 DB의 ON DELETE CASCADE로 같이 삭제된다
     @Modifying(flushAutomatically = true, clearAutomatically = true)

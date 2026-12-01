@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   createBar,
   createMilestone,
@@ -15,7 +15,7 @@ import useDebounce from '@/hooks/useDebounce';
 import useOptions from '@/hooks/useOptions';
 import ExamRoundPicker from '@/pages/Planner/components/ExamRoundPicker';
 import { PLANNER_COLORS } from '@/pages/Planner/plannerColors';
-import { diffDays } from '@/pages/Planner/plannerDate';
+import { diffDays, monthDay } from '@/pages/Planner/plannerDate';
 
 const COLORS = PLANNER_COLORS;
 /** 당일 일정은 일정바 이름을 받지 않고 이 이름으로 저장 (타임라인에서 한 줄로 모임) */
@@ -66,6 +66,27 @@ const barValues = (card) =>
     ? { title: SINGLE_DAY_TITLE, start: card.start, end: card.start, single: true }
     : { title: card.title.trim(), start: card.start, end: card.end, single: false };
 
+/**
+ * 같은 자격증(또는 개인 일정) 안에서 기간이 겹치는 일정바 찾기 (당일 일정 포함). 다른 자격증끼리는 겹쳐도 된다
+ * 겹치면 안내 문구, 없으면 null
+ */
+function findOverlap(cards) {
+  const ranges = cards
+    .map((card) => ({ ...barValues(card), card }))
+    .filter((range) => range.start && range.end)
+    .sort((a, b) => a.start.localeCompare(b.start));
+  for (let i = 1; i < ranges.length; i += 1) {
+    const prev = ranges[i - 1];
+    const next = ranges[i];
+    if (next.start <= prev.end) {
+      const label = (range) =>
+        `'${range.single ? '당일 일정' : range.title || '이름 없는 일정'}'(${monthDay(range.start)}${range.single ? '' : ` ~ ${monthDay(range.end)}`})`;
+      return `${label(prev)}과 ${label(next)}의 날짜가 겹칩니다. 같은 일정 안에서는 기간이 겹칠 수 없어요.`;
+    }
+  }
+  return null;
+}
+
 /** 입력 검사: 문제가 있으면 안내 문구, 없으면 null */
 function validate(cards, personal, originalSubjectCount) {
   const subjects = new Set(cards.map((card) => barValues(card).title));
@@ -92,14 +113,14 @@ function validate(cards, personal, originalSubjectCount) {
       if (!date || date < start || date > end) return `${name}의 세부 일정 날짜가 기간 밖입니다.`;
     }
   }
-  return null;
+  return findOverlap(cards);
 }
 
 /**
  * 일정바 관리 창 (CF-04-06~11). 일정바 전체를 카드로 보여 주고 한 번에 저장한다.
  * - 목표 자격증: targetExam을 넘긴다 (맨 위에 자격증·시험 날짜·색)
  * - 개인 일정: targetExam 없이 personalSchedule(없으면 저장할 때 새로 만든다)을 넘긴다 (맨 위에 일정 이름·색)
- * bars: 그 일정의 일정바, focusTitle: 열 때 보여 줄 과목, usedColors: 이미 쓰는 색 (대문자)
+ * bars: 그 일정의 일정바, usedColors: 이미 쓰는 색 (대문자)
  */
 export default function ScheduleModal({
   targetExam,
@@ -107,8 +128,6 @@ export default function ScheduleModal({
   existingJmcds = [],
   personalSchedule,
   bars,
-  focusTitle,
-  startWithNewCard = false,
   usedColors,
   onClose,
   onSaved,
@@ -132,11 +151,9 @@ export default function ScheduleModal({
     setRound(value);
     setRoundError(false);
   };
-  const [cards, setCards] = useState(() => {
-    const list = [...bars].sort((a, b) => a.start_date.localeCompare(b.start_date) || a.id - b.id).map(toCard);
-    // 타임라인 빈 줄의 + 로 열면 새 과목 카드를 하나 붙여서 연다
-    return startWithNewCard ? [...list, emptyCard()] : list;
-  });
+  const [cards, setCards] = useState(() =>
+    [...bars].sort((a, b) => a.start_date.localeCompare(b.start_date) || a.id - b.id).map(toCard),
+  );
   const [removedIds, setRemovedIds] = useState([]);
   const [color, setColor] = useState(
     () => originalColor ?? COLORS.find((choice) => !usedColors.has(choice)) ?? COLORS[0],
@@ -148,18 +165,6 @@ export default function ScheduleModal({
   const [failed, setFailed] = useState(false);
   const cardRefs = useRef(new Map());
   const bodyRef = useRef(null);
-
-  // 누른 과목 카드가 보이게 스크롤
-  useEffect(() => {
-    const card = bars.find((bar) => bar.title === focusTitle);
-    if (startWithNewCard && bodyRef.current) {
-      bodyRef.current.scrollTop = bodyRef.current.scrollHeight; // 새로 붙인 카드가 보이게 맨 아래로
-      return;
-    }
-    const node = card && cardRefs.current.get(`bar-${card.id}`);
-    // 창 안의 가운데 영역만 스크롤 (페이지·배경은 움직이지 않게)
-    if (node && bodyRef.current) bodyRef.current.scrollTop = node.offsetTop - bodyRef.current.offsetTop - 16;
-  }, [bars, focusTitle, startWithNewCard]);
 
   const colorChoices =
     !originalColor || COLORS.includes(originalColor.toUpperCase()) ? COLORS : [originalColor, ...COLORS];

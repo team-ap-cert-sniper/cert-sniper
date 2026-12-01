@@ -53,15 +53,8 @@ public class AiPlannerService {
         QualificationDetailResponse.QualificationInfo info = qualificationService.getInfo(request.jmcd());
         targetExamService.validateBeforeAiPlan(userId, info.jmcd(), request.examScheduleId(), request.examDate());
 
-        // 학습 과목은 직접 만든 것과 합쳐 최대 5줄 → AI는 남은 칸만큼만 만든다 (A안: 직접 만든 과목은 유지)
-        int manualSubjects = targetExamService.findIdByJmcd(userId, info.jmcd())
-                .map(plannerService::countManualSubjects)
-                .orElse(0);
-        int maxBars = AiPlanValidator.MAX_BARS - manualSubjects;
-        if (maxBars <= 0) {
-            throw new BusinessException(ErrorCode.LIMIT_EXCEEDED, "직접 만든 학습 과목이 이미 " + AiPlanValidator.MAX_BARS
-                    + "개라 AI 일정을 더 만들 수 없어요. 플래너에서 과목을 지운 뒤 다시 시도해 주세요.");
-        }
+        // 다시 만들면 이 자격증의 일정은 통째로 교체되므로 AI는 항상 학습 과목을 최대 5개까지 만든다
+        int maxBars = AiPlanValidator.MAX_BARS;
 
         // 2. AI 초안 받기
         int totalDays = (int) ChronoUnit.DAYS.between(request.startDate(), request.examDate());

@@ -146,7 +146,7 @@ class PlannerServiceTest {
 
     @SuppressWarnings("unchecked")
     @Test
-    void AI_일정_교체하면_기존_AI_일정을_지우고_새로_저장한_뒤_AI_RENDER() {
+    void AI_일정_교체하면_그_자격증_일정을_모두_지우고_새로_저장한_뒤_AI_RENDER() {
         when(plannerRepo.findById(1L)).thenReturn(Optional.empty());
 
         service.replaceAiSchedule(1L, 10L, plan(List.of(
@@ -154,7 +154,7 @@ class PlannerServiceTest {
                 new AiPlanResponse.DailyPoint(D1.plusDays(12), "", true))));
 
         verify(targetExamService).validateOwner(1L, 10L);
-        verify(barRepo).deleteAiBarsByTargetExamId(10L);
+        verify(barRepo).deleteAllByTargetExamId(10L);
 
         ArgumentCaptor<List<PlannerMilestone>> saved = ArgumentCaptor.forClass(List.class);
         verify(milestoneRepo).saveAll(saved.capture());
@@ -182,14 +182,14 @@ class PlannerServiceTest {
         BusinessException e = assertThrows(BusinessException.class,
                 () -> service.replaceAiSchedule(1L, 10L, empty));
         assertEquals(ErrorCode.VALIDATION_ERROR, e.getErrorCode());
-        verify(barRepo, never()).deleteAiBarsByTargetExamId(any());
+        verify(barRepo, never()).deleteAllByTargetExamId(any());
     }
 
     @Test
     void 남의_목표_자격증이면_AI_일정_교체_안_함() {
         doThrow(new BusinessException(ErrorCode.FORBIDDEN)).when(targetExamService).validateOwner(1L, 10L);
         assertThrows(BusinessException.class, () -> service.replaceAiSchedule(1L, 10L, plan(List.of())));
-        verify(barRepo, never()).deleteAiBarsByTargetExamId(any());
+        verify(barRepo, never()).deleteAllByTargetExamId(any());
     }
 
     @Test

@@ -50,7 +50,7 @@ public class AiPlanValidator {
         return sanitize(draft, MAX_BARS);
     }
 
-    /** ② AI 초안 다듬기: 일정바는 maxBars개까지 (직접 만든 과목이 있으면 그만큼 줄어든다) */
+    /** ② AI 초안 다듬기: 일정바는 maxBars개까지 */
     public AiDraft sanitize(AiDraft draft, int maxBars) {
         List<AiDraft.Bar> bars = new ArrayList<>();
         for (AiDraft.Bar bar : draft.bars()) {

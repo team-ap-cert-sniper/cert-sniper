@@ -96,7 +96,7 @@ public class QwenClient {
                 AiPlanValidator.MAX_BARS);
     }
 
-    /** 설문 내용으로 질문(프롬프트)을 만든다. maxBars: AI가 만들 수 있는 일정바 수 (직접 만든 과목 수를 뺀 값) */
+    /** 설문 내용으로 질문(프롬프트)을 만든다. maxBars: AI가 만들 수 있는 일정바 수 (최대 5) */
     static String buildPrompt(String qualificationName, String gradeLevel, String examSubjects,
                               SurveyRequest survey, int totalDays, int studyDayCount, int maxBars) {
         String barCount = maxBars >= 3 ? "3~" + maxBars : maxBars == 1 ? "1" : "1~" + maxBars;

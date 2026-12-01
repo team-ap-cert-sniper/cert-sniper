@@ -1,3 +1,4 @@
+import { barFill } from '@/pages/Planner/plannerColors';
 import { VIEW_DAYS, addDays, diffDays, monthDay } from '@/pages/Planner/plannerDate';
 
 /** 그려 둔 3주 띠 안의 세부 일정을 날짜별로 묶는다 (쉬는 날은 빼고) */
@@ -63,7 +64,12 @@ export default function TimelineBar({
 
       {!bar.is_single_day && (
         <>
-          <div className={className} style={{ background: color }} tabIndex={0} aria-label={`${bar.title} ${period}`} />
+          <div
+            className={className}
+            style={{ background: barFill(color) }}
+            tabIndex={0}
+            aria-label={`${bar.title} ${period}`}
+          />
           <div className="timeline-bar__popup" role="tooltip" style={popupStyle}>
             <p className="timeline-bar__popup-title">{bar.title}</p>
             <p className="timeline-bar__popup-meta">

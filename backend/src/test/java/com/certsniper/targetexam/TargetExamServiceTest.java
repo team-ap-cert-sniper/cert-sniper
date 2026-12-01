@@ -185,17 +185,17 @@ class TargetExamServiceTest {
     @Test
     void AI_저장_새_목표면_개인_일정_색도_피한다() {
         TargetExam used = mock(TargetExam.class);
-        when(used.getDisplayColor()).thenReturn("#E0699A");
+        when(used.getDisplayColor()).thenReturn("#D97B8F");
         when(repo.findByUserIdAndJmcd(1L, "2290")).thenReturn(Optional.empty());
         when(repo.findAllByUserIdOrderByIdAsc(1L)).thenReturn(List.of(used));
         when(personalRepo.findAllByUserIdOrderByIdAsc(1L))
-                .thenReturn(List.of(PersonalSchedule.create(1L, "알바", "#8c68de")));
+                .thenReturn(List.of(PersonalSchedule.create(1L, "알바", "#b46a7b")));
 
         service.getOrCreateTargetExam(1L, "2290", 7L, EXAM_DATE);
 
         ArgumentCaptor<TargetExam> saved = ArgumentCaptor.forClass(TargetExam.class);
         verify(repo).save(saved.capture());
-        assertEquals("#4D8BE6", saved.getValue().getDisplayColor());
+        assertEquals("#DED5A7", saved.getValue().getDisplayColor());
     }
 
     @Test
@@ -212,7 +212,7 @@ class TargetExamServiceTest {
     @Test
     void AI_저장_새_목표면_안_쓰는_색으로_추가() {
         TargetExam used = mock(TargetExam.class);
-        when(used.getDisplayColor()).thenReturn("#E0699A");
+        when(used.getDisplayColor()).thenReturn("#D97B8F");
         when(repo.findByUserIdAndJmcd(1L, "2290")).thenReturn(Optional.empty());
         when(repo.findAllByUserIdOrderByIdAsc(1L)).thenReturn(List.of(used));
 
@@ -220,7 +220,7 @@ class TargetExamServiceTest {
 
         ArgumentCaptor<TargetExam> saved = ArgumentCaptor.forClass(TargetExam.class);
         verify(repo).save(saved.capture());
-        assertEquals("#8C68DE", saved.getValue().getDisplayColor());
+        assertEquals("#B46A7B", saved.getValue().getDisplayColor());
         verify(limitValidator).validateCanAddTargetExam(1L);
     }
 
