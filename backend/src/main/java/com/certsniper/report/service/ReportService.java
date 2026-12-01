@@ -54,7 +54,8 @@ public class ReportService {
     }
 
     /**
-     * 본인 글 FORBIDDEN, 같은 글 재신고 DUPLICATE, 이미 숨김·재검토 대기 ALREADY_HIDDEN
+     * 본인 글 FORBIDDEN, 이미 숨김·재검토 대기 ALREADY_HIDDEN.
+     * 같은 글 재신고는 예전 신고가 기각됐으면(숨김 해제 뒤) 그 신고를 다시 검토 대기로, 숨김 확정 신고면 DUPLICATE
      * (대기 신고가 쌓이면 확정마다 작성자 누적 숨김이 중복으로 오름). 즉시 숨김 + 이력
      */
     @Transactional
@@ -65,14 +66,20 @@ public class ReportService {
         if (story.getUserId().equals(userId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
-        if (passStoryReportRepository.existsByStoryIdAndReporterId(storyId, userId)) {
-            throw new BusinessException(ErrorCode.DUPLICATE);
-        }
         if (!"PUBLISHED".equals(story.getStatus())) {
             throw new BusinessException(ErrorCode.ALREADY_HIDDEN);
         }
-        PassStoryReport report = passStoryReportRepository.save(
-                PassStoryReport.of(storyId, userId, request.reportType()));
+        PassStoryReport previous = passStoryReportRepository.findByStoryIdAndReporterId(storyId, userId).orElse(null);
+        if (previous != null && !"DISMISSED".equals(previous.getStatus())) {
+            throw new BusinessException(ErrorCode.DUPLICATE);
+        }
+        PassStoryReport report;
+        if (previous != null) {
+            previous.reopen(request.reportType());
+            report = previous;
+        } else {
+            report = passStoryReportRepository.save(PassStoryReport.of(storyId, userId, request.reportType()));
+        }
 
         passStoryService.hideByReport(storyId, request.reportType());
         recordModeration(storyId, "REPORT_HIDE", userId, "REPORTER", report.getId(), request.reportType(),
@@ -128,6 +135,20 @@ public class ReportService {
     public PassStoryReport getReport(Long reportId) {
         return passStoryReportRepository.findById(reportId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND));
+    }
+
+    /**
+     * admin 재검토 숨김 기각: 이 글의 마지막 숨김 확정 신고를 기각으로 바꿈.
+     * 마이페이지 숨김 확정 횟수는 CONFIRMED 신고 수라서 누적 −1과 맞추려면 신고 상태도 바꿔야 함. 바꾼 신고 ID (없으면 null)
+     */
+    @Transactional
+    public Long dismissLatestConfirmed(Long storyId) {
+        return passStoryReportRepository.findFirstByStoryIdAndStatusOrderByCreatedAtDescIdDesc(storyId, "CONFIRMED")
+                .map(r -> {
+                    r.resolve("DISMISSED");
+                    return r.getId();
+                })
+                .orElse(null);
     }
 
     /** admin 신고 처리 결과 (CONFIRMED · DISMISSED) */
