@@ -104,9 +104,9 @@
 │  └─ 📄 UserController.java              /api/v1/users/me (조회·수정·탈퇴 신청·철회)
 ├─ 📁 service/
 │  ├─ 📄 UserService.java                 회원정보 조회·수정·재검증
-│  └─ 📄 WithdrawalService.java           탈퇴 대기·철회
+│  └─ 📄 WithdrawalService.java           탈퇴 대기·철회 (현재 비밀번호 확인, 모든 기기 로그아웃)
 ├─ 📁 scheduler/
-│  └─ 📄 WithdrawalCleanupScheduler.java  7일 유예 끝난 계정 삭제·비식별 처리 (매일 1회)
+│  └─ 📄 WithdrawalCleanupScheduler.java  매일 04:00 실행. 7일 유예 끝난 계정 정리(삭제·비식별)는 구현 전
 ├─ 📁 repository/
 │  ├─ 📄 UserRepository.java
 │  ├─ 📄 UserCertificateRepository.java
@@ -273,8 +273,8 @@
    └─ 📄 AiPlanResponse.java              meta · timelineBars · dailyPoints
 
 📁 passstory/  [최기완]                    저격왕 합격수기                                 CF-05-01~08·10·11
-├─ 📁 controller/  📄 PassStoryController.java      /api/v1/pass-stories (?jmcds= 추천 페이지 미리보기 포함)
-├─ 📁 service/     📄 PassStoryService.java         목록·검색·상세·등록·수정(재검토 대기)·Soft Delete
+├─ 📁 controller/  📄 PassStoryController.java      /api/v1/pass-stories (?jmcds= 종목별 공개 글: 추천 미리보기·자격증 이름 검색, ?mine=true 내 글, &hidden=true 숨김·재검토 대기 / false 공개만, ?keyword= 검색은 구현 전)
+├─ 📁 service/     📄 PassStoryService.java         목록·상세·등록·수정(재검토 대기)·Soft Delete, 자격증별 1개 제한(삭제 글 제외)
 ├─ 📁 repository/  📄 PassStoryRepository.java
 ├─ 📁 entity/      📄 PassStory.java                   pass_stories
 └─ 📁 dto/
@@ -283,8 +283,8 @@
    └─ 📄 PassStoryDetailResponse.java
 
 📁 report/  [최기완]                       신고·즉시 숨김·내 신고내역                      CF-05-09·13
-├─ 📁 controller/  📄 ReportController.java         /api/v1/pass-stories/{id}/reports, /api/v1/users/me/reports
-├─ 📁 service/     📄 ReportService.java
+├─ 📁 controller/  📄 ReportController.java         /api/v1/pass-stories/{id}/reports, /api/v1/users/me/reports (?status=PENDING·CONFIRMED·DISMISSED, 비우면 전부)
+├─ 📁 service/     📄 ReportService.java            공개 글만 신고(숨김·재검토 대기 글은 ALREADY_HIDDEN), 기각된 신고는 재신고 시 검토 대기로
 ├─ 📁 repository/
 │  ├─ 📄 PassStoryReportRepository.java
 │  └─ 📄 PassStoryModerationLogRepository.java
@@ -371,6 +371,16 @@
 │  ├─ 📄 ExamWindowRulesTest.java          학년·보유 자격별 응시 시점
 │  ├─ 📄 RecommendationCardsTest.java      추천 카드 합격률
 │  └─ 📄 RecommendationServiceTest.java    기준 사례 30개·보유 자격·학부 합산
+├─ 📁 user/  [최기완]
+│  ├─ 📄 UserServiceTest.java              정지 자동 해제·정지 검증·닉네임 중복
+│  └─ 📄 WithdrawalServiceTest.java        탈퇴 신청(비밀번호·대기·토큰 폐기)·중복·철회
+├─ 📁 passstory/  [최기완]
+│  ├─ 📄 PassStoryRequestValidationTest.java  합격 점수·응시일 입력 검증
+│  └─ 📄 PassStoryServiceTest.java         수정 잠금·재검토 대기·권한·삭제·숨김 글 조회·자격증별 1개·관리자 상태 변경
+├─ 📁 report/  [최기완]
+│  └─ 📄 ReportServiceTest.java            본인 글·중복·기각 후 재신고·즉시 숨김·숨김 글 신고 불가
+├─ 📁 rank/  [최기완]
+│  └─ 📄 RankServiceTest.java              자격증 수별 등급 경계·승급 판정
 └─ 📁 (각 패키지)/                          담당자가 같은 구조로 추가 (예: planner/ScheduleLimitValidatorTest.java)
 ```
 
@@ -403,6 +413,7 @@
 | auth, user | `OptionService.validateSchoolInfo` (이은아) | 대학·학부·전공·학년 묶음 검증 | CF-01-01 |
 | global/security | `UserRepository` (최기완) | 정지·탈퇴 계정 차단 (필터에서 직접 조회) | AUTH-02, ADMIN-07 |
 | user | `RankService.getCurrentRank` (최기완) | 회원정보의 저격 등급 | AUTH-03 |
+| user, report | `QualificationService.getInfo` (이은아) | 보유 자격증·신고내역의 자격증 이름 | AUTH-03, CF-05-13 |
 | option | university · job 리포지토리, `QualificationCatalog.all`, `QualificationRepository.countByField` (이은아) | 선택 목록 | CF-01-01·02·07, CF-02-09 |
 | recommendation | `OptionService.validateSchoolInfo` (이은아) | 학력 묶음 검증 | CF-01-03 |
 | recommendation | `QualificationCatalog.all` · `owned` · `interestFieldName` · `jobCategoryName`, `TrendService.latestYear` · `firstStageExaminees`, university · qualification · examschedule 리포지토리 (이은아) | 보유 자격 검증, 후보·점수·카드 정보 | CF-01-03~10 |
@@ -416,18 +427,21 @@
 | auth | `MailService.sendVerificationCode` (유다연) | 인증 메일 발송 | AUTH-01·05·06 |
 | passstory, admin | `RankService.recalculate` (최기완) | 등록·삭제·숨김 확정·재검토 후 등급 계산·승급 알림 | CF-05-06·12 |
 | report | `PassStoryService.hideByReport` (최기완) | 신고 즉시 숨김 | CF-05-09 |
-| admin | `PassStoryService.changeStatus`, `UserService.getUser` (최기완) | 신고 검토·재검토, 회원 상세 | ADMIN-02·05·06·07 |
+| admin | `PassStoryService.changeStatus` · `getPassStoryForAdmin` · `getPassStoriesForAdmin`, `UserService.getUser` (최기완) | 신고 검토·재검토, 숨김·삭제 글 상세·전체 글 목록, 회원 상세 | ADMIN-02·05·06·07·11 |
 | admin | `UserService.countUsers`, `ReportService.countPending` (최기완), `NoticeService.countNotices`, `InquiryService.countUnanswered` (황정규), `QualificationService.countQualifications` (이은아) | 대시보드 건수 | ADMIN-10 |
 | admin | `AuditLogService.record` (황정규) | 관리자 변경 이력 | ADMIN-02~07 |
 | auth 로그인 | `UserService.releaseExpiredSuspension` (최기완) | 정지 기간이 끝난 계정 되돌리기 | AUTH-02, ADMIN-07 |
+| auth 로그인 | `UserService.cancelWithdrawal` (최기완) | 탈퇴 대기 계정이 로그인하면 자동 철회 | AUTH-02·04 |
+| auth 토큰 재발급·비밀번호 변경 | `UserService.getUser` (최기완) | 회원 조회 (변경은 현재 비밀번호 확인) | AUTH-02·06 |
 | user 탈퇴·비밀번호 변경, admin 정지 | `AuthService.revokeAllTokens` (유다연) | 로그인 토큰 전체 폐기 | AUTH-04·05·06, ADMIN-07 |
-| user 탈퇴 확정 | `FavoriteService.deleteAllByUser` (최기완), `TargetExamService.deleteAllByUser` · `PlannerService.deleteAllByUser` (박준성) | 개인 데이터 삭제 (회원 행은 비식별 처리, 글·문의는 남음) | AUTH-04 |
+| user 탈퇴 확정 (구현 전, 현재 호출 안 함) | `FavoriteService.deleteAllByUser` (최기완), `TargetExamService.deleteAllByUser` · `PlannerService.deleteAllByUser` (박준성) | 개인 데이터 삭제 (회원 행은 비식별 처리, 글·문의는 남음) | AUTH-04 |
 | user 회원정보 | `OptionService.getSchoolNames` (이은아) | 대학·학부·학과 표시명 | AUTH-03 |
 | planner, memo | `TargetExamService.validateOwner` (박준성) | 내 목표 자격증인지 확인 | CF-04-01·07·14 |
 | planner | `TargetExamService.countByUser` (박준성) | 일정 6개 제한 계산 | CF-04-16 |
-| passstory, support, admin 목록 | `UserService.getNicknames` (최기완), `RankService.getCurrentRanks` (최기완) | 작성자 닉네임·등급 한 번에 조회 | CF-05-01·05, ADMIN-02·04·11 |
+| passstory, support 목록 | `UserService.getNicknames` (최기완), `RankService.getCurrentRanks` (최기완, passstory만) | 작성자 닉네임·등급 한 번에 조회 (admin 전체 글은 `getPassStoriesForAdmin`이 채움) | CF-05-01·05, ADMIN-04·11 |
 | passstory, admin | `ReportService.recordModeration` (최기완) | 수정·삭제·숨김·재검토 상태 변경 이력 | CF-05-07·08·10, ADMIN-05·06 |
-| admin | `ReportService.getReportsForAdmin` · `resolve` (최기완), `UserService.addConfirmedHidden` · `searchUsers` · `correctProfile` · `suspend` · `unsuspend` (최기완) | 신고 목록·처리, 누적 숨김 횟수 증가(정지는 관리자가 직접), 회원 관리 | ADMIN-02·05·07 |
+| admin | `ReportService.getReportsForAdmin` · `getReport` · `resolve` (최기완), `UserService.addConfirmedHidden` · `searchUsers` · `correctProfile` · `suspend` · `unsuspend` (최기완) | 신고 목록·상세·처리, 누적 숨김 횟수 증가(정지는 관리자가 직접), 회원 관리 | ADMIN-02·05·07 |
+| admin 재검토 숨김 기각 | `ReportService.dismissLatestConfirmed`, `UserService.subtractConfirmedHidden` (최기완) | 마지막 숨김 확정 신고를 기각으로 바꾸고 누적 숨김 −1 (마이페이지 숨김 확정 횟수와 맞춤) | ADMIN-06, CF-05-13 |
 
 ## 이름 규칙
 

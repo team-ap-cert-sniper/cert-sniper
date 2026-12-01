@@ -9,7 +9,7 @@
 | AUTH-01 | 회원가입 및 온보딩 | 유다연 | VIEW-02 | pages/Auth | POST /api/v1/auth/register · GET /auth/nickname-check · POST /auth/email-code · /auth/email-verify | auth, user | users, user_certificates (인증코드는 백엔드 메모리) |
 | AUTH-02 | 로그인 / 로그아웃 | 유다연 | VIEW-03 | pages/Auth | POST /api/v1/auth/login · /auth/token-refresh · /auth/logout | auth | users, user_tokens |
 | AUTH-03 | 회원정보 조회·변경 | 최기완 | VIEW-11 | pages/MyPage | GET · PATCH /api/v1/users/me | user | users, user_certificates |
-| AUTH-04 | 회원 탈퇴 | 최기완 | VIEW-11 | pages/MyPage | POST · DELETE /api/v1/users/me/withdrawal | user | users, account_status_histories |
+| AUTH-04 | 회원 탈퇴 (현재 비밀번호 확인 → 7일 유예, 유예 중 철회·로그인하면 자동 철회. 7일 후 계정 정리는 구현 전) | 최기완 | VIEW-11 | pages/MyPage | POST · DELETE /api/v1/users/me/withdrawal | user, auth | users, account_status_histories, user_tokens |
 | AUTH-05 | 비밀번호 재설정 | 유다연 | VIEW-04 | pages/Auth | POST /api/v1/auth/email-code · /auth/email-verify · /auth/password-reset | auth | users (인증코드는 백엔드 메모리) |
 | AUTH-06 | 비밀번호 변경(마이페이지) | 최기완 | VIEW-11 | pages/MyPage | POST /api/v1/auth/email-code · /auth/email-verify · PATCH /auth/password | auth | users (인증코드는 백엔드 메모리) |
 | CF-00-01 | 공통 헤더 및 메뉴 이동 | 유다연 | 공통 | components/common, router | POST /api/v1/auth/logout | global/security | (저장 없음) |
@@ -66,18 +66,18 @@
 | CF-06-04 | AI 결과 검증 | 박준성 | VIEW-08 | pages/AiPlanner | POST /api/v1/ai-planner | aiplanner | (저장 없음) |
 | CF-06-05 | 플랜 저장 및 다이어리 이동 | 박준성 | VIEW-08·07 | pages/AiPlanner, pages/Planner | POST /api/v1/ai-planner | aiplanner | target_exams, planner_bars, planner_milestones |
 | CF-05-01 | 합격수기 목록 조회 | 최기완 | VIEW-09 | pages/PassStory | GET /api/v1/pass-stories | passstory | pass_stories |
-| CF-05-02 | 합격수기 검색·정렬 | 최기완 | VIEW-09 | pages/PassStory | GET /api/v1/pass-stories?keyword=&sort= | passstory | pass_stories |
+| CF-05-02 | 합격수기 검색·정렬 (자격증 이름 → 종목코드로 검색, 최신순만. `keyword` 서버 검색은 구현 전) | 최기완 | VIEW-09·10 | pages/PassStory, components/passstory | GET /api/v1/options/qualifications?query= → GET /api/v1/pass-stories?jmcds=&sort=LATEST | option, passstory | qualifications, pass_stories |
 | CF-05-03 | 전체보기·내가 쓴 글 보기 | 최기완 | VIEW-09·11 | pages/PassStory, pages/MyPage | GET /api/v1/pass-stories?mine= | passstory | pass_stories |
 | CF-05-04 | 저격 등급 대시보드 | 최기완 | VIEW-09 | pages/PassStory | GET /api/v1/ranks/me | rank | pass_stories, user_ranks |
 | CF-05-05 | 카드·상세 조회 | 최기완 | VIEW-09·10 | pages/PassStory | GET /api/v1/pass-stories · /pass-stories/{id} | passstory | pass_stories |
-| CF-05-06 | 합격수기 등록 | 최기완 | VIEW-10 | pages/PassStory | POST /api/v1/pass-stories | passstory | pass_stories |
+| CF-05-06 | 합격수기 등록 (한 계정은 자격증마다 1개, 삭제한 글 제외. 중복이면 DUPLICATE) | 최기완 | VIEW-10 | pages/PassStory | POST /api/v1/pass-stories | passstory, rank | pass_stories (`ux_pass_stories_user_cert_active`), user_ranks |
 | CF-05-07 | 합격수기 수정 | 최기완 | VIEW-10 | pages/PassStory | PUT /api/v1/pass-stories/{id} | passstory | pass_stories |
 | CF-05-08 | 합격수기 삭제 | 최기완 | VIEW-09·10 | pages/PassStory | DELETE /api/v1/pass-stories/{id} | passstory | pass_stories |
 | CF-05-09 | 합격수기 신고 | 최기완 | VIEW-10 | pages/PassStory | POST /api/v1/pass-stories/{id}/reports | report | pass_story_reports, pass_story_moderation_logs |
-| CF-05-10 | 숨김 안내 및 수정 요청 | 최기완 | VIEW-09·11 | pages/PassStory, pages/MyPage | GET /api/v1/pass-stories?mine=true | passstory | pass_stories |
+| CF-05-10 | 숨김 안내 및 수정 요청 (숨김 확정 글 수정 → 재검토 대기, 확정 전·재검토 대기는 수정 불가) | 최기완 | VIEW-09·10·11 | pages/PassStory, pages/MyPage | GET /api/v1/pass-stories?mine=true&hidden=true·false · /pass-stories/{id} · PUT /pass-stories/{id} | passstory, report | pass_stories, pass_story_moderation_logs |
 | CF-05-11 | 페이지네이션 | 최기완 | VIEW-09 | pages/PassStory | GET /api/v1/pass-stories?page=&size= | passstory | (저장 없음) |
 | CF-05-12 | 등급 승급 알림 팝업 | 최기완 | VIEW-09 | pages/PassStory | POST /api/v1/pass-stories (응답에 이전·새 등급) | rank | user_ranks (등록 응답의 이전·새 등급) |
-| CF-05-13 | 내 신고내역 | 최기완 | VIEW-11 | pages/MyPage | GET /api/v1/users/me/reports | report | pass_story_reports |
+| CF-05-13 | 내 신고내역 (숨김 확정 횟수, 숨김 확정 · 검토 중 목록. 삭제한 글은 숨김 확정 신고만 남김) | 최기완 | VIEW-11 | pages/MyPage | GET /api/v1/users/me/reports?status=CONFIRMED·PENDING | report | pass_story_reports, pass_stories |
 | ADMIN-02 | 회원 목록·상세·정보 정정 | 황정규 | VIEW-15 | pages/Admin | GET /api/v1/admin/users · /admin/users/{id} · PATCH /admin/users/{id} | admin, user | users, admin_audit_logs |
 | ADMIN-03 | 공지사항 관리 | 황정규 | VIEW-16 | pages/Admin | POST /api/v1/admin/notices · PUT · DELETE /admin/notices/{id} (목록·상세는 CS-02 API) | admin, support | notices, admin_audit_logs |
 | ADMIN-04 | 1:1 문의 관리 | 황정규 | VIEW-17 | pages/Admin | GET /api/v1/admin/inquiries · /admin/inquiries/{id} · POST /admin/inquiries/{id}/answer | admin, support | inquiries, inquiry_answers, admin_audit_logs |

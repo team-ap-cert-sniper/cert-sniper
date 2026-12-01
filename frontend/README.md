@@ -59,13 +59,14 @@
    ├─ 📁 constants/
    │  ├─ 📄 grades.js                 ★ 학년 (1~6학년·졸업·비재학)
    │  ├─ 📄 qualification.js          ★ 자격구분·등급
-   │  ├─ 📄 rank.js                   ★ 저격 등급·아이콘
+   │  ├─ 📄 rank.js                   ★ 저격 등급·아이콘 (사용 안 함: 등급 이름은 `components/passstory/labels.js`)
    │  ├─ 📄 report.js                 ★ 신고 사유 5개
    │  └─ 📄 inquiry.js                ★ 문의 유형 5개
    ├─ 📁 styles/                      [유다연]
    │  ├─ 📄 global.css                ★
    │  ├─ 📄 variables.css             ★ 색·글꼴·간격
    │  ├─ 📄 recommend.css · trend.css · qualification-detail.css  [이은아]
+   │  ├─ 📄 passstory.css · mypage.css  저격왕·마이페이지 화면 [최기완]                     CF-05-01~13, AUTH-03·04·06
    │  └─ 📄 support.css               고객센터 화면 (.support 아래로 범위 지정) [황정규]          CS-01~05
    └─ 📁 components/common/           [컴포넌트마다 담당]
       ├─ 📄 Header.jsx             [유다연] ★ 로고·메뉴·로그인/마이페이지·로그아웃 확인, ADMIN이면 마이페이지 옆 관리자 페이지 버튼        CF-00-01
@@ -152,21 +153,22 @@
 │  └─ 📁 components/
 │     └─ 📄 SurveyStep.jsx                설문 한 단계 (7단계 공통 틀)                     CF-06-02
 ├─ 📁 PassStory/ [최기완]                  VIEW-09~10
-│  ├─ 📄 PassStoryListPage.jsx            /pass-stories  등급 대시보드·목록·검색·내 글      CF-05-01~04·11·12
-│  ├─ 📄 PassStoryDetailPage.jsx          /pass-stories/:id  상세·신고·수정·삭제           CF-05-05·08·09
-│  ├─ 📄 PassStoryFormPage.jsx            /pass-stories/new · /:id/edit                  CF-05-06·07
+│  ├─ 📄 PassStoryListPage.jsx            /pass-stories?mine=&q=&page=  등급 대시보드·목록·자격증 이름 검색·내 글  CF-05-01~04·11·12
+│  ├─ 📄 PassStoryDetailPage.jsx          /pass-stories/:id  상세·옆 목록(보던 목록 유지)·신고(타인 공개 글)·수정·삭제  CF-05-05·08·09
+│  ├─ 📄 PassStoryFormPage.jsx            /pass-stories/new · /:id/edit  자격증별 1개(중복이면 안내)  CF-05-06·07
 │  └─ 📁 components/
 │     ├─ 📄 RankDashboard.jsx             등급 대시보드                                    CF-05-04
 │     ├─ 📄 RankUpModal.jsx               승급 팝업                                        CF-05-12
+│     ├─ 📄 DeleteModal.jsx               삭제 확인 팝업                                   CF-05-08
 │     └─ 📄 ReportModal.jsx               신고 팝업                                        CF-05-09
 ├─ 📁 MyPage/ [최기완]                     VIEW-11  /mypage?tab=
-│  ├─ 📄 MyPage.jsx                       탭 틀
+│  ├─ 📄 MyPage.jsx                       왼쪽 메뉴(회원정보·자격증·활동·계정 관리)·닉네임·이메일, 경로 표시, `?tab=` 전환
 │  └─ 📁 components/
 │     ├─ 📄 ProfileTab.jsx                회원정보 조회·수정(학력·보유 자격증, 직무·관심 없음)  AUTH-03
-│     ├─ 📄 PasswordTab.jsx               비밀번호 변경 (이메일 인증)                       AUTH-06
+│     ├─ 📄 PasswordTab.jsx               비밀번호 변경 (이메일 인증 + 현재 비밀번호)       AUTH-06
 │     ├─ 📄 FavoriteTab.jsx               관심 자격증·AI 플래너 만들기                      CF-03-02·09
-│     ├─ 📄 MyPostTab.jsx                 내 작성글·숨김 안내                               CF-05-03·10
-│     ├─ 📄 MyReportTab.jsx               신고당한 내역                                     CF-05-13
+│     ├─ 📄 MyPostTab.jsx                 내 작성글: 공개 중인 글 · 숨김 처리된 글(숨김·재검토 대기) 전환, 숨김 안내  CF-05-03·10
+│     ├─ 📄 MyReportTab.jsx               신고내역: 숨김 확정 횟수·제재 기준, 숨김 확정 · 검토 중(숨김) 목록  CF-05-13
 │     └─ 📄 WithdrawTab.jsx               탈퇴·철회                                         AUTH-04
 ├─ 📁 Support/ [황정규]                    VIEW-12~13  /support?menu=
 │  ├─ 📄 SupportPage.jsx                  왼쪽 메뉴 틀                                      CS-01
@@ -207,9 +209,12 @@
 │  ├─ 📄 MiniCalendar.jsx                 작은 캘린더 (메인 패널 · 플래너)                 CF-04-03
 │  └─ 📄 DailyQuote.jsx                   오늘의 사자성어 (GET /api/v1/daily-idiom, 한국시간 기준 공통)          CF-00-04, CF-04-19
 └─ 📁 passstory/ [최기완]
-   ├─ 📄 PassStoryCard.jsx                카드 (저격왕 목록 · 추천 페이지 미리보기)         CF-05-05, CF-01-12
-   ├─ 📄 RankBadge.jsx                    닉네임 옆 등급 아이콘 (저격왕 · 관리자)          CF-05-04
-   └─ 📄 HiddenNotice.jsx                 숨김 안내 (저격왕 · 마이페이지 · 관리자)         CF-05-10
+   ├─ 📄 PassStoryCard.jsx                카드 (저격왕 목록·상세 옆 목록 · 마이페이지 내 작성글)  CF-05-03·05
+   ├─ 📄 RankBadge.jsx                    닉네임 옆 등급 아이콘 (저격왕 · 마이페이지 회원정보 · 추천 미리보기 · 관리자)  CF-05-04, CF-01-12
+   ├─ 📄 HiddenNotice.jsx                 숨김 안내 (저격왕 상세·수정 · 마이페이지 내 작성글)  CF-05-10
+   ├─ 📄 fetchStories.js                  목록·상세 옆 목록 공용 조회 (자격증 이름 → 종목코드 → `?jmcds=`)  CF-05-01·02
+   ├─ 📄 labels.js                        등급·글 상태·신고 사유·신고 처리 상태·입력 항목 표시 이름 (저격왕 · 마이페이지 · 추천 · 관리자)
+   └─ 📄 utils.js                         API 오류 문구 `errorMessage`, 본문 줄바꿈 ↔ HTML 변환 (오류 문구는 추천·자격증 상세·마이페이지에서도 사용)
 ```
 
 ## 🧩 다른 담당의 컴포넌트·API를 쓰는 곳
@@ -222,8 +227,8 @@
 | Recommend · QualificationDetail · TrendList (이은아) | `passstory/utils`의 오류 문구 함수 (최기완), `common/Loading` (박준성) | CF-01-05, CF-02-01·08 |
 | Planner (박준성) | `optionApi` 종목명 검색 · `examScheduleApi` 회차 (이은아) | CF-03-03, CF-04-09·14 |
 | AiPlanner (박준성) | `examScheduleApi` 시험일 회차 · `qualificationApi` 자격증명 (이은아) | CF-06-01·02 |
-| PassStory (최기완) | `optionApi` 자격증 검색 · `qualificationApi` 시험과목 (이은아) | CF-05-02·06 |
-| MyPage (최기완) | `authApi` 비밀번호 변경 (유다연), `optionApi` 학력·자격증 (이은아), `common/EmailVerifyField` | AUTH-03·06 |
+| PassStory (최기완) | `optionApi` 자격증 검색, `common/SearchSelect`·`EmptyState` (이은아), `common/AlertModal`·`ConfirmModal`·`FieldError` (유다연), `common/Loading` (박준성), `constants/report`·`utils/date` | CF-05-02·05·06·09 |
+| MyPage (최기완) | `authApi` 비밀번호 변경, `common/EmailVerifyField`·`AlertModal`·`ConfirmModal`·`FieldError`, `utils/authRules` (유다연), `optionApi` 학력·자격증, `common/SearchSelect`·`EmptyState`, `Recommend/components/RecommendCard`의 `BookmarkIcon`·`recommend.css` (이은아), `common/Loading` (박준성), `constants/grades`·`utils/date`·`store/authStore` | AUTH-03·04·06, CF-03-09 |
 | Support (황정규) | `common/Pagination` (최기완), `common/AlertModal`·`FieldError` (유다연), `common/EmptyState` (이은아), `common/Loading` (박준성), `constants/inquiry`·`utils/date` | CS-02·04·05 |
 | Admin (황정규) | `passstory/RankBadge`·`labels` (최기완), `common/Pagination` (최기완), `common/ConfirmModal`·`AlertModal`·`FieldError` · `authApi` 로그아웃 (유다연), `common/EmptyState` (이은아), `common/Loading` (박준성), `supportApi` 공지 목록·상세, `constants/inquiry`·`grades`·`utils/date` | ADMIN-02~07·10·11 |
 
@@ -284,14 +289,19 @@
 | VIEW-09 | 글쓰기 | `/pass-stories/new` (목록 오른쪽 위 버튼) | CF-05-06 |
 | VIEW-09 | 전체보기 · 내가 쓴 글 보기 | 같은 화면 목록 전환 | CF-05-03 |
 | VIEW-09 | 등록 후 등급이 오르면 | 승급 팝업 → 확인 | CF-05-12 |
-| VIEW-10 | 상세 수정 · 삭제 (본인) | `/pass-stories/:id/edit` · 확인 팝업 → `/pass-stories` | CF-05-07·08 |
-| VIEW-10 | 상세 신고하기 (타인) | 신고 팝업 → 즉시 숨김 | CF-05-09 |
-| VIEW-10 | 목록으로 돌아가기 · 작성 취소 확인 | `/pass-stories` · 이전 화면 | CF-05-05·06·07 |
-| VIEW-10 | 등록 완료 | `/pass-stories` | CF-05-06·12 |
+| VIEW-10 | 상세 수정 (본인, 공개 글·숨김 확정 글만) · 삭제 (본인) | `/pass-stories/:id/edit` · 삭제 확인 팝업 → `/pass-stories` | CF-05-07·08 |
+| VIEW-10 | 상세 신고하기 (타인 공개 글만) | 신고 팝업 → 즉시 숨김 (이미 신고·숨김 글이면 안내 팝업) | CF-05-09 |
+| VIEW-10 | 상세 옆 목록 카드 | 그 글 상세 (보던 목록의 검색·내 글·쪽 유지) | CF-05-05 |
+| VIEW-10 | 목록으로 · 작성 취소 확인 | 보던 목록 `/pass-stories?mine=&q=&page=` · 이전 화면 | CF-05-05·06·07 |
+| VIEW-10 | 등록 완료 (같은 자격증 글이 있으면 등록 안 되고 안내) | `/pass-stories` (승급이면 승급 팝업) | CF-05-06·12 |
 | VIEW-10 | 수정 완료 | 그 글 상세 `/pass-stories/:id` | CF-05-07 |
 | VIEW-11 | 회원정보 보유 자격증 | `/qualifications/:jmcd` | AUTH-03 |
 | VIEW-11 | 관심 자격증 상세보기 · AI 플래너 만들기 | `/qualifications/:jmcd` · `/ai-planner?jmcd=` | CF-03-09 |
-| VIEW-11 | 내 작성글 · 숨김 글 수정 | `/pass-stories/:id` · `/pass-stories/:id/edit` | CF-05-03·10 |
+| VIEW-11 | 왼쪽 메뉴 | 같은 화면 탭 전환 (`/mypage?tab=`) | AUTH-03 |
+| VIEW-11 | 내 작성글 공개 중인 글 · 숨김 처리된 글 | 같은 화면 목록 전환 (1쪽부터) | CF-05-03·10 |
+| VIEW-11 | 내 작성글 카드 · 글이 없을 때 합격수기 쓰러 가기 | `/pass-stories/:id` (숨김 확정 글은 상세에서 수정) · `/pass-stories/new` | CF-05-03·10 |
+| VIEW-11 | 신고내역 자격증 이름 | `/pass-stories/:id` | CF-05-13 |
+| VIEW-11 | 관심 자격증이 없을 때 자격증 추천 받으러 가기 | `/recommend` | CF-03-09 |
 | VIEW-11 | 회원정보 수정 저장 · 탈퇴 철회 | 같은 화면 + 완료 안내 | AUTH-03·04 |
 | VIEW-11 | 비밀번호 변경 완료 팝업 | 로그아웃 → `/login` (모든 기기 로그인 해제) | AUTH-06 |
 | VIEW-11 | 회원 탈퇴 완료 팝업 | 로그아웃 → `/` | AUTH-04 |
