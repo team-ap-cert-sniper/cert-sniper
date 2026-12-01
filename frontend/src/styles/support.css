@@ -20,10 +20,20 @@
   --support-error-soft: #ffdad6;
   --support-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 
+  /* 안쪽 글자·간격 배율. 메뉴 칸 폭도 같은 비율로 키움 */
+  --support-zoom: 1.1;
+  /* 틀 아래 공백. 첫 화면 맨 아래에 공백이 보이고, 푸터는 그 바로 아래(스크롤해야 보임)에 옴 */
+  --support-bottom-gap: 40px;
+
   display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
-  min-height: 720px;
-  margin: calc(-1 * var(--space-lg)) calc(-1 * var(--space-md));
+  grid-template-columns: calc(260px * var(--support-zoom)) minmax(0, 1fr);
+  /* 화면 높이 − 공통 헤더(84px) − 아래 공백 */
+  min-height: max(560px, calc(100vh - 84px - var(--support-bottom-gap)));
+  /* 위는 헤더에 붙임. 아래는 .container 기본 여백(24px)과 합쳐 공백 40px이 되게 함 */
+  margin: calc(-1 * var(--space-lg)) calc(-1 * var(--space-md)) calc(var(--support-bottom-gap) - var(--space-lg));
+  overflow: hidden;
+  /* 큰 틀 모서리는 안쪽 카드(.support-card)와 같은 8px */
+  border-radius: 8px;
   background: var(--support-bg);
   color: var(--support-ink);
 }
@@ -43,6 +53,12 @@
 }
 
 /* 왼쪽 메뉴 */
+/* 메뉴·본문 안의 글자·간격·아이콘을 같은 비율로 키움 (큰 틀의 폭·여백은 그대로) */
+.support__aside,
+.support__main {
+  zoom: var(--support-zoom);
+}
+
 .support__aside {
   padding: 24px 0;
   border-right: 1px solid var(--support-line);
@@ -1084,6 +1100,8 @@
 /* 좁은 화면 */
 @media (max-width: 900px) {
   .support {
+    --support-zoom: 1;
+
     grid-template-columns: 1fr;
   }
 
