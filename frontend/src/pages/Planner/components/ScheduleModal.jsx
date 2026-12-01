@@ -35,7 +35,7 @@ const toCard = (bar) => ({
   start: bar.start_date,
   end: bar.end_date,
   single: bar.is_single_day,
-  // 휴식(AI가 넣은 쉬는 날)은 화면에 보이지 않게 두고 그대로 유지
+  // AI 일정의 공부하지 않는 날(휴식 표시)은 화면에 보이지 않게 두고 그대로 유지
   milestones: bar.milestones
     .filter((milestone) => !milestone.is_rest)
     .map((milestone) => ({
@@ -523,7 +523,7 @@ export default function ScheduleModal({
                   </button>
                 )}
                 {card.restCount > 0 && (
-                  <p className="schedule-card__hint">쉬는 날 {card.restCount}일은 그대로 유지됩니다.</p>
+                  <p className="schedule-card__hint">공부하지 않는 날 {card.restCount}일은 그대로 유지됩니다.</p>
                 )}
 
                 <div className="schedule-card__footer">

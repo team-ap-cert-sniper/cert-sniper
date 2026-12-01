@@ -6,6 +6,7 @@ import '@/styles/day-schedule.css';
 /**
  * 그날의 일정 목록 (CF-04-03·CF-00-04, 메인·플래너 사이드바 공통)
  * 목표 자격증별 → 개인 일정 순으로, 그날 할 일(세부 일정, 없으면 일정바 이름)을 보여 준다.
+ * AI 일정에서 공부하지 않는 날(설문에서 고르지 않은 요일)도 세부 일정이 없는 날처럼 일정바 이름이 나온다
  * date: 'YYYY-MM-DD', refreshKey: 바뀌면 다시 불러온다 (플래너에서 일정을 고친 뒤)
  * 로그인 전에는 서버를 부르지 않는다 (메인 화면에서 로그인 팝업이 뜨지 않게)
  */
@@ -53,9 +54,7 @@ export default function DaySchedule({ date, refreshKey = 0 }) {
           <p className="day-schedule__name">{group.name}</p>
           <ul className="day-schedule__items">
             {group.items.map((item, index) => (
-              <li key={`${index}-${item}`} className={item === '휴식' ? 'is-rest' : undefined}>
-                {item}
-              </li>
+              <li key={`${index}-${item}`}>{item}</li>
             ))}
           </ul>
         </li>

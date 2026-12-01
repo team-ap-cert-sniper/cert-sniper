@@ -449,6 +449,21 @@ class PlannerServiceTest {
     }
 
     @Test
+    void 공부하지_않는_날은_휴식_대신_일정바_이름() {
+        PlannerBar study = bar(1L, D1, D1.plusDays(5));
+        when(barRepo.findOverlapping(1L, D1, D1)).thenReturn(List.of(study));
+        when(milestoneRepo.findAllByBarIdInAndPointDateBetweenOrderByPointDateAscIdAsc(any(), any(), any()))
+                .thenReturn(List.of(PlannerMilestone.create(1L, 1L, D1, "휴식", true, "AI")));
+        when(targetExamService.getTargetExams(1L)).thenReturn(List.of(
+                new TargetExamResponse(10L, "1320", "정보처리기사", 7L, D1.plusDays(30), "D-30", "#E5484D")));
+        when(personalRepo.findAllByUserIdOrderByIdAsc(1L)).thenReturn(List.of());
+
+        TodayScheduleResponse res = service.getTodaySchedule(1L, D1);
+
+        assertEquals(List.of(study.getTitle()), res.groups().get(0).items());
+    }
+
+    @Test
     void 그날_일정이_없으면_빈_목록() {
         when(barRepo.findOverlapping(1L, D1, D1)).thenReturn(List.of());
 

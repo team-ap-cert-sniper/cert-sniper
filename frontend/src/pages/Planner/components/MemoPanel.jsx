@@ -15,22 +15,50 @@ const TOOLS = [
 /** 서버와 같은 방식으로 센 글자: 서식·줄바꿈을 빼고 공백은 하나로 */
 const plainText = (element) => (element?.innerText ?? '').replace(/\s+/g, ' ').trim();
 
+/** 메모를 서버에 반영 (비어 있으면 삭제). 저장된 메모를 돌려준다 */
+async function persist(targetExamId, memo, text, html) {
+  if (!text) {
+    if (memo.id) await deleteMemo(targetExamId);
+    return EMPTY_MEMO;
+  }
+  return saveMemo(targetExamId, {
+    content_text: text,
+    content_html: html,
+    version: memo.id ? memo.version : null,
+  });
+}
+
 /**
- * 목표 자격증별 메모 (CF-04-12). 토글로 펼치고, 수정을 누르면 서식 도구가 나온다.
- * 완료나 접기(토글)를 누르면 저장한다. 내용을 모두 지우고 저장하면 메모를 삭제한다.
+ * 수정하다가 다른 자격증으로 바꾸면(이 메모 칸이 사라지면) 자동 저장한다.
+ * 그 저장이 끝나기 전에 같은 자격증으로 돌아오면 저장이 끝난 뒤에 불러오도록 기다린다
+ */
+const pendingSaves = new Map();
+
+/**
+ * 목표 자격증별 메모 (CF-04-12). 항상 펼쳐 두고, 높이는 고정 (내용이 길면 칸 안에서 스크롤).
+ * 분홍 제목 줄과 입력 칸 사이 줄: 왼쪽 서식 도구(수정 중), 오른쪽 끝 글자 수 · 취소 · 완료 (보기 중에는 수정).
+ * 500자를 넘게는 쓸 수 없고, 비우고 저장하면 메모를 삭제한다.
  */
 export default function MemoPanel({ targetExamId, name }) {
-  const [open, setOpen] = useState(false);
   const [memo, setMemo] = useState(null);
   const [editing, setEditing] = useState(false);
   const [length, setLength] = useState(0);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
   const editorRef = useRef(null);
+  // 500자 안쪽이었던 마지막 내용 (넘치면 이걸로 되돌린다)
+  const lastValidHtml = useRef('');
+  // 자동 저장에 쓰는 최신 상태 (화면이 사라질 때는 editorRef가 이미 비어 있어서 따로 들고 있는다)
+  const latest = useRef({ editing: false, memo: null, html: '', targetExamId });
+
+  useEffect(() => {
+    latest.current = { ...latest.current, editing, memo, targetExamId };
+  });
 
   useEffect(() => {
     let ignore = false;
-    getMemo(targetExamId)
+    (pendingSaves.get(targetExamId) ?? Promise.resolve())
+      .then(() => getMemo(targetExamId))
       .then((data) => {
         if (!ignore) setMemo(data);
       })
@@ -44,13 +72,59 @@ export default function MemoPanel({ targetExamId, name }) {
     };
   }, [targetExamId]);
 
+  // 수정 중에 다른 자격증으로 바꾸거나 플래너를 떠나면, 바뀐 내용이 있을 때만 자동 저장
+  useEffect(() => {
+    const state = latest;
+    return () => {
+      const { editing: wasEditing, memo: saved, html, targetExamId: examId } = state.current;
+      if (!wasEditing || !saved || html === (saved.content_html ?? '')) return;
+      const box = document.createElement('div');
+      box.innerHTML = html;
+      const text = (box.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_LENGTH);
+      const task = persist(examId, saved, text, html)
+        .catch(() => {})
+        .finally(() => pendingSaves.delete(examId));
+      pendingSaves.set(examId, task);
+    };
+  }, []);
+
   // 수정을 시작하면 저장된 내용을 편집 칸에 채운다
   useEffect(() => {
-    if (editing && editorRef.current) {
-      editorRef.current.innerHTML = memo?.content_html ?? '';
-      editorRef.current.focus();
-    }
+    const editor = editorRef.current;
+    if (!editing || !editor) return undefined;
+    editor.innerHTML = memo?.content_html ?? '';
+    lastValidHtml.current = editor.innerHTML;
+    latest.current.html = editor.innerHTML;
+    editor.focus();
+
+    // 500자가 찼으면 더 입력되지 않게 막는다 (한글 조합 중에는 막지 않고, 조합이 끝난 뒤에 넘친 부분을 되돌린다)
+    const blockOverflow = (event) => {
+      if (event.isComposing || !event.inputType.startsWith('insert')) return;
+      const selection = window.getSelection();
+      const selected = selection && !selection.isCollapsed ? selection.toString().length : 0;
+      if (plainText(editor).length - selected >= MAX_LENGTH) event.preventDefault();
+    };
+    editor.addEventListener('beforeinput', blockOverflow);
+    return () => editor.removeEventListener('beforeinput', blockOverflow);
   }, [editing, memo]);
+
+  /** 입력할 때마다: 500자를 넘으면 직전 내용으로 되돌리고 커서를 끝으로 */
+  const keepWithinLimit = (event) => {
+    const editor = editorRef.current;
+    if (!editor || event.nativeEvent?.isComposing) return;
+    if (plainText(editor).length > MAX_LENGTH) {
+      editor.innerHTML = lastValidHtml.current;
+      const range = document.createRange();
+      range.selectNodeContents(editor);
+      range.collapse(false);
+      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.addRange(range);
+    } else {
+      lastValidHtml.current = editor.innerHTML;
+    }
+    latest.current.html = editor.innerHTML;
+    setLength(plainText(editor).length);
+  };
 
   const startEdit = () => {
     setMessage('');
@@ -63,160 +137,122 @@ export default function MemoPanel({ targetExamId, name }) {
     setEditing(false);
   };
 
-  /** 저장 (성공하면 true). 비어 있으면 삭제, 500자를 넘으면 저장하지 않는다 */
   const save = async () => {
-    const text = plainText(editorRef.current);
-    if (text.length > MAX_LENGTH) {
-      setMessage(`메모는 ${MAX_LENGTH}자까지 쓸 수 있습니다.`);
-      return false;
-    }
     setSaving(true);
     try {
-      if (!text) {
-        if (memo.id) await deleteMemo(targetExamId);
-        setMemo(EMPTY_MEMO);
-      } else {
-        const saved = await saveMemo(targetExamId, {
-          content_text: text,
-          content_html: editorRef.current.innerHTML,
-          version: memo.id ? memo.version : null,
-        });
-        setMemo(saved);
-      }
+      const saved = await persist(
+        targetExamId,
+        memo,
+        plainText(editorRef.current).slice(0, MAX_LENGTH),
+        editorRef.current.innerHTML,
+      );
+      setMemo(saved);
       setMessage('');
       setEditing(false);
-      return true;
     } catch (e) {
       setMessage(e.response?.data?.message ?? '메모를 저장하지 못했습니다. 다시 시도해 주세요.');
-      return false;
     } finally {
       setSaving(false);
     }
   };
 
-  /** 토글: 수정 중에 접으면 바뀐 내용이 있을 때만 저장하고 접는다 */
-  const toggle = async () => {
-    if (!open) {
-      setOpen(true);
-      return;
-    }
-    if (editing) {
-      const changed = editorRef.current?.innerHTML !== (memo?.content_html ?? '');
-      if (changed && !(await save())) return;
-      setEditing(false);
-    }
-    setOpen(false);
-  };
-
   const applyTool = (command) => {
     document.execCommand(command);
-    setLength(plainText(editorRef.current).length);
+    keepWithinLimit({});
   };
 
-  // 붙여넣기는 글자만 (다른 곳의 서식·태그가 섞이지 않게)
+  // 붙여넣기는 글자만, 남은 글자 수만큼만 (다른 곳의 서식·태그가 섞이지 않게)
   const pastePlainText = (event) => {
     event.preventDefault();
-    document.execCommand('insertText', false, event.clipboardData.getData('text/plain'));
+    const selection = window.getSelection();
+    const selected = selection && !selection.isCollapsed ? selection.toString().length : 0;
+    const room = Math.max(0, MAX_LENGTH - plainText(editorRef.current).length + selected);
+    const text = event.clipboardData.getData('text/plain').slice(0, room);
+    if (text) document.execCommand('insertText', false, text);
   };
 
   return (
     <section className="planner-card planner-memo">
       <div className="planner-memo__header">
         <h2 className="planner-memo__title">{name} 메모</h2>
-        <button
-          type="button"
-          className={`planner-memo__toggle${open ? ' is-open' : ''}`}
-          onClick={toggle}
-          disabled={saving}
-          aria-expanded={open}
-          aria-label={open ? '메모 접기' : '메모 펼치기'}
-        >
-          ⌄
-        </button>
       </div>
 
-      {open && (
-        <div className="planner-memo__body">
-          {memo === null && <p className="planner-memo__empty">메모를 불러오는 중입니다.</p>}
-
-          {memo !== null && editing && (
-            <>
-              <div className="planner-memo__toolbar" role="toolbar" aria-label="메모 서식">
-                {TOOLS.map((tool) => (
-                  <button
-                    key={tool.command}
-                    type="button"
-                    className={`planner-memo__tool planner-memo__tool--${tool.command}`}
-                    title={tool.title}
-                    aria-label={tool.title}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => applyTool(tool.command)}
-                  >
-                    {tool.label}
-                  </button>
-                ))}
-              </div>
-              <div
-                ref={editorRef}
-                className="planner-memo__editor"
-                contentEditable
-                suppressContentEditableWarning
-                role="textbox"
-                aria-multiline="true"
-                aria-label={`${name} 메모 내용`}
-                onInput={() => setLength(plainText(editorRef.current).length)}
-                onPaste={pastePlainText}
-              />
-            </>
-          )}
-
-          {memo !== null && !editing && (
-            <div className="planner-memo__view">
-              {memo.content_html ? (
-                // 서버가 허용한 서식만 남겨서 저장한 HTML (HtmlSanitizer)
-                <div className="planner-memo__content" dangerouslySetInnerHTML={{ __html: memo.content_html }} />
-              ) : (
-                <p className="planner-memo__empty">아직 메모가 없어요. 수정을 눌러 공부 계획이나 다짐을 적어 보세요.</p>
-              )}
-            </div>
-          )}
-
-          {message && <p className="planner-memo__message">{message}</p>}
-
-          {memo !== null && (
-            <div className="planner-memo__footer">
-              {editing ? (
-                <>
-                  <span className={`planner-memo__count${length > MAX_LENGTH ? ' is-over' : ''}`}>
-                    {length} / {MAX_LENGTH} 자
-                  </span>
-                  <div className="planner-memo__actions">
-                    <button type="button" className="planner-memo__button" onClick={cancelEdit} disabled={saving}>
-                      취소
-                    </button>
-                    <button
-                      type="button"
-                      className="planner-memo__button planner-memo__button--primary"
-                      onClick={save}
-                      disabled={saving || length > MAX_LENGTH}
-                    >
-                      {saving ? '저장 중' : '완료'}
-                    </button>
-                  </div>
-                </>
-              ) : (
+      {/* 제목 줄과 입력 칸 사이: 왼쪽 서식 도구, 오른쪽 끝 버튼 */}
+      <div className="planner-memo__bar">
+        {editing && (
+          <div className="planner-memo__toolbar" role="toolbar" aria-label="메모 서식">
+            {TOOLS.map((tool) => (
+              <button
+                key={tool.command}
+                type="button"
+                className={`planner-memo__tool planner-memo__tool--${tool.command}`}
+                title={tool.title}
+                aria-label={tool.title}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => applyTool(tool.command)}
+              >
+                {tool.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="planner-memo__actions">
+          {message && <span className="planner-memo__message">{message}</span>}
+          {memo !== null &&
+            (editing ? (
+              <>
+                <span className={`planner-memo__count${length >= MAX_LENGTH ? ' is-full' : ''}`}>
+                  {length} / {MAX_LENGTH}자
+                </span>
+                <button type="button" className="planner-memo__button" onClick={cancelEdit} disabled={saving}>
+                  취소
+                </button>
                 <button
                   type="button"
-                  className="planner-memo__button planner-memo__button--primary planner-memo__edit"
-                  onClick={startEdit}
+                  className="planner-memo__button planner-memo__button--primary"
+                  onClick={save}
+                  disabled={saving}
                 >
-                  수정
+                  {saving ? '저장 중' : '완료'}
                 </button>
-              )}
-            </div>
-          )}
+              </>
+            ) : (
+              <button type="button" className="planner-memo__button planner-memo__button--primary" onClick={startEdit}>
+                수정
+              </button>
+            ))}
         </div>
-      )}
+      </div>
+
+      <div className="planner-memo__area">
+        {memo === null && <p className="planner-memo__empty">메모를 불러오는 중입니다.</p>}
+
+        {memo !== null && editing && (
+          <div
+            ref={editorRef}
+            className="planner-memo__editor"
+            contentEditable
+            suppressContentEditableWarning
+            role="textbox"
+            aria-multiline="true"
+            aria-label={`${name} 메모 내용 (최대 ${MAX_LENGTH}자)`}
+            onInput={keepWithinLimit}
+            onCompositionEnd={keepWithinLimit}
+            onPaste={pastePlainText}
+          />
+        )}
+
+        {memo !== null && !editing && (
+          <div className="planner-memo__view">
+            {memo.content_html ? (
+              // 서버가 허용한 서식만 남겨서 저장한 HTML (HtmlSanitizer)
+              <div className="planner-memo__content" dangerouslySetInnerHTML={{ __html: memo.content_html }} />
+            ) : (
+              <p className="planner-memo__empty">아직 메모가 없어요. 수정을 눌러 공부 계획이나 다짐을 적어 보세요.</p>
+            )}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

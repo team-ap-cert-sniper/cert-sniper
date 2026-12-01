@@ -17,6 +17,9 @@ const bucketOf = (date) => addDays(BUCKET_BASE, Math.floor(diffDays(BUCKET_BASE,
 /** 이만큼 움직여야 끌기로 본다 (그보다 적으면 클릭), ‹ › 버튼으로 7일 넘길 때 움직이는 시간 */
 const DRAG_START_PX = 8;
 const MOVE_MS = 260;
+/** 작은 캘린더에서 날짜를 골라 옮길 때: 미끄러지는 시간, 멀리 떨어져 있으면 이 일수만큼 앞에서부터 미끄러진다 */
+const JUMP_MS = 450;
+const JUMP_RUN_DAYS = 14;
 
 /** 날짜 ↔ 숫자 (BUCKET_BASE부터 며칠째). 보이는 위치를 소수로 다루기 위해 쓴다 */
 const toDay = (date) => diffDays(BUCKET_BASE, date);
@@ -72,10 +75,11 @@ export default function Timeline({
    */
   const pickKey = `${selectedDate}#${calendarPick}`;
   const [shownPick, setShownPick] = useState(pickKey);
+  const [jump, setJump] = useState(null); // 옮겨 갈 위치 (아래 효과에서 부드럽게 이동)
   if (pickKey !== shownPick) {
     setShownPick(pickKey);
     const day = toDay(selectedDate);
-    if (day < position || day + 1 > position + VIEW_DAYS) setPosition(toDay(weekStart(selectedDate)));
+    if (day < position || day + 1 > position + VIEW_DAYS) setJump({ to: toDay(weekStart(selectedDate)), key: pickKey });
   }
   const firstDay = Math.floor(position);
   const shift = position - firstDay; // 칸 중간에 멈췄을 때 왼쪽 칸이 가려진 비율 (0~1)
@@ -127,6 +131,26 @@ export default function Timeline({
     const running = animation;
     return () => window.cancelAnimationFrame(running.current);
   }, []);
+
+  // 작은 캘린더에서 날짜를 고르면(오늘 버튼 포함) 그 주로 촤라락 미끄러지듯 이동 (멀면 2주 앞에서부터)
+  const positionRef = useRef(position);
+  useEffect(() => {
+    positionRef.current = position;
+  });
+  useEffect(() => {
+    if (!jump) return;
+    if (animation.current) window.cancelAnimationFrame(animation.current);
+    const to = jump.to;
+    const now = positionRef.current;
+    const from = Math.abs(to - now) > JUMP_RUN_DAYS ? to + Math.sign(now - to) * JUMP_RUN_DAYS : now;
+    const startTime = window.performance.now();
+    const step = (time) => {
+      const t = Math.min((time - startTime) / JUMP_MS, 1);
+      setPosition(from + (to - from) * (1 - (1 - t) ** 3));
+      animation.current = t < 1 ? window.requestAnimationFrame(step) : null;
+    };
+    animation.current = window.requestAnimationFrame(step);
+  }, [jump]);
 
   /** ‹ › 버튼: 7일씩 부드럽게 이동 (1 = 다음, -1 = 이전). 움직이는 중에 또 누르면 이어서 7일 더 */
   const moveWeek = (direction) => {
@@ -182,7 +206,8 @@ export default function Timeline({
     const element = gridRef.current;
     if (!element) return undefined;
     const onWheel = (event) => {
-      if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
+      // 가로 움직임이 세로의 절반만 넘어도 타임라인이 가져간다 (맥북 두 손가락 스와이프가 뒤로 가기로 새지 않게)
+      if (event.deltaX === 0 || Math.abs(event.deltaX) * 2 < Math.abs(event.deltaY)) return;
       event.preventDefault();
       stopAnimation();
       const width = dayWidth();

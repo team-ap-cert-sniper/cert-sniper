@@ -244,6 +244,8 @@ public class PlannerService {
         Set<Long> barIds = bars.stream().map(PlannerBar::getId).collect(Collectors.toSet());
         Map<Long, List<String>> contentsByBar = plannerMilestoneRepository
                 .findAllByBarIdInAndPointDateBetweenOrderByPointDateAscIdAsc(barIds, date, date).stream()
+                // AI 일정의 공부하지 않는 날(휴식)은 할 일이 아니므로 빼고, 그날은 일정바 이름만 보여 준다
+                .filter(m -> !Boolean.TRUE.equals(m.getIsRest()))
                 .collect(Collectors.groupingBy(PlannerMilestone::getBarId,
                         Collectors.mapping(PlannerMilestone::getContent, Collectors.toList())));
 

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { barFill } from '@/pages/Planner/plannerColors';
 import { VIEW_DAYS, addDays, diffDays, monthDay } from '@/pages/Planner/plannerDate';
 
@@ -14,6 +15,15 @@ function pointsInStrip(bar, stripStart) {
     });
   return [...byDate.entries()].map(([date, items]) => ({ date, items }));
 }
+
+/** 팝업·말풍선 최대 너비 (planner.css와 같음). 타임라인 안쪽으로 당겨 올 때 쓴다 */
+const POPUP_WIDTH = 260;
+const BUBBLE_WIDTH = 240;
+const EDGE = 8;
+const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
+
+/** 보이는 타임라인 영역 (일정바 줄의 오른쪽 칸) */
+const trackRect = (element) => element.closest('.timeline__track')?.getBoundingClientRect();
 
 /**
  * 타임라인의 일정바 한 칸 (CF-04-05)
@@ -55,9 +65,32 @@ export default function TimelineBar({
 
   const className = ['timeline-bar', cutStart && 'is-cut-start', cutEnd && 'is-cut-end'].filter(Boolean).join(' ');
 
+  /**
+   * 마우스를 올린 자리에 팝업·말풍선을 띄우고, 타임라인 밖(왼쪽 이름 칸·오른쪽 끝)으로 나가면 안쪽으로 당겨 온다.
+   * 끌거나 스크롤해서 칸 중간에 멈춰도 마우스를 올린 곳은 항상 보이는 곳이라 잘리지 않는다
+   */
+  const [popupLeft, setPopupLeft] = useState(null);
+  const [bubbles, setBubbles] = useState({});
+  const placePopup = (event) => {
+    const track = trackRect(event.currentTarget);
+    if (!track) return;
+    const wrap = event.currentTarget.parentElement.getBoundingClientRect();
+    const left = clamp(event.clientX - 24, track.left + EDGE, track.right - POPUP_WIDTH - EDGE);
+    setPopupLeft(left - wrap.left);
+  };
+  const placeBubble = (date) => (event) => {
+    const track = trackRect(event.currentTarget);
+    if (!track) return;
+    const diamond = event.currentTarget.getBoundingClientRect();
+    const center = diamond.left + diamond.width / 2;
+    const left = clamp(center - 12, track.left + EDGE, track.right - BUBBLE_WIDTH - EDGE);
+    const tail = clamp(center - left - 5, 6, BUBBLE_WIDTH - 16); // 꼬리는 ◆를 가리키게
+    setBubbles((prev) => ({ ...prev, [date]: { left: left - diamond.left, tail } }));
+  };
+
   return (
     <div
-      className={`timeline-bar__wrap${bar.is_single_day ? ' is-single' : ''}${alignRight ? ' is-right' : ''}`}
+      className={`timeline-bar__wrap${bar.is_single_day ? ' is-single' : ''}${alignRight && popupLeft === null ? ' is-right' : ''}`}
       style={{ gridColumn: `${startColumn + 1} / ${endColumn + 2}` }}
     >
       {label && <span className="timeline-bar__label">{label}</span>}
@@ -67,10 +100,15 @@ export default function TimelineBar({
           <div
             className={className}
             style={{ background: barFill(color) }}
+            onMouseEnter={placePopup}
             tabIndex={0}
             aria-label={`${bar.title} ${period}`}
           />
-          <div className="timeline-bar__popup" role="tooltip" style={popupStyle}>
+          <div
+            className="timeline-bar__popup"
+            role="tooltip"
+            style={popupLeft === null ? popupStyle : { left: `${popupLeft}px`, right: 'auto' }}
+          >
             <p className="timeline-bar__popup-title">{bar.title}</p>
             <p className="timeline-bar__popup-meta">
               {period} · {bar.source === 'AI' ? 'AI 생성' : '직접 추가'}
@@ -82,17 +120,27 @@ export default function TimelineBar({
       {diamonds.map((point) => {
         const day = diffDays(viewStart, point.date);
         const column = diffDays(stripStart, point.date) - startColumn;
+        const placed = bubbles[point.date];
         return (
           <span
             key={point.date}
             // 오른쪽 끝 날짜는 말풍선을 왼쪽으로 펼쳐서 잘리지 않게
-            className={`timeline-ms${day >= VIEW_DAYS - 2 ? ' is-right' : ''}`}
+            className={`timeline-ms${!placed && day >= VIEW_DAYS - 2 ? ' is-right' : ''}`}
             style={{ left: `${((column + 0.5) / span) * 100}%` }}
+            onMouseEnter={placeBubble(point.date)}
             tabIndex={0}
             aria-label={`${monthDay(point.date)} ${point.items.join(', ')}`}
           >
             <span className="timeline-ms__shape" style={{ background: color }} />
-            <span className="timeline-ms__bubble" role="tooltip">
+            <span
+              className="timeline-ms__bubble"
+              role="tooltip"
+              style={
+                placed
+                  ? { left: `${placed.left}px`, right: 'auto', transform: 'none', '--tail-x': `${placed.tail}px` }
+                  : undefined
+              }
+            >
               <span className="timeline-ms__date">{monthDay(point.date)}</span>
               {point.items.map((item, index) => (
                 <span key={`${index}-${item}`} className="timeline-ms__item">

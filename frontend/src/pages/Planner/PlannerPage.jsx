@@ -39,6 +39,13 @@ export default function PlannerPage() {
   const [adding, setAdding] = useState(false);
   const [deletingExam, setDeletingExam] = useState(null);
   const [notice, setNotice] = useState('');
+  // 플래너에 있는 동안만 두 손가락 가로 스와이프로 뒤로·앞으로 가기를 막는다 (타임라인 넘기기와 겹치지 않게)
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add('is-planner-page');
+    return () => root.classList.remove('is-planner-page');
+  }, []);
+
   const reloadAll = () => {
     setExamsVersion((version) => version + 1);
     setScheduleVersion((version) => version + 1);
