@@ -396,9 +396,9 @@
 | `ErrorResponse`, `GlobalExceptionHandler` | 전부 (오류 응답 `code`·`message`·`timestamp`) |
 | `BaseTimeEntity` | user, favorite, targetexam, planner, passstory, report, support, admin (created_at이 있는 테이블) |
 | `PageResponse` | passstory, report, support, admin |
-| `DateUtils` | examschedule(D-Day·회차 상태), planner(오늘의 일정), recommendation(남은 시험), qualification(최근 완결 연도) |
+| `DateUtils` | examschedule(D-Day·회차 상태), planner(오늘의 일정·사자성어), recommendation(남은 시험), qualification(최근 완결 연도), auth(토큰 만료), user(정지·탈퇴 신청), passstory(숨김 확정 일시), targetexam(시험일 검증·D-Day), aiplanner(학습 시작일 검증) |
 | `PercentUtils` | qualification, recommendation |
-| `HtmlSanitizer` | memo, passstory |
+| `HtmlSanitizer` | memo, passstory, support(공지사항) |
 | `spring.mail` (application.yml, JavaMailSender 자동 설정) | auth |
 | `AiClientConfig` | aiplanner |
 
@@ -411,6 +411,7 @@
 | auth | `UserService.createUser` · `findByEmail` · `updatePassword` · `isNicknameAvailable` (최기완) | 가입 저장, 로그인·재설정 회원 조회, 비밀번호 저장, 닉네임 중복 | AUTH-01·02·05·06 |
 | auth | `EmailVerificationService.checkVerified` (유다연) | 가입·재설정·변경 전 이메일 인증 완료 확인 | AUTH-01·05·06 |
 | auth, user | `OptionService.validateSchoolInfo` (이은아) | 대학·학부·전공·학년 묶음 검증 | CF-01-01 |
+| auth | `QualificationCatalog.owned` (이은아) | 가입할 때 보유 자격 검증 | AUTH-01 |
 | global/security | `UserRepository` (최기완) | 정지·탈퇴 계정 차단 (필터에서 직접 조회) | AUTH-02, ADMIN-07 |
 | user | `RankService.getCurrentRank` (최기완) | 회원정보의 저격 등급 | AUTH-03 |
 | user, report | `QualificationService.getInfo` (이은아) | 보유 자격증·신고내역의 자격증 이름 | AUTH-03, CF-05-13 |
@@ -420,8 +421,8 @@
 | recommendation | `FavoriteRepository.findByUserId` (최기완) | 카드의 찜 상태 | CF-03-01·02 |
 | qualification | `ExamScheduleService.getSchedules`, job 리포지토리 (이은아) | 상세의 시험일정, 직무분야 이름 | CF-02-01·10 |
 | favorite, passstory, aiplanner | `QualificationService.getInfo` (이은아) | 자격증 이름·등급·한 줄 소개·시험과목 | CF-03-09, CF-05-06, CF-06-02 |
-| targetexam, planner, aiplanner | `ExamScheduleService.getSchedules`, `DdayCalculator.daysRemaining` · `label` (이은아) | 시험일 회차 선택·D-Day | CF-03-03·04, CF-04-05·06, CF-06-02 |
-| targetexam | `OptionService.getOptions("qualifications", …)` (이은아) | 목표 자격증 종목명 검색 | CF-04-09 |
+| targetexam | `QualificationService.getInfo` (이은아) | 종목 확인·자격증 이름 | CF-03-03, CF-04-04·09·10, CF-06-05 |
+| targetexam | `ExamScheduleService.getSchedules`, `DdayCalculator.label` (이은아) | 시험일 회차 선택·D-Day | CF-03-03·04, CF-04-05·06, CF-06-02 |
 | targetexam, planner, aiplanner | `ScheduleLimitValidator.validateCanAdd` (박준성) | 일정 6개 제한 | CF-04-16, CF-06-01 |
 | aiplanner | `TargetExamService.getOrCreateTargetExam`, `PlannerService.replaceAiSchedule` (박준성) | 플랜 저장, 기존 AI 일정 교체 | CF-06-05 |
 | auth | `MailService.sendVerificationCode` (유다연) | 인증 메일 발송 | AUTH-01·05·06 |
