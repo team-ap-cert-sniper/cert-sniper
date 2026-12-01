@@ -5,10 +5,11 @@ import { formatDate } from '@/utils/date';
 import '@/styles/passstory.css';
 
 // story = GET /pass-stories 응답 items[] 한 개 (snake_case)
-export default function PassStoryCard({ story }) {
+// search: 보던 목록 조건(?page=…&q=…)을 상세 주소에 이어 붙여 상세 좌측 목록이 같은 쪽을 보여 주게 함
+export default function PassStoryCard({ story, search = '' }) {
   return (
     <article className="pass-story-card">
-      <Link to={`/pass-stories/${story.id}`}>
+      <Link to={`/pass-stories/${story.id}${search}`}>
         <div className="pass-story-card__top">
           <span className="pass-story-card__author">
             {story.nickname} · <RankBadge rank={story.current_rank} />

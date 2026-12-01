@@ -201,6 +201,7 @@ class AdminReportServiceTest {
         adminReportService.reReviewPassStory(ADMIN_ID, STORY_ID, new ReviewRequest("UNHIDE", null));
 
         verify(passStoryService).changeStatus(STORY_ID, "PUBLISHED", null);
+        verify(userService).subtractConfirmedHidden(AUTHOR_ID);
         verify(rankService).recalculate(AUTHOR_ID);
         verify(reportService).recordModeration(STORY_ID, "UNHIDE", ADMIN_ID, "ADMIN", null, null, "REVIEW_PENDING",
                 "PUBLISHED");
@@ -216,6 +217,7 @@ class AdminReportServiceTest {
 
         verify(passStoryService).changeStatus(STORY_ID, "HIDDEN", null);
         verify(userService, never()).addConfirmedHidden(anyLong());
+        verify(userService, never()).subtractConfirmedHidden(anyLong());
         verify(reportService).recordModeration(STORY_ID, "CONFIRM_HIDE", ADMIN_ID, "ADMIN", null, null,
                 "REVIEW_PENDING", "HIDDEN");
         verify(auditLogService).record(eq(ADMIN_ID), eq(AUTHOR_ID), eq("STORY_HIDE"), eq("pass_stories"), eq("20"),
@@ -257,7 +259,7 @@ class AdminReportServiceTest {
 
     private static PassStoryDetailResponse story(String status) {
         return new PassStoryDetailResponse(STORY_ID, AUTHOR_ID, "작성자", "TRAINEE", "1320", "정보처리기사", null,
-                null, null, null, null, null, null, status, null, false, null);
+                null, null, null, null, null, null, status, null, false, false, null);
     }
 
     private static void assertErrorCode(Runnable action, ErrorCode errorCode) {

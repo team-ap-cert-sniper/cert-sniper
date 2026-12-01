@@ -38,8 +38,13 @@ export default function AdminUserPage() {
   };
 
   return (
-    <section>
-      <h1>회원 관리</h1>
+    <section className="admin-page">
+      <div className="admin-head">
+        <div>
+          <h1 className="admin-head__title">회원 관리</h1>
+          <p className="admin-head__desc">회원 정보를 확인하고 정정하거나 계정을 정지합니다.</p>
+        </div>
+      </div>
       {id ? (
         <UserDetail userId={id} onBack={() => setParams(listParams({}))} />
       ) : (
@@ -69,23 +74,38 @@ function SearchForm({ keyword, status, onSearch }) {
 
   return (
     <form
+      className="admin-card admin-toolbar"
       onSubmit={(e) => {
         e.preventDefault();
         onSearch(k.trim(), s);
       }}
     >
-      <label htmlFor="user-keyword">검색어</label>
-      <input id="user-keyword" value={k} onChange={(e) => setK(e.target.value)} placeholder="이메일·이름·닉네임" />
-      <label htmlFor="user-status">상태</label>
-      <select id="user-status" value={s} onChange={(e) => setS(e.target.value)}>
-        <option value="">전체</option>
-        {Object.entries(USER_STATUS_LABELS).map(([value, label]) => (
-          <option key={value} value={value}>
-            {label}
-          </option>
-        ))}
-      </select>
-      <button type="submit" className="btn">
+      <div className="admin-field admin-field--grow">
+        <label htmlFor="user-keyword" className="admin-field__label">
+          검색어
+        </label>
+        <input
+          id="user-keyword"
+          className="admin-input"
+          value={k}
+          onChange={(e) => setK(e.target.value)}
+          placeholder="이메일·이름·닉네임"
+        />
+      </div>
+      <div className="admin-field">
+        <label htmlFor="user-status" className="admin-field__label">
+          상태
+        </label>
+        <select id="user-status" className="admin-input" value={s} onChange={(e) => setS(e.target.value)}>
+          <option value="">전체</option>
+          {Object.entries(USER_STATUS_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </div>
+      <button type="submit" className="admin-btn admin-btn--plum">
         검색
       </button>
     </form>
@@ -112,46 +132,73 @@ function UserList({ keyword, status, page, onPage, onSelect }) {
     };
   }, [keyword, status, page]);
 
-  if (error) return <p role="alert">{error}</p>;
+  if (error)
+    return (
+      <p role="alert" className="admin-card admin-error">
+        {error}
+      </p>
+    );
   if (!data) return <Loading />;
-  if (data.items.length === 0) return <EmptyState message="조건에 맞는 회원이 없습니다." />;
 
   return (
-    <div>
-      <p>총 {data.total}명</p>
-      <table>
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>이메일</th>
-            <th>이름</th>
-            <th>닉네임</th>
-            <th>상태</th>
-            <th>누적 숨김</th>
-            <th>가입일</th>
-          </tr>
-        </thead>
-        <tbody>
-          {data.items.map((u) => (
-            <tr key={u.id}>
-              <td>{u.id}</td>
-              <td>
-                <button type="button" className="btn--link" onClick={() => onSelect(u.id)}>
-                  {u.email}
-                </button>
-              </td>
-              <td>{u.name}</td>
-              <td>{u.nickname}</td>
-              <td>{USER_STATUS_LABELS[u.status] ?? u.status}</td>
-              <td>{u.confirmed_hidden_count}</td>
-              <td>{formatDate(u.created_at)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <Pagination page={data.page} total={data.total} size={data.size} onChange={onPage} />
+    <div className="admin-card admin-card--clip">
+      <div className="admin-list-head">
+        <span>
+          총 <strong>{data.total}</strong>명
+        </span>
+      </div>
+      {data.items.length === 0 ? (
+        <EmptyState message="조건에 맞는 회원이 없습니다." />
+      ) : (
+        <>
+          <div className="admin-table-wrap">
+            <table className="admin-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>이메일</th>
+                  <th>이름</th>
+                  <th>닉네임</th>
+                  <th>상태</th>
+                  <th>누적 숨김</th>
+                  <th>가입일</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.items.map((u) => (
+                  <tr key={u.id}>
+                    <td className="admin-table__num">{u.id}</td>
+                    <td>
+                      <button type="button" className="admin-link" onClick={() => onSelect(u.id)}>
+                        {u.email}
+                      </button>
+                    </td>
+                    <td className="admin-table__nowrap">{u.name}</td>
+                    <td className="admin-table__nowrap">{u.nickname}</td>
+                    <td>
+                      <UserStatusPill status={u.status} />
+                    </td>
+                    <td className="admin-table__nowrap">{u.confirmed_hidden_count}회</td>
+                    <td className="admin-table__date">{formatDate(u.created_at)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="admin-table-foot">
+            <Pagination page={data.page} total={data.total} size={data.size} onChange={onPage} />
+          </div>
+        </>
+      )}
     </div>
   );
+}
+
+// 회원 상태 표시: 정상(초록) · 정지(빨강) · 그 밖(회색)
+const STATUS_PILL = { ACTIVE: 'admin-pill--ok', SUSPENDED: 'admin-pill--waiting' };
+
+function UserStatusPill({ status }) {
+  return <span className={`admin-pill ${STATUS_PILL[status] ?? ''}`}>{USER_STATUS_LABELS[status] ?? status}</span>;
 }
 
 function UserDetail({ userId, onBack }) {
@@ -182,46 +229,63 @@ function UserDetail({ userId, onBack }) {
   };
 
   return (
-    <div>
-      <button type="button" className="btn" onClick={onBack}>
-        목록으로
-      </button>
-      {error && <p role="alert">{error}</p>}
+    <>
+      <div className="admin-detail-top">
+        <button type="button" className="admin-btn admin-btn--sm" onClick={onBack}>
+          ← 목록으로
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="admin-card admin-error">
+          {error}
+        </p>
+      )}
       {!error && !user && <Loading />}
       {user && (
         <>
-          <h2>
-            {user.nickname} ({user.email})
-          </h2>
-          <dl>
-            <dt>회원 ID</dt>
-            <dd>{user.id}</dd>
-            <dt>이름</dt>
-            <dd>{user.name}</dd>
-            <dt>권한</dt>
-            <dd>{ROLE_LABELS[user.role] ?? user.role}</dd>
-            <dt>상태</dt>
-            <dd>
-              {USER_STATUS_LABELS[user.status] ?? user.status}
-              {user.suspended_until && ` (${formatDateTime(user.suspended_until)}까지)`}
-            </dd>
-            <dt>학력 (ID)</dt>
-            <dd>
-              대학 {user.university_id ?? '-'} / 학부 {user.college_id ?? '-'} / 학과 {user.major_id ?? '-'} / 학년{' '}
-              {GRADES.find((g) => g.value === user.grade)?.label ?? user.grade ?? '-'}
-            </dd>
-            <dt>누적 숨김</dt>
-            <dd>{user.confirmed_hidden_count}회</dd>
-            <dt>가입일</dt>
-            <dd>{formatDateTime(user.created_at)}</dd>
-          </dl>
-          <p>
-            <Link to={`/admin/pass-stories?nickname=${encodeURIComponent(user.nickname)}`}>작성 글 보기</Link>{' '}
-            <Link to={`/admin/inquiries?user_id=${user.id}`}>1:1 문의 보기</Link>
-          </p>
+          <div className="admin-card admin-detail">
+            <h2 className="admin-detail__title">
+              {user.nickname}
+              <UserStatusPill status={user.status} />
+            </h2>
+            <p className="admin-detail__meta">{user.email}</p>
+            <dl className="admin-dl">
+              <dt>회원 ID</dt>
+              <dd>{user.id}</dd>
+              <dt>이름</dt>
+              <dd>{user.name}</dd>
+              <dt>권한</dt>
+              <dd>{ROLE_LABELS[user.role] ?? user.role}</dd>
+              <dt>상태</dt>
+              <dd>
+                {USER_STATUS_LABELS[user.status] ?? user.status}
+                {user.suspended_until && ` (${formatDateTime(user.suspended_until)}까지)`}
+              </dd>
+              <dt>학력 (ID)</dt>
+              <dd>
+                대학 {user.university_id ?? '-'} / 학부 {user.college_id ?? '-'} / 학과 {user.major_id ?? '-'} / 학년{' '}
+                {GRADES.find((g) => g.value === user.grade)?.label ?? user.grade ?? '-'}
+              </dd>
+              <dt>누적 숨김</dt>
+              <dd>{user.confirmed_hidden_count}회</dd>
+              <dt>가입일</dt>
+              <dd>{formatDateTime(user.created_at)}</dd>
+            </dl>
+            <div className="admin-actions">
+              <Link
+                to={`/admin/pass-stories?nickname=${encodeURIComponent(user.nickname)}`}
+                className="admin-btn admin-btn--sm"
+              >
+                작성 글 보기
+              </Link>
+              <Link to={`/admin/inquiries?user_id=${user.id}`} className="admin-btn admin-btn--sm">
+                1:1 문의 보기
+              </Link>
+            </div>
+          </div>
 
           {user.status !== 'WITHDRAWN' && (
-            <>
+            <div className="admin-form-cards">
               <CorrectionForm
                 key={`${user.name}|${user.nickname}|${user.grade}`}
                 user={user}
@@ -233,12 +297,12 @@ function UserDetail({ userId, onBack }) {
               {user.status === 'SUSPENDED' && (
                 <UnsuspendButton userId={user.id} onDone={() => done('정지를 해제했습니다.')} />
               )}
-            </>
+            </div>
           )}
         </>
       )}
       {message && <AlertModal message={message} onClose={() => setMessage('')} />}
-    </div>
+    </>
   );
 }
 
@@ -286,30 +350,76 @@ function CorrectionForm({ user, onDone }) {
   };
 
   return (
-    <form onSubmit={submit} noValidate>
-      <h3>정보 정정</h3>
-      <label htmlFor="correct-name">이름</label>
-      <input id="correct-name" name="name" value={form.name} maxLength={4} onChange={change} />
-      <FieldError message={errors.name} />
-      <label htmlFor="correct-nickname">닉네임</label>
-      <input id="correct-nickname" name="nickname" value={form.nickname} maxLength={10} onChange={change} />
-      <FieldError message={errors.nickname} />
-      <label htmlFor="correct-grade">학년</label>
-      <select id="correct-grade" name="grade" value={form.grade} onChange={change}>
-        <option value="">없음</option>
-        {GRADES.map((g) => (
-          <option key={g.value} value={g.value}>
-            {g.label}
-          </option>
-        ))}
-      </select>
-      <label htmlFor="correct-reason">정정 사유 (필수)</label>
-      <textarea id="correct-reason" name="reason" value={form.reason} maxLength={500} onChange={change} />
-      <FieldError message={errors.reason} />
-      {submitError && <p role="alert">{submitError}</p>}
-      <button type="submit" className="btn btn--primary" disabled={submitting}>
-        정정 저장
-      </button>
+    <form className="admin-card admin-card--pad admin-form" onSubmit={submit} noValidate>
+      <h3 className="admin-section-title">정보 정정</h3>
+      <div className="admin-form__grid">
+        <div className="admin-field">
+          <label htmlFor="correct-name" className="admin-field__label">
+            이름
+          </label>
+          <input
+            id="correct-name"
+            name="name"
+            className="admin-input"
+            value={form.name}
+            maxLength={4}
+            onChange={change}
+          />
+          <FieldError message={errors.name} />
+        </div>
+        <div className="admin-field">
+          <label htmlFor="correct-nickname" className="admin-field__label">
+            닉네임
+          </label>
+          <input
+            id="correct-nickname"
+            name="nickname"
+            className="admin-input"
+            value={form.nickname}
+            maxLength={10}
+            onChange={change}
+          />
+          <FieldError message={errors.nickname} />
+        </div>
+        <div className="admin-field">
+          <label htmlFor="correct-grade" className="admin-field__label">
+            학년
+          </label>
+          <select id="correct-grade" name="grade" className="admin-input" value={form.grade} onChange={change}>
+            <option value="">없음</option>
+            {GRADES.map((g) => (
+              <option key={g.value} value={g.value}>
+                {g.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <div className="admin-field">
+        <label htmlFor="correct-reason" className="admin-field__label">
+          정정 사유 (필수)
+          <span className="admin-field__hint">변경 전·후와 함께 이력에 남습니다</span>
+        </label>
+        <textarea
+          id="correct-reason"
+          name="reason"
+          className="admin-input admin-input--textarea"
+          value={form.reason}
+          maxLength={500}
+          onChange={change}
+        />
+        <FieldError message={errors.reason} />
+      </div>
+      {submitError && (
+        <p role="alert" className="admin-note admin-note--warn">
+          {submitError}
+        </p>
+      )}
+      <div className="admin-actions">
+        <button type="submit" className="admin-btn admin-btn--primary" disabled={submitting}>
+          정정 저장
+        </button>
+      </div>
     </form>
   );
 }
@@ -349,35 +459,68 @@ function SuspendForm({ user, onDone }) {
   };
 
   return (
-    <form onSubmit={open} noValidate>
-      <h3>계정 정지</h3>
-      <p>
+    <form className="admin-card admin-card--pad admin-form" onSubmit={open} noValidate>
+      <h3 className="admin-section-title">계정 정지</h3>
+      <p className={suggested ? 'admin-note admin-note--warn' : 'admin-note'}>
         누적 숨김 {user.confirmed_hidden_count}회.{' '}
         {suggested
           ? `제재 기준상 ${suggested}일 정지 대상입니다.`
           : '제재 기준(누적 숨김 3회 이상)에 해당하지 않습니다.'}
       </p>
-      <label htmlFor="suspend-period">기간</label>
-      <select id="suspend-period" value={period} onChange={(e) => setPeriod(e.target.value)}>
-        <option value="3">3일</option>
-        <option value="7">7일</option>
-        <option value="30">30일</option>
-        <option value="custom">직접 선택</option>
-      </select>
-      {period === 'custom' && (
-        <input
-          type="date"
-          aria-label="정지 종료일"
-          value={customDate}
-          onChange={(e) => setCustomDate(e.target.value)}
+      <div className="admin-form__grid">
+        <div className="admin-field">
+          <label htmlFor="suspend-period" className="admin-field__label">
+            기간
+          </label>
+          <select
+            id="suspend-period"
+            className="admin-input"
+            value={period}
+            onChange={(e) => setPeriod(e.target.value)}
+          >
+            <option value="3">3일</option>
+            <option value="7">7일</option>
+            <option value="30">30일</option>
+            <option value="custom">직접 선택</option>
+          </select>
+        </div>
+        {period === 'custom' && (
+          <div className="admin-field">
+            <label htmlFor="suspend-until" className="admin-field__label">
+              정지 종료일
+            </label>
+            <input
+              id="suspend-until"
+              type="date"
+              className="admin-input"
+              value={customDate}
+              onChange={(e) => setCustomDate(e.target.value)}
+            />
+          </div>
+        )}
+      </div>
+      <div className="admin-field">
+        <label htmlFor="suspend-reason" className="admin-field__label">
+          정지 사유 (필수)
+        </label>
+        <textarea
+          id="suspend-reason"
+          className="admin-input admin-input--textarea"
+          value={reason}
+          maxLength={500}
+          onChange={(e) => setReason(e.target.value)}
         />
+      </div>
+      {error && (
+        <p role="alert" className="admin-note admin-note--warn">
+          {error}
+        </p>
       )}
-      <label htmlFor="suspend-reason">정지 사유 (필수)</label>
-      <textarea id="suspend-reason" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
-      {error && <p role="alert">{error}</p>}
-      <button type="submit" className="btn btn--primary" disabled={submitting}>
-        정지
-      </button>
+      <div className="admin-actions">
+        <button type="submit" className="admin-btn admin-btn--danger" disabled={submitting}>
+          정지
+        </button>
+      </div>
       {confirming && (
         <ConfirmModal
           message={`${until().replace('T', ' ')}까지 정지합니다. 이 회원은 즉시 로그아웃됩니다.`}
@@ -405,11 +548,19 @@ function UnsuspendButton({ userId, onDone }) {
   };
 
   return (
-    <div>
-      <button type="button" className="btn" onClick={() => setConfirming(true)}>
-        정지 해제
-      </button>
-      {error && <p role="alert">{error}</p>}
+    <div className="admin-card admin-card--pad admin-form">
+      <h3 className="admin-section-title">정지 해제</h3>
+      <p className="admin-note">정지를 풀면 이 회원은 바로 다시 로그인할 수 있습니다.</p>
+      {error && (
+        <p role="alert" className="admin-note admin-note--warn">
+          {error}
+        </p>
+      )}
+      <div className="admin-actions">
+        <button type="button" className="admin-btn admin-btn--plum" onClick={() => setConfirming(true)}>
+          정지 해제
+        </button>
+      </div>
       {confirming && (
         <ConfirmModal
           message="정지를 해제하시겠습니까?"

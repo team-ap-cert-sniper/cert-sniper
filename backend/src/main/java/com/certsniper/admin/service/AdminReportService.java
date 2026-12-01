@@ -133,7 +133,9 @@ public class AdminReportService {
         Long authorId = story.userId();
 
         passStoryService.changeStatus(storyId, next, null);
-        // TODO(황정규): 숨김 기각이면 누적 숨김 −1. UserService 감소 메서드(최기완 요청 중)가 생기면 여기서 호출
+        if (unhide) {
+            userService.subtractConfirmedHidden(authorId);
+        }
         rankService.recalculate(authorId);
         reportService.recordModeration(storyId, action, userId, ACTOR_ROLE, null, null, previous, next);
         auditLogService.record(userId, authorId, unhide ? "STORY_UNHIDE" : "STORY_HIDE", TARGET_TABLE,

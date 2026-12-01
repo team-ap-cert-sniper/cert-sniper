@@ -297,6 +297,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 20px 22px;
+  overflow-wrap: anywhere; /* 띄어쓰기 없는 긴 글이 카드를 넘지 않게 */
 }
 
 .pass-story-card__top,
@@ -548,6 +549,20 @@
 
 .ps-detail__actions .btn--primary {
   margin-left: auto;
+}
+
+/* 상세 + 좌측 목록 */
+.ps-detail--with-side {
+  max-width: 1300px;
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  align-items: start;
+}
+
+.ps-detail__side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 /* ---------- 작성·수정 ---------- */
@@ -813,6 +828,15 @@
 }
 
 @media (max-width: 900px) {
+  .ps-detail--with-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* 좁은 화면에서는 본문 먼저, 다른 후기는 아래로 */
+  .ps-detail__side {
+    order: 1;
+  }
+
   .rank-dashboard__grid {
     grid-template-columns: repeat(2, 1fr);
   }

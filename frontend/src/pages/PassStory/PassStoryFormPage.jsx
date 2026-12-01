@@ -93,6 +93,10 @@ export default function PassStoryFormPage() {
           setLoadError('본인 글만 수정할 수 있습니다.');
           return;
         }
+        if (s.status === 'REVIEW_PENDING' || (s.status === 'HIDDEN' && !s.hidden_confirmed)) {
+          setLoadError('관리자 검토 결과가 나온 뒤에 수정할 수 있습니다.');
+          return;
+        }
         setForm({
           jmcd: s.jmcd,
           jmfldnm: s.jmfldnm,
@@ -190,7 +194,7 @@ export default function PassStoryFormPage() {
           <div className="ps-form__card ps-box">
             {status !== 'PUBLISHED' && (
               <>
-                <HiddenNotice status={status} />
+                <HiddenNotice status={status} hiddenConfirmed />
                 <p className="ps-form__caution">수정하면 관리자 재검토를 거친 뒤 다시 공개됩니다.</p>
               </>
             )}
@@ -300,7 +304,7 @@ export default function PassStoryFormPage() {
               취소
             </button>
             <button type="submit" className="btn btn--primary" disabled={submitting}>
-              ✓ {isEdit ? '수정하기' : '등록하기'}
+              ✓ {!isEdit ? '등록하기' : status === 'HIDDEN' ? '수정완료' : '수정하기'}
             </button>
           </div>
         </form>

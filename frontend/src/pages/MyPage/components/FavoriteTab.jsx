@@ -2,16 +2,21 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { addFavorite, getFavorites, removeFavorite } from '@/api/favoriteApi';
 import EmptyState from '@/components/common/EmptyState';
+import Pagination from '@/components/common/Pagination';
 import Loading from '@/components/common/Loading';
 import { errorMessage } from '@/components/passstory/utils';
 import { BookmarkIcon } from '@/pages/Recommend/components/RecommendCard';
 import '@/styles/recommend.css';
+
+const PAGE_SIZE = 5;
 
 export default function FavoriteTab() {
   const [items, setItems] = useState(null);
   const [error, setError] = useState('');
   // 찜 해제한 종목: 목록에 남겨 두고 하트만 비움 (다시 누르면 재등록). 새로고침하면 목록에서 빠짐
   const [off, setOff] = useState(new Set());
+  // 찜 목록은 한 번에 받아 화면에서만 5개씩 나눔 (찜 해제해도 목록에 남으므로 쪽이 밀리지 않음)
+  const [page, setPage] = useState(0);
 
   useEffect(() => {
     getFavorites()
@@ -49,7 +54,7 @@ export default function FavoriteTab() {
         </div>
       )}
       <div className="mypage-list">
-        {items?.map((f) => (
+        {items?.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((f) => (
           <article key={f.jmcd} className="fav-card mypage-card">
             <button
               type="button"
@@ -83,6 +88,7 @@ export default function FavoriteTab() {
           </article>
         ))}
       </div>
+      {items && <Pagination page={page} total={items.length} size={PAGE_SIZE} onChange={setPage} />}
     </section>
   );
 }

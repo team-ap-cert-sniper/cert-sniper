@@ -101,6 +101,10 @@ public class User extends BaseTimeEntity {
         this.confirmedHiddenCount++;
     }
 
+    public void subtractConfirmedHidden() {
+        this.confirmedHiddenCount = Math.max(0, this.confirmedHiddenCount - 1);
+    }
+
     public void suspend(LocalDateTime until) {
         this.status = "SUSPENDED";
         this.suspendedUntil = until;

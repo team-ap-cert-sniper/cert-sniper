@@ -68,8 +68,17 @@ class PassStoryServiceTest {
     }
 
     @Test
-    void 숨김_글을_수정하면_재검토_대기() {
+    void 숨김_확정_전_글과_재검토_대기_글은_수정_불가() {
+        stored("HIDDEN");
+        assertCode(ErrorCode.VALIDATION_ERROR, () -> service.updatePassStory(AUTHOR, STORY, request("수정")));
+        stored("REVIEW_PENDING");
+        assertCode(ErrorCode.VALIDATION_ERROR, () -> service.updatePassStory(AUTHOR, STORY, request("수정")));
+    }
+
+    @Test
+    void 숨김_확정_글을_수정하면_재검토_대기() {
         PassStory s = stored("HIDDEN");
+        s.confirmHidden(java.time.LocalDateTime.now());
         service.updatePassStory(AUTHOR, STORY, request("수정"));
         assertEquals("REVIEW_PENDING", s.getStatus());
         verify(reportService).recordModeration(STORY, "RESUBMIT", AUTHOR, "AUTHOR", null, null, "HIDDEN", "REVIEW_PENDING", BEFORE_EDIT);
