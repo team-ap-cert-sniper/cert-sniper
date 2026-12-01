@@ -79,8 +79,9 @@
 ├─ 📁 controller/
 │  └─ 📄 AuthController.java              /api/v1/auth/** (register, nickname-check, email-code, email-verify, login, token-refresh, logout, password-reset, password)
 ├─ 📁 service/
-│  ├─ 📄 AuthService.java                 가입·로그인·로그아웃·토큰 재발급
-│  ├─ 📄 EmailVerificationService.java    6자리 코드 발급·검증 (3분, 5회, 1일 제한)
+│  ├─ 📄 AuthService.java                 가입·로그인·로그아웃·토큰 재발급. 탈퇴 대기 중 로그인하면 탈퇴 신청이 자동 철회됨 (UserService.cancelWithdrawal 호출)
+│  ├─ 📄 AuthRules.java                   이메일(허용 도메인 9개)·비밀번호·닉네임 공통 규칙과 안내 문구 (가입·재설정·변경에서 같이 사용)
+│  ├─ 📄 EmailVerificationService.java    6자리 코드 발급·검증 (3분 유효, 5회 틀리면 무효, 하루 최대 10회 발송)
 │  ├─ 📄 EmailCodeStore.java              인증코드·인증 완료·실패 제한 메모리 저장 (ConcurrentHashMap, 키 = 용도:이메일, DB 저장 없음)
 │  ├─ 📄 MailService.java                 인증 메일 발송
 │  └─ 📄 PasswordService.java             비밀번호 재설정(로그인 전)·변경(마이페이지)
@@ -362,6 +363,8 @@
 
 ```
 📁 test/java/com/certsniper/
+├─ 📁 auth/  [유다연]
+│  └─ 📄 PasswordServiceTest.java          비밀번호 변경 규칙·현재 비밀번호 확인·같은 비밀번호 거절·변경 후 모든 기기 로그아웃
 ├─ 📁 global/util/  [이은아]
 │  └─ 📄 PercentUtilsTest.java             비율 반올림
 ├─ 📁 qualification/dto/  [이은아]
@@ -431,7 +434,7 @@
 | admin | `PassStoryService.changeStatus` · `getPassStoryForAdmin` · `getPassStoriesForAdmin`, `UserService.getUser` (최기완) | 신고 검토·재검토, 숨김·삭제 글 상세·전체 글 목록, 회원 상세 | ADMIN-02·05·06·07·11 |
 | admin | `UserService.countUsers`, `ReportService.countPending` (최기완), `NoticeService.countNotices`, `InquiryService.countUnanswered` (황정규), `QualificationService.countQualifications` (이은아) | 대시보드 건수 | ADMIN-10 |
 | admin | `AuditLogService.record` (황정규) | 관리자 변경 이력 | ADMIN-02~07 |
-| auth 로그인 | `UserService.releaseExpiredSuspension` (최기완) | 정지 기간이 끝난 계정 되돌리기 | AUTH-02, ADMIN-07 |
+| auth 로그인·토큰 재발급 | `UserService.releaseExpiredSuspension` (최기완) | 정지 기간이 끝난 계정 되돌리기 | AUTH-02, ADMIN-07 |
 | auth 로그인 | `UserService.cancelWithdrawal` (최기완) | 탈퇴 대기 계정이 로그인하면 자동 철회 | AUTH-02·04 |
 | auth 토큰 재발급·비밀번호 변경 | `UserService.getUser` (최기완) | 회원 조회 (변경은 현재 비밀번호 확인) | AUTH-02·06 |
 | user 탈퇴·비밀번호 변경, admin 정지 | `AuthService.revokeAllTokens` (유다연) | 로그인 토큰 전체 폐기 | AUTH-04·05·06, ADMIN-07 |

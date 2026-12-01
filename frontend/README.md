@@ -10,7 +10,7 @@
 
 | 담당 | 화면 (`pages/`) | 컴포넌트 (`components/`) | API 파일 (`api/`) |
 |---|---|---|---|
-| 유다연 | `Main/` VIEW-01, `Auth/` VIEW-02~04 | `common/` Header · Footer · LoginRequiredModal · ConfirmModal · AlertModal · EmailVerifyField · FieldError, `styles/` | `authApi.js` |
+| 유다연 | `Main/` VIEW-01, `Auth/` VIEW-02~04 | `common/` Header · Footer · LoginRequiredModal · ConfirmModal · AlertModal · PopupModal · ScrollProgressBar · EmailVerifyField · FieldError, `styles/` | `authApi.js` |
 | 이은아 | `Recommend/` VIEW-05, `QualificationDetail/` VIEW-06 | `qualification/`, `common/` SearchSelect · ChipSelect · EmptyState | `optionApi.js` · `recommendationApi.js` · `qualificationApi.js` · `examScheduleApi.js` |
 | 박준성 | `Planner/` VIEW-07, `AiPlanner/` VIEW-08 | `planner/`, `common/` Loading | `targetExamApi.js` · `plannerApi.js` · `memoApi.js` · `aiPlannerApi.js` |
 | 최기완 | `PassStory/` VIEW-09·10, `MyPage/` VIEW-11 | `passstory/`, `common/` Pagination | `userApi.js` · `favoriteApi.js` · `passStoryApi.js` · `reportApi.js` · `rankApi.js` |
@@ -36,10 +36,11 @@
 ├─ 📄 index.html                      ★
 ├─ 📄 .env.example                    ★ VITE_API_BASE_URL
 ├─ 📁 public/
-│  └─ 📁 images/                        로고·등급 아이콘·조준경 아이콘
+│  └─ 📁 images/
+│     └─ 📄 logo-footer.png             푸터 로고 [유다연]
 └─ 📁 src/
    ├─ 📄 main.jsx                     ★ 앱 시작
-   ├─ 📄 App.jsx                      ★ 공통 헤더·푸터 + 라우터
+   ├─ 📄 App.jsx                      ★ 공통 헤더·스크롤 진행 바·푸터 + 라우터, 사이트 전체 조준선 커서(cursor.css)
    ├─ 📁 api/
    │  └─ 📄 client.js                 ★ Axios: 주소(.env), 토큰 첨부·재발급, 401 → 로그인 필요 팝업
    ├─ 📁 router/
@@ -47,13 +48,16 @@
    │  ├─ 📄 ProtectedRoute.jsx        ★ 비회원이면 로그인 필요 팝업                      CF-00-03
    │  └─ 📄 AdminRoute.jsx            ★ /admin/** 보호: 비회원은 로그인 필요 팝업, 일반 회원은 권한 없음 안내 후 메인
    ├─ 📁 store/
-   │  └─ 📄 authStore.js              ★ 로그인 회원 정보·토큰
+   │  └─ 📄 authStore.js              ★ 로그인 회원 정보·토큰. 로그인 상태 유지 체크 시 localStorage, 미체크 시 sessionStorage에 저장
    ├─ 📁 hooks/
    │  ├─ 📄 useAuth.js                ★
    │  ├─ 📄 useDebounce.js            ★ 검색 입력 지연
+   │  ├─ 📄 useHideOnScroll.js        아래로 스크롤하면 헤더 숨김, 위로 스크롤하면 다시 보임 [유다연]
    │  ├─ 📄 useOptions.js             선택 목록 조회 [이은아]
+   │  ├─ 📄 useScrollScene.js         스크롤 진행도를 CSS 변수(--enter·--exit)로 넣어 줌 (메인 장면 전환) [유다연]
    │  └─ 📄 useScrollToTop.js         페이지 이동 시 맨 위부터 표시 (뒤로 가기·같은 경로 이동은 제외) [이은아]
    ├─ 📁 utils/
+   │  ├─ 📄 authRules.js              이메일(허용 도메인 9개)·비밀번호·닉네임 입력 규칙과 안내 문구 (백엔드 AuthRules.java와 같은 기준) [유다연]
    │  ├─ 📄 color.js                  차트에 쓸 CSS 색 값 읽기 [이은아]
    │  ├─ 📄 date.js                   ★ 날짜 형식·D-Day 문자열
    │  └─ 📄 format.js                 ★ 숫자·% 형식
@@ -66,6 +70,9 @@
    ├─ 📁 styles/                      [유다연]
    │  ├─ 📄 global.css                ★
    │  ├─ 📄 variables.css             ★ 색·글꼴·간격
+   │  ├─ 📄 header.css · footer.css · popup.css · scroll-progress.css · cursor.css  공통 헤더·푸터·완료 팝업·스크롤 진행 바·조준선 커서
+   │  ├─ 📄 main.css · hero-intro.css · main-showcase.css · showcase-demos.css  메인 화면 (히어로·인트로·기능 소개 애니메이션)  VIEW-01
+   │  ├─ 📄 auth.css · register.css  로그인·비밀번호 재설정 · 회원가입  VIEW-02~04
    │  ├─ 📄 recommend.css · trend.css · qualification-detail.css  [이은아]
    │  ├─ 📄 passstory.css · mypage.css  저격왕·마이페이지 화면 [최기완]                     CF-05-01~13, AUTH-03·04·06
    │  └─ 📄 support.css               고객센터 화면 (.support 아래로 범위 지정) [황정규]          CS-01~05
@@ -75,9 +82,11 @@
       ├─ 📄 LoginRequiredModal.jsx [유다연] ★ 로그인 필요 팝업                                 CF-00-03
       ├─ 📄 ConfirmModal.jsx       [유다연] ★ 로그아웃·삭제·작성 취소 확인
       ├─ 📄 AlertModal.jsx         [유다연] ★ 완료·안내 팝업 (가입 완료·비밀번호 변경·탈퇴 완료 → 버튼으로 이동)  AUTH-01·04·05·06
+      ├─ 📄 PopupModal.jsx         [유다연]   회원가입·비밀번호 재설정 완료 팝업                     AUTH-01·05
+      ├─ 📄 ScrollProgressBar.jsx  [유다연]   헤더 바로 밑 스크롤 진행 바 (스크롤할 내용이 없으면 안 그림)
       ├─ 📄 SearchSelect.jsx       [이은아] ★ 검색 + 선택 (대학교·전공·자격증)                 CF-01-01
       ├─ 📄 ChipSelect.jsx         [이은아] ★ 최대 5개 칩 (추천 조건의 희망 직무·관심 분야)     CF-01-02
-      ├─ 📄 EmailVerifyField.jsx   [유다연] ★ 이메일 + 인증코드 + 3분 카운트다운 (가입·재설정·변경)  AUTH-01·05·06
+      ├─ 📄 EmailVerifyField.jsx   [유다연] ★ 이메일 + 인증코드 + 3분 카운트다운 (현재 마이페이지 비밀번호 변경에서만 사용)  AUTH-06
       ├─ 📄 Pagination.jsx         [최기완] ★ 5개 단위 페이지 블록                             CF-05-11
       ├─ 📄 FieldError.jsx         [유다연] ★ 입력칸 오류 문구
       ├─ 📄 EmptyState.jsx         [이은아] ★ 0건 안내 (추천: 학교 정보 없음 · 학과 연결 없음 · 조건 결과 없음)
@@ -113,7 +122,11 @@
 ```
 📁 src/pages/
 ├─ 📁 Main/ [유다연]                       VIEW-01  /
-│  └─ 📄 MainPage.jsx                     슬로건·바로가기·트렌드·오늘의 일정 패널          CF-00-02·04
+│  ├─ 📄 MainPage.jsx                     히어로 인트로 → 기능 소개 스크롤 애니메이션 → 인기 자격증(TrendList) → 푸터  CF-00-02, CF-02-08
+│  └─ 📁 components/
+│     ├─ 📄 HeroIntro.jsx                 히어로 조준경 인트로 (들어올 때 한 번 재생, 재생 중 스크롤 막음)
+│     ├─ 📄 ScrollShowcase.jsx            기능 소개 스크롤 애니메이션 (카드 → 추천·플래너·합격수기)  CF-00-02
+│     └─ 📄 ShowcaseDemos.jsx             기능 소개 안의 추천·플래너·합격수기 미리보기 그림
 ├─ 📁 Auth/ [유다연]                       VIEW-02~04
 │  ├─ 📄 RegisterPage.jsx                 /register  ① 이메일·인증·비밀번호 → ② 이름·닉네임 → ③ 학력(없으면 비활성)·보유 자격증(선택)  AUTH-01
 │  ├─ 📄 LoginPage.jsx                    /login                                        AUTH-02
@@ -222,8 +235,8 @@
 
 | 쓰는 화면 (담당) | 가져다 쓰는 것 (담당) | 기능 ID |
 |---|---|---|
-| Main (유다연) | `qualification/TrendList` (이은아), `planner/TodaySchedulePanel`·`DailyQuote` (박준성) | CF-00-02·04, CF-02-08 |
-| Auth 회원가입 (유다연) | `optionApi` 대학교·전공·자격증 목록 (이은아), `common/SearchSelect`·`EmailVerifyField` | AUTH-01, CF-01-01·07 |
+| Main (유다연) | `qualification/TrendList` (이은아) | CF-02-08 |
+| Auth 회원가입 (유다연) | `optionApi` 대학교·전공·자격증 목록 (이은아), `common/SearchSelect` (이은아) | AUTH-01, CF-01-01·07 |
 | Recommend (이은아) | `passstory/RankBadge`, `userApi` 회원정보, `favoriteApi` 찜, `passStoryApi` 미리보기 (최기완), `common/AlertModal` (유다연) | CF-01-05·10·12, CF-03-01·02 |
 | Recommend · QualificationDetail · TrendList (이은아) | `passstory/utils`의 오류 문구 함수 (최기완), `common/Loading` (박준성) | CF-01-05, CF-02-01·08 |
 | Planner (박준성) | `optionApi` 종목명 검색 · `examScheduleApi` 회차 (이은아) | CF-03-03, CF-04-09·14 |
@@ -262,12 +275,11 @@
 | 공통 헤더 | 관리자 버튼 (ADMIN) | `/admin` (헤더 마이페이지 옆, ADMIN만 보임) | ADMIN-10 |
 | 공통 | 비회원이 회원 전용 메뉴·버튼·URL | 로그인 필요 팝업 → 로그인하러 가기 `/login` · 취소하기 제자리 | CF-00-03 |
 | 공통 푸터 | 고객센터 바로가기 · 1:1 문의하기 | `/support` · `/support?menu=inquiry` (비회원은 로그인 필요 팝업) | CF-00-02, CS-04 |
-| VIEW-01 | 맞춤 자격증 추천하기 · 플래너 다이어리 · 합격수기 | `/recommend` · `/planner` · `/pass-stories` | CF-00-02 |
-| VIEW-01 | 트렌드 상세보기 · 자격증 전체보기 | `/qualifications/:jmcd` · `/qualifications` | CF-02-08 |
-| VIEW-01 | 오늘의 일정 패널 열기·닫기 | 이동 없음 (수정은 `/planner`에서만) | CF-00-04 |
+| VIEW-01 | 기능 소개 애니메이션 카드 (맞춤 자격증 추천 · 플래너 다이어리 · 합격수기) | `/recommend` · `/planner` · `/pass-stories` | CF-00-02 |
+| VIEW-01 | 인기 자격증 카드 · 전체 자격증 보기 | `/qualifications/:jmcd` · `/qualifications` | CF-02-08 |
 | VIEW-02 | 회원가입 완료 팝업 로그인하러 가기 | `/login` | AUTH-01 |
 | VIEW-03 | 비밀번호 재설정 | `/password-reset` | AUTH-05 |
-| VIEW-03 | 로그인 성공 | `/` | AUTH-02 |
+| VIEW-03 | 로그인 성공 | 들어오려던 화면(`location.state.from`), 없으면 `/` | AUTH-02 |
 | VIEW-04 | 비밀번호 변경 완료 팝업 로그인하러 가기 | `/login` | AUTH-05 |
 | VIEW-05 | 카드 자격증 상세보기 | `/qualifications/:jmcd` | CF-01-06 |
 | VIEW-05 | 카드 찜하기 (책갈피) | 이동 없음, 찜 등록·해제 → 마이페이지 관심 자격증 | CF-03-01·02 |
