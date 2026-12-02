@@ -55,7 +55,7 @@ function Cursor({ className }) {
   );
 }
 
-// ① 맞춤 자격증 추천: 커버플로우 카드 3장이 차례로 가운데로 돌아옴
+// ① 맞춤 자격증 추천: 커버플로우 카드 3장이 차례로 가운데로 돌아옴 (정보처리기사 차례에 AI 플래너 생성하기 클릭)
 export function RecommendDemo() {
   return (
     <div className="demo demo-rec">
@@ -95,6 +95,8 @@ export function RecommendDemo() {
           <span key={card.name} className={`demo-rec__dot demo-rec__dot--${i + 1}`} />
         ))}
       </div>
+      {/* 정보처리기사 카드가 가운데 올 때 'AI 플래너 생성하기'를 누름 → 스크롤하면 자격증 카드가 플래너로 날아감 */}
+      <Cursor className="demo-rec__cursor" />
     </div>
   );
 }

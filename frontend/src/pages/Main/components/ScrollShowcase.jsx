@@ -12,6 +12,7 @@ const STEPS = [
     desc: '내 전공과 학년에 딱 맞는 자격증',
     card: '추천 자격증 카드가 차례로 돌아가며 보이는 화면',
     demo: 'recommend',
+    anchor: '.demo-rec__card--1 .demo-rec__primary', // 날아다니는 자격증 카드가 출발하는 곳
     to: '/recommend',
     align: 'right',
   },
@@ -21,6 +22,7 @@ const STEPS = [
     desc: '자유롭게 세우는 나만의 학습 계획',
     card: 'AI에게 플래너를 부탁하고 다이어리 페이지로 넘어가는 애니메이션',
     demo: 'planner',
+    anchor: '.demo-plan__input', // 01 목표 자격증 칸에 들어감
     to: '/planner',
     align: 'left',
   },
@@ -30,12 +32,39 @@ const STEPS = [
     desc: '먼저 합격한 사람들의 이야기',
     card: '합격수기를 작성하고 저격 등급이 올라가는 화면',
     demo: 'story',
+    anchor: '.demo-story__input', // 자격증 종목 칸에 들어감
     to: '/pass-stories',
     align: 'right',
   },
 ];
 
 const MIN_OPACITY = 0.12;
+
+/*
+ * 장면 사이를 날아다니는 '정보처리기사' 자격증 카드 (토스 토마토 병처럼 스크롤을 따라 움직임)
+ * 장면 가운데(±REST 화면)에서는 칸 안에 들어가 있어 안 보이고, 장면 사이를 스크롤하는 동안
+ * 앞 장면의 칸에서 튀어나와 기울어지며 날아가 다음 장면의 칸으로 쏙 들어감.
+ * 다음 장면에 도착하는 순간 그 장면 애니메이션을 처음부터 다시 시작 → 정보처리기사 입력부터 이어짐
+ */
+const REST = 0.2;
+const smooth = (t) => t * t * (3 - 2 * t);
+const lerp = (a, b, t) => a + (b - a) * t;
+const center = (el) => {
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+};
+
+// 장면 애니메이션을 처음(0초)으로 돌려서 play: true면 바로 재생, false면 첫 화면(빈 입력칸)에서 멈춰 둠
+function resetDemo(card, play) {
+  card
+    ?.querySelector('.demo')
+    ?.getAnimations({ subtree: true })
+    .forEach((animation) => {
+      animation.currentTime = 0;
+      if (play) animation.play();
+      else animation.pause();
+    });
+}
 // 마지막 단어가 사라지는 속도: 마지막 장면을 0.4화면(1 / 2.5) 지나면 완전히 사라짐
 const LAST_FADE_SPEED = 2.5;
 // 카드와 겹치는 부분에서 글자가 보이는 정도 (0.3 → 30%만 보임)
@@ -140,16 +169,78 @@ export default function ScrollShowcase() {
   const rootRef = useRef(null);
   const wordRefs = useRef([]);
   const cardRefs = useRef([]);
+  const travelerRef = useRef(null);
 
   useEffect(() => {
     let frame = 0;
     const lastIndex = STEPS.length - 1;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let restingAt = null; // 자격증 카드가 지금 들어가 있는 장면 (날아가는 중이면 null)
+    let holding = null; // 자격증 카드를 기다리며 첫 화면에 멈춰 둔 장면
+    let lastProgress = 0;
+
+    const moveTraveler = (progress) => {
+      const traveler = travelerRef.current;
+      if (!traveler) return;
+      const seg = Math.min(Math.max(Math.floor(progress), 0), lastIndex - 1);
+      const local = progress - seg;
+      const rest =
+        progress < REST
+          ? 0
+          : progress > lastIndex - REST
+            ? lastIndex
+            : Math.abs(local) < REST
+              ? seg
+              : local > 1 - REST
+                ? seg + 1
+                : null;
+
+      const goingDown = progress >= lastProgress;
+      lastProgress = progress;
+
+      // 날아가는 동안: 도착할 장면은 첫 화면(빈 입력칸)에서 기다림 (추천 장면은 계속 돌아가게 둠)
+      const target = rest === null ? (goingDown ? seg + 1 : seg) : null;
+      if (target !== holding) {
+        if (target !== null && target > 0 && !reduceMotion) resetDemo(cardRefs.current[target], false);
+        holding = target;
+      }
+
+      // 다음 장면에 막 도착: 그 장면을 처음부터 재생 → 칸에 들어간 정보처리기사가 입력되는 것부터 시작
+      if (rest !== restingAt) {
+        if (rest !== null && rest > 0 && !reduceMotion) resetDemo(cardRefs.current[rest], true);
+        restingAt = rest;
+      }
+
+      const from = cardRefs.current[seg]?.querySelector(STEPS[seg].anchor);
+      const to = cardRefs.current[seg + 1]?.querySelector(STEPS[seg + 1].anchor);
+      if (reduceMotion || rest !== null || !from || !to) {
+        traveler.style.opacity = '0';
+        return;
+      }
+
+      const t = (local - REST) / (1 - REST * 2); // 0 → 1: 앞 칸에서 다음 칸까지
+      const e = smooth(t);
+      const a = center(from);
+      const b = center(to);
+      const lift = Math.sin(Math.PI * t); // 가운데서 가장 크게: 위로 붕 뜨고, 커지고, 기울어짐
+      const x = lerp(a.x, b.x, e);
+      // 위로 살짝 붕 뜨되, 헤더에 가리거나 화면 밖으로 나가지 않게 화면 안쪽에 가둠
+      const y = Math.min(
+        Math.max(lerp(a.y, b.y, e) - lift * window.innerHeight * 0.08, window.innerHeight * 0.2),
+        window.innerHeight * 0.85,
+      );
+      const turn = (seg % 2 === 0 ? -1 : 1) * (lift * 24 + t * 8);
+      const scale = 0.55 + lift * 0.6;
+      traveler.style.opacity = String(Math.min(1, t / 0.08, (1 - t) / 0.08));
+      traveler.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${turn}deg) scale(${scale})`;
+    };
 
     const update = () => {
       const root = rootRef.current;
       if (!root) return;
       const progress = -root.getBoundingClientRect().top / window.innerHeight;
       const current = Math.min(Math.max(Math.round(progress), 0), lastIndex);
+      moveTraveler(progress);
       wordRefs.current.forEach((el, i) => {
         if (!el) return;
         const distance = Math.abs(progress - i);
@@ -184,6 +275,18 @@ export default function ScrollShowcase() {
 
   return (
     <section className="showcase" ref={rootRef}>
+      {/* 장면 사이를 날아다니는 정보처리기사 자격증 카드 (장식, 화면 읽기 프로그램에는 숨김) */}
+      <div className="showcase__traveler" ref={travelerRef} aria-hidden="true">
+        <svg viewBox="0 0 24 24" className="showcase__traveler-icon">
+          <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
+          <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="2" />
+          <circle cx="12" cy="12" r="1.3" fill="currentColor" />
+        </svg>
+        <span>
+          <small>국가기술자격</small>
+          <b>정보처리기사</b>
+        </span>
+      </div>
       <div className="showcase__stage" aria-hidden="true">
         {STEPS.map((step, i) => (
           <span

@@ -43,6 +43,49 @@
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
 }
+/* 장면 사이를 날아다니는 정보처리기사 자격증 카드 (위치 · 기울기 · 크기는 ScrollShowcase.jsx가 매 순간 넣어 줌) */
+.showcase__traveler {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 40; /* 장면 카드 위, 헤더(50) 아래 */
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.7em 1.2em 0.7em 0.9em;
+  border: 2px solid #e8bcce;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 16px 36px rgba(69, 75, 90, 0.18);
+  color: #1f2328;
+  font-size: clamp(13px, 1.25vw, 18px);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.showcase__traveler-icon {
+  width: 1.8em;
+  height: 1.8em;
+  color: #d4719a;
+}
+
+.showcase__traveler span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.showcase__traveler small {
+  color: #6b7280;
+  font-size: 0.7em;
+}
+
+.showcase__traveler b {
+  font-size: 1em;
+}
+
 .showcase__step {
   position: relative;
   z-index: 1;
