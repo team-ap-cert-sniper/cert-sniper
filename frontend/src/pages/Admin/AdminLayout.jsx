@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import ConfirmModal from '@/components/common/ConfirmModal';
+import LogoutModal from '@/components/common/LogoutModal';
 import { logout } from '@/api/authApi';
 import { authStore } from '@/store/authStore';
 import '@/styles/admin.css';
@@ -55,13 +55,7 @@ export default function AdminLayout() {
       <main className="admin__main">
         <Outlet />
       </main>
-      {confirmLogout && (
-        <ConfirmModal
-          message="로그아웃 하시겠습니까?"
-          onConfirm={handleLogout}
-          onCancel={() => setConfirmLogout(false)}
-        />
-      )}
+      {confirmLogout && <LogoutModal onConfirm={handleLogout} onCancel={() => setConfirmLogout(false)} />}
     </div>
   );
 }
