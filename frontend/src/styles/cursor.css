@@ -117,7 +117,7 @@ html.custom-hover-cursor
 }
 
 /*
- * 클릭 효과 (ClickBurst.jsx): 커서는 그대로, 대각선 4방향 핑크 삼각형만
+ * 클릭 효과 (ClickBurst.jsx): 커서는 그대로, 대각선 4방향 연한 회색 삼각형만
  * 커서 바로 옆에서 바깥쪽으로 톡 밀려나며 사라짐
  */
 .click-burst {
