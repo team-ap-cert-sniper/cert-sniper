@@ -264,6 +264,11 @@ main:has(> .register-page) {
   padding: 12px 24px;
 }
 
+/* 검색 결과를 불러오는 동안: 목록 자리에 스켈레톤 줄 (SearchSelect showSkeleton) */
+.register__search .search-select__skeleton {
+  padding: 15px 24px;
+}
+
 .register__search .search-select__list li:hover {
   background: #f1f3ff;
 }

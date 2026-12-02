@@ -570,6 +570,7 @@ export default function RegisterPage() {
             <span className="register__label">대학교</span>
             <div className="register__search">
               <SearchSelect
+                showSkeleton
                 key={`univ-${noSchool}`}
                 placeholder="대학교 검색"
                 disabled={noSchool}
@@ -589,6 +590,7 @@ export default function RegisterPage() {
             <span className="register__label">전공</span>
             <div className="register__search">
               <SearchSelect
+                showSkeleton
                 key={`major-${university?.id ?? 'none'}-${noSchool}`}
                 placeholder={university ? '전공 검색' : '대학교를 먼저 선택해 주세요'}
                 disabled={noSchool || !university}
@@ -647,6 +649,7 @@ export default function RegisterPage() {
             )}
             <div className="register__search">
               <SearchSelect
+                showSkeleton
                 key={`cert-${certSearchKey}`}
                 placeholder="자격증 검색"
                 fetchOptions={fetchQualifications}
