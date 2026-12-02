@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getPlanner } from '@/api/plannerApi';
+import { Skeleton } from '@/components/common/Skeleton';
 import ScheduleModal from '@/pages/Planner/components/ScheduleModal';
 import TimelineBar from '@/pages/Planner/components/TimelineBar';
 import { VIEW_DAYS, addDays, diffDays, todayString, weekStart, weekdayOf } from '@/pages/Planner/plannerDate';
@@ -47,14 +48,36 @@ function placeOf(bar, stripStart) {
   };
 }
 
+/** 목표 자격증 목록을 불러오는 동안 스켈레톤을 그릴 빈 줄 수 */
+const SKELETON_ROWS = 3;
+/** 스켈레톤 막대 위치 · 길이 (보이는 7일 폭 기준 %, 줄마다 조금씩 다르게) */
+const SKELETON_BARS = [
+  { left: 4, width: 58 },
+  { left: 22, width: 46 },
+  { left: 10, width: 70 },
+];
+
+/** 일정을 불러오는 동안 줄 가운데에 깔리는 일정바 모양 회색 막대 */
+function TrackSkeleton({ index }) {
+  const { left, width } = SKELETON_BARS[Math.max(0, index) % SKELETON_BARS.length];
+  return (
+    <span className="timeline__track-skeleton" style={{ left: `${left}%`, width: `${width}%` }}>
+      <Skeleton height={14} radius={12} />
+    </span>
+  );
+}
+
 /**
  * 학습 일정 타임라인 (CF-04-04·05). 7일씩 보여 주고 끌거나 스크롤한 자리에 멈춘다.
  * 줄: 목표 자격증마다 한 줄(최대 5, 그 자격증의 일정바 전부) + 맨 아래 개인 일정 한 줄.
  * 드롭다운에서 고른 자격증(selectedId)은 이름 칸만 강조한다 (타임라인 내용은 그대로).
  * 반대로 이름 칸(색 점 + 이름)을 눌러도 그 자격증이 선택된다 (onSelectExam → 드롭다운·잔여일자·시험일·메모가 같이 바뀜)
+ * 불러오는 동안에는 글자 대신 일정바 모양 회색 막대(스켈레톤)를 보여 준다
+ * (examsLoading: 목표 자격증 목록을 불러오는 중 → 빈 줄 위쪽 몇 줄에도 이름 칸 · 일정바 스켈레톤)
  */
 export default function Timeline({
   targetExams = [],
+  examsLoading = false,
   selectedId = null,
   onSelectExam,
   refreshKey = 0,
@@ -341,6 +364,7 @@ export default function Timeline({
               </span>
             </div>
             <div className="timeline__track">
+              {loading && <TrackSkeleton index={examRows.indexOf(exam)} />}
               <div className="timeline__strip">
                 {todayLine}
                 {barsOf(exam.id)
@@ -364,7 +388,8 @@ export default function Timeline({
         {Array.from({ length: Math.max(0, EXAM_ROWS - examRows.length) }, (_, index) => (
           <div key={`empty-${index}`} className="timeline__row timeline__row--empty">
             <div className="timeline__row-head">
-              {index === 0 && !loading && (
+              {examsLoading && index < SKELETON_ROWS && <Skeleton width="70%" height={15} />}
+              {index === 0 && !loading && !examsLoading && (
                 <button
                   type="button"
                   className="timeline__row-add"
@@ -377,6 +402,7 @@ export default function Timeline({
               )}
             </div>
             <div className="timeline__track">
+              {examsLoading && index < SKELETON_ROWS && <TrackSkeleton index={index} />}
               <div className="timeline__strip">{todayLine}</div>
             </div>
           </div>
@@ -397,6 +423,7 @@ export default function Timeline({
             </button>
           </div>
           <div className="timeline__track">
+            {loading && <TrackSkeleton index={1} />}
             <div className="timeline__strip">
               {todayLine}
               {personalBars.map((bar) => {
@@ -420,7 +447,6 @@ export default function Timeline({
         </div>
       </div>
 
-      {loading && <p className="timeline__message">일정을 불러오는 중입니다.</p>}
       {!loading && result.error && <p className="timeline__message timeline__message--error">{result.error}</p>}
 
       {editing && (editing.personal || editingExam) && (

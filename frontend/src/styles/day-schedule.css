@@ -32,6 +32,13 @@
   background: #f1f3ff;
 }
 
+/* 불러오는 동안: 일정 묶음 모양 회색 줄 */
+.day-schedule__group--skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .day-schedule__name {
   margin: 0 0 4px;
   color: #775464;

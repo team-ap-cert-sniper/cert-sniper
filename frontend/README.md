@@ -152,7 +152,7 @@
 │     ├─ 📄 PassRateTable.jsx             연도별 상세·종목별 검정현황 표                     CF-02-06
 │     └─ 📄 ExamScheduleTable.jsx         회차·단계별 일정(정기·빈자리 접수)·상태·상시 안내  CF-02-10
 ├─ 📁 Planner/ [박준성]                    VIEW-07  /planner
-│  ├─ 📄 PlannerPage.jsx                  상단 바(드롭다운·시험일·D-Day)·메모·타임라인·사이드바(작은 캘린더·그날의 일정)  CF-04-01~19
+│  ├─ 📄 PlannerPage.jsx                  상단 바(드롭다운·시험일·D-Day)·메모·타임라인·사이드바(작은 캘린더·그날의 일정), 불러오는 동안 스켈레톤  CF-04-01~19
 │  ├─ 📄 plannerColors.js                 일정 색 8가지(앞 6색은 AI 자동 색과 같음)·일정바 70% 투명도   CF-04-10·14·18
 │  ├─ 📄 plannerDate.js                   날짜 계산 (7일 보기·일요일 시작, AI 플래너도 사용)            CF-04-03·19
 │  └─ 📁 components/
@@ -168,7 +168,7 @@
 │     ├─ 📄 TargetExamSearchModal.jsx     사용 안 함 (빈 파일, 목표 자격증 추가는 ScheduleModal)
 │     └─ 📄 MemoModal.jsx                 사용 안 함 (빈 파일, 메모는 MemoPanel)
 ├─ 📁 AiPlanner/ [박준성]                  VIEW-08  /ai-planner?jmcd=
-│  ├─ 📄 AiPlannerPage.jsx                설문 7항목(한 화면)·진입 검사·다시 만들기 확인·로딩·저장 후 이동, 직접 플래너 생성하기  CF-06-01~05
+│  ├─ 📄 AiPlannerPage.jsx                설문 7항목(한 화면)·진입 검사·다시 만들기 확인·로딩·저장 후 이동, 직접 플래너 생성하기, 자격증·회차 불러오는 동안 스켈레톤  CF-06-01~05
 │  └─ 📁 components/
 │     └─ 📄 SurveyStep.jsx                설문 한 항목 (7항목 공통 틀)                     CF-06-02
 ├─ 📁 PassStory/ [최기완]                  VIEW-09~10

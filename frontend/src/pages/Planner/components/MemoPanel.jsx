@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { deleteMemo, getMemo, saveMemo } from '@/api/memoApi';
+import { Skeleton, SkeletonGroup } from '@/components/common/Skeleton';
 
 /** 메모 최대 글자 수 (서식을 뺀 글자 기준, 서버와 같음) */
 const MAX_LENGTH = 500;
@@ -223,7 +224,14 @@ export default function MemoPanel({ targetExamId, name }) {
       )}
 
       <div className="planner-memo__area">
-        {memo === null && <p className="planner-memo__empty">메모를 불러오는 중입니다.</p>}
+        {/* 불러오는 동안: 메모 내용 자리에 회색 줄 */}
+        {memo === null && (
+          <SkeletonGroup className="planner-memo__view planner-memo__skeleton">
+            <Skeleton width="85%" height={15} />
+            <Skeleton width="65%" height={15} />
+            <Skeleton width="40%" height={15} />
+          </SkeletonGroup>
+        )}
 
         {memo !== null && editing && (
           <div

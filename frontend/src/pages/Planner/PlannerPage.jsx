@@ -3,10 +3,10 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { getPlanner } from '@/api/plannerApi';
 import { addTargetExam, deleteTargetExam, getTargetExams } from '@/api/targetExamApi';
 import ConfirmModal from '@/components/common/ConfirmModal';
+import { Skeleton, SkeletonGroup } from '@/components/common/Skeleton';
 import MiniCalendar from '@/components/planner/MiniCalendar';
 import DailyQuote from '@/components/planner/DailyQuote';
 import DaySchedule from '@/components/planner/DaySchedule';
-import Loading from '@/components/common/Loading';
 import TargetExamDropdown from '@/pages/Planner/components/TargetExamDropdown';
 import DdayBadge from '@/pages/Planner/components/DdayBadge';
 import MemoPanel from '@/pages/Planner/components/MemoPanel';
@@ -132,7 +132,20 @@ export default function PlannerPage() {
           {/* 상단 바 */}
           <section className="planner-card planner-top">
             {loading ? (
-              <Loading />
+              // 불러오는 동안: 목표 자격증 드롭다운 · 잔여일자 · 시험일 · AI 버튼 자리
+              <SkeletonGroup className="planner-top__skeleton">
+                <div className="planner-top__field">
+                  <Skeleton width={70} height={13} />
+                  <Skeleton width={200} height={42} radius={10} />
+                </div>
+                {[0, 1].map((key) => (
+                  <div key={key} className="planner-top__field">
+                    <Skeleton width={50} height={13} />
+                    <Skeleton width={110} height={42} radius={10} />
+                  </div>
+                ))}
+                <Skeleton width={170} height={44} radius={12} />
+              </SkeletonGroup>
             ) : (
               <>
                 <div className="planner-top__field">
@@ -161,6 +174,7 @@ export default function PlannerPage() {
           {/* 타임라인: 목표 자격증마다 한 줄 (선택한 자격증은 이름 칸만 강조, 이름 칸을 눌러도 선택). 작은 캘린더에서 고른 날짜가 화면에 없으면 그 주로 이동 */}
           <Timeline
             targetExams={targetExams}
+            examsLoading={loading}
             selectedId={selectedId}
             onSelectExam={setSelectedId}
             refreshKey={scheduleVersion}

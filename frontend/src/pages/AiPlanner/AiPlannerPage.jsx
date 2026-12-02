@@ -4,6 +4,7 @@ import { createAiPlan } from '@/api/aiPlannerApi';
 import { getQualificationDetail } from '@/api/qualificationApi';
 import { getTargetExams } from '@/api/targetExamApi';
 import ConfirmModal from '@/components/common/ConfirmModal';
+import { Skeleton } from '@/components/common/Skeleton';
 import useDebounce from '@/hooks/useDebounce';
 import useOptions from '@/hooks/useOptions';
 import SurveyStep from '@/pages/AiPlanner/components/SurveyStep';
@@ -72,8 +73,9 @@ export default function AiPlannerPage() {
   const [creating, setCreating] = useState(false);
   const [message, setMessage] = useState('');
 
-  // 추천 카드·관심 자격증·플래너에서 ?jmcd= 로 넘어온 자격증
+  // 추천 카드·관심 자격증·플래너에서 ?jmcd= 로 넘어온 자격증 (불러오는 동안 1번 칸은 스켈레톤)
   const initialJmcd = searchParams.get('jmcd');
+  const [prefilling, setPrefilling] = useState(Boolean(initialJmcd));
   useEffect(() => {
     if (!initialJmcd) return undefined;
     let ignore = false;
@@ -83,6 +85,9 @@ export default function AiPlannerPage() {
       })
       .catch(() => {
         if (!ignore) setMessage('넘어온 자격증 정보를 불러오지 못했습니다. 자격증을 다시 검색해 주세요.');
+      })
+      .finally(() => {
+        if (!ignore) setPrefilling(false);
       });
     return () => {
       ignore = true;
@@ -232,7 +237,9 @@ export default function AiPlannerPage() {
           </header>
 
           <SurveyStep number={1} title="목표 자격증" description="자격증 이름으로 검색해서 선택해 주세요.">
-            {exam ? (
+            {prefilling ? (
+              <Skeleton height={54} radius={12} />
+            ) : exam ? (
               <div className="ai-planner__selected">
                 <strong>{exam.jmfldnm}</strong>
                 {existing && <span className="ai-planner__tag">이미 목표 자격증</span>}
@@ -270,27 +277,30 @@ export default function AiPlannerPage() {
           </SurveyStep>
 
           <SurveyStep number={2} title="응시 시험 회차" description="선택한 자격증의 앞으로 남은 시험 회차입니다.">
-            <select
-              className="ai-planner__input"
-              value={scheduleId}
-              disabled={!exam || schedulesLoading || schedules.length === 0}
-              onChange={(event) => chooseSchedule(event.target.value)}
-            >
-              <option value="">
-                {!exam
-                  ? '먼저 목표 자격증을 선택해 주세요'
-                  : schedulesLoading
-                    ? '회차를 불러오는 중입니다'
+            {/* 자격증을 고른 뒤 회차를 불러오는 동안(넘어온 자격증을 불러오는 동안 포함)은 스켈레톤 */}
+            {prefilling || schedulesLoading ? (
+              <Skeleton height={54} radius={12} />
+            ) : (
+              <select
+                className="ai-planner__input"
+                value={scheduleId}
+                disabled={!exam || schedules.length === 0}
+                onChange={(event) => chooseSchedule(event.target.value)}
+              >
+                <option value="">
+                  {!exam
+                    ? '먼저 목표 자격증을 선택해 주세요'
                     : schedules.length === 0
                       ? '앞으로 남은 시험 회차가 없습니다'
                       : '회차 선택'}
-              </option>
-              {schedules.map((s) => (
-                <option key={s.schedule_id} value={String(s.schedule_id)}>
-                  {scheduleLabel(s)}
                 </option>
-              ))}
-            </select>
+                {schedules.map((s) => (
+                  <option key={s.schedule_id} value={String(s.schedule_id)}>
+                    {scheduleLabel(s)}
+                  </option>
+                ))}
+              </select>
+            )}
             {schedule && (
               <div className="ai-planner__notice">
                 <p className="ai-planner__notice-title">시험일</p>

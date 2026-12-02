@@ -84,6 +84,18 @@ html.is-planner-page body {
   padding: 12px 20px;
 }
 
+/* 상단 바 스켈레톤: 실제 상단 바와 같은 배치 (AI 버튼 자리는 오른쪽 끝) */
+.planner-top__skeleton {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.planner-top__skeleton > .skeleton:last-child {
+  margin-left: auto;
+}
+
 .planner-top__field {
   display: flex;
   flex-direction: column;
@@ -363,6 +375,12 @@ html.is-planner-page body {
 .planner-memo__view {
   border-color: transparent;
   background: #f7f8ff;
+}
+
+.planner-memo__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .planner-memo__editor p,
@@ -703,6 +721,15 @@ html.is-planner-page body {
   border-bottom: 1px solid var(--planner-line);
 }
 
+/* 일정을 불러오는 동안 줄 가운데 깔리는 일정바 모양 스켈레톤 (보이는 7일 폭 기준 위치) */
+.timeline__track-skeleton {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
 /* 마우스를 올린 줄을 맨 위 층으로 (말풍선·팝업이 위·아래 줄 일정바에 가려지지 않게) */
 .timeline__track:hover,
 .timeline__track:focus-within {
@@ -1010,6 +1037,12 @@ html.is-planner-page body {
 .planner-today .daily-quote {
   padding-bottom: 12px;
   border-bottom: 1px solid var(--planner-line);
+}
+
+.daily-quote--skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .planner-today .daily-quote__label {

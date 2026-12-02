@@ -1,15 +1,27 @@
 import { useEffect, useState } from 'react';
 import { getDailyIdiom } from '@/api/plannerApi';
+import { Skeleton, SkeletonGroup } from '@/components/common/Skeleton';
 
+/** 오늘의 사자성어 (CF-04-19). 불러오는 동안은 스켈레톤, 못 불러오면 칸을 숨긴다 */
 export default function DailyQuote() {
-  const [idiom, setIdiom] = useState(null);
+  // undefined: 불러오는 중, null: 못 불러옴
+  const [idiom, setIdiom] = useState(undefined);
 
   useEffect(() => {
     getDailyIdiom()
-      .then(setIdiom)
+      .then((data) => setIdiom(data ?? null))
       .catch(() => setIdiom(null));
   }, []);
 
+  if (idiom === undefined) {
+    return (
+      <SkeletonGroup className="daily-quote daily-quote--skeleton">
+        <Skeleton width="55%" height={17} />
+        <Skeleton width="35%" height={15} />
+        <Skeleton width="90%" height={14} />
+      </SkeletonGroup>
+    );
+  }
   if (!idiom) return null;
 
   return (
