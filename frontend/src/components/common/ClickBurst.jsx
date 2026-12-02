@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom';
 
 /*
  * 클릭 효과 (담당: 유다연)
- * 마우스 커서(조준선)는 그대로 두고, 클릭한 자리 대각선 4방향에 연한 회색 삼각형만 톡 튀어나왔다 사라진다.
- * 삼각형은 가늘고, 밑변이 커서 쪽·뾰족한 꼭짓점이 바깥쪽. 꼭짓점으로 갈수록 투명해진다.
+ * 마우스 커서(조준선)는 그대로 두고, 클릭한 자리 대각선 4방향에 삼각형만 톡 튀어나왔다 사라진다.
+ * 삼각형은 가늘고, 밑변이 커서 쪽·뾰족한 꼭짓점이 바깥쪽. 커서 쪽 핑크 → 꼭짓점으로 갈수록 회색이 되며 투명해진다.
  * 움직임은 cursor.css(.click-burst)가 담당. 움직임 줄이기 설정을 켠 사용자에게는 보이지 않는다.
  */
 const LIFETIME_MS = 500;
@@ -14,10 +14,10 @@ function Triangles() {
   return (
     <svg viewBox="0 0 48 48" width="48" height="48">
       <defs>
-        {/* 커서 쪽은 또렷하게 → 바깥 꼭짓점으로 갈수록 투명하게 */}
+        {/* 커서 쪽은 또렷한 핑크(#cf9eb9) → 바깥 꼭짓점으로 갈수록 회색 + 투명하게 */}
         <linearGradient id="click-burst-tri" gradientUnits="userSpaceOnUse" x1="17.6" y1="17.6" x2="9" y2="9">
-          <stop offset="0" stopColor="#c4c4c4" stopOpacity="1" />
-          <stop offset="1" stopColor="#c4c4c4" stopOpacity="0.1" />
+          <stop offset="0" stopColor="#cf9eb9" stopOpacity="1" />
+          <stop offset="1" stopColor="#bdbdbd" stopOpacity="0.1" />
         </linearGradient>
       </defs>
       {/* 왼쪽 위 하나를 그리고 90도씩 돌려 4개 */}
