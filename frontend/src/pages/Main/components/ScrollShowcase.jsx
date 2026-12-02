@@ -12,7 +12,6 @@ const STEPS = [
     desc: '내 전공과 학년에 딱 맞는 자격증',
     card: '추천 자격증 카드가 차례로 돌아가며 보이는 화면',
     demo: 'recommend',
-    scrub: [0.9, 0.3], // 올라오면서 채워지고, 가운데 있는 동안 카드가 돌아감
     to: '/recommend',
     align: 'right',
   },

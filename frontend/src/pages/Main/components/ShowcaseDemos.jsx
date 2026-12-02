@@ -66,35 +66,27 @@ const STORIES = [
   },
 ];
 
-// 추천 카드 한 장의 내용 (reveal이면 가운데 첫 카드처럼 안쪽이 차례로 채워짐)
-function RecCard({ card, rank, reveal }) {
-  const r = (d, len) => (reveal ? { className: 'reveal-rise', style: at(d, len) } : {});
-  const f = (d) => (reveal ? { className: 'reveal-fade', style: at(d) } : {});
+// 추천 카드 한 장의 내용
+function RecCard({ card, rank }) {
   return (
     <>
-      <p className="demo-rec__rank">
-        <span {...f(1.1)}>추천 {rank}위</span>
-      </p>
-      <p className="demo-rec__name">
-        <span {...f(1.4)}>{card.name}</span>
-      </p>
-      <p className="demo-rec__type">
-        <span {...f(1.7)}>{card.type}</span>
-      </p>
+      <p className="demo-rec__rank">추천 {rank}위</p>
+      <p className="demo-rec__name">{card.name}</p>
+      <p className="demo-rec__type">{card.type}</p>
       <div className="demo-rec__tiles">
         {[
           ['추천 점수', `${card.score}점`],
           ['최근 합격률', card.rate],
           ['가까운 시험', card.exam],
           ['접수', '접수 예정'],
-        ].map(([label, value], i) => (
-          <span key={label} {...r(2.2 + i * 0.4, 1.4)}>
+        ].map(([label, value]) => (
+          <span key={label}>
             <small>{label}</small>
             <b>{value}</b>
           </span>
         ))}
       </div>
-      <div className={`demo-rec__actions${reveal ? ' reveal-fade' : ''}`} style={reveal ? at(4) : undefined}>
+      <div className="demo-rec__actions">
         <span>상세보기 →</span>
         <span className="demo-rec__primary">AI 플래너 생성하기</span>
       </div>
@@ -102,15 +94,14 @@ function RecCard({ card, rank, reveal }) {
   );
 }
 
-// ① 맞춤 자격증 추천: 정보처리기사 카드가 떠올라 차례로 채워짐 → 양옆에 전기기사 · 산업안전기사 카드가 나타남
-// → 스크롤을 더 내리면 카드가 회전목마처럼 돌아가며 가운데 카드가 바뀜 (점도 같이 이동)
+// ① 맞춤 자격증 추천: 세 카드가 회전목마처럼 계속 돌아가며 가운데 카드가 바뀜 (스크롤과 상관없이, 항상 3장 보임)
 export function RecommendDemo() {
   return (
     <div className="demo demo-rec">
       <div className="demo-rec__track">
         {REC_CARDS.map((card, i) => (
           <div key={card.name} className={`demo-rec__card demo-rec__card--${i + 1}`}>
-            <RecCard card={card} rank={i + 1} reveal={i === 0} />
+            <RecCard card={card} rank={i + 1} />
           </div>
         ))}
       </div>
@@ -123,7 +114,7 @@ export function RecommendDemo() {
   );
 }
 
-// ② 플래너 다이어리: 상단 바 → 타임라인 → 정보처리기사 일정 바가 늘어나는 동안 시험일 · 잔여일자가 써짐 → 세부 일정 ◆
+// ② 플래너 다이어리: 상단 바 → 타임라인 → 정보처리기사 일정 바가 늘어나는 동안 잔여일자 → 시험일 순서로 써짐 → 세부 일정 ◆
 export function PlannerDemo() {
   return (
     <div className="demo demo-plan">
@@ -136,11 +127,11 @@ export function PlannerDemo() {
             <span className="demo-plan__caret">⌄</span>
           </span>
         </div>
-        {/* 잔여일자 · 시험일: 네모 칸은 처음부터 있고, 정보처리기사 일정 바가 늘어나는 동안 글자만 써짐 */}
+        {/* 잔여일자 → 시험일: 네모 칸은 처음부터 있고, 정보처리기사 일정 바가 늘어나는 동안 글자만 차례로 써짐 */}
         <div className="demo-plan__field">
           <small>잔여일자</small>
           <span className="demo-plan__pill">
-            <span className="reveal-type" style={{ ...at(5.4, 1.4), '--steps': 4 }}>
+            <span className="reveal-type" style={{ ...at(4.8, 1.2), '--steps': 4 }}>
               D-96
             </span>
           </span>
@@ -148,7 +139,7 @@ export function PlannerDemo() {
         <div className="demo-plan__field">
           <small>시험일</small>
           <span className="demo-plan__pill">
-            <span className="reveal-type" style={{ ...at(4.8, 2.2), '--steps': 7 }}>
+            <span className="reveal-type" style={{ ...at(5.9, 1.6), '--steps': 7 }}>
               03 / 08
             </span>
           </span>
