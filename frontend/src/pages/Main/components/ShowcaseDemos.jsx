@@ -35,6 +35,14 @@ const PLAN_ROWS = [
 const STORY_BASES = ['노베이스', '기초 지식 있음', '전공자', '실무자'];
 const STORY_ATTEMPTS = ['1회', '2회', '3회', '4회 이상'];
 
+// 목록에서 함께 보이는 다른 사람들의 후기
+const OTHER_STORIES = [
+  { rank: 'legend', nickname: '안전제일', cert: '산업안전기사', preview: '직장 다니면서 붙은 공부 루틴 공유해요' },
+  { rank: 'apprentice', nickname: '전기왕', cert: '전기기사', preview: '실기는 기출 5회독이 답이었어요' },
+  { rank: 'marksman', nickname: '데이터러', cert: 'SQLD', preview: '2주 만에 합격한 요약 노트 방법' },
+  { rank: 'trainee', nickname: '첫도전', cert: '컴퓨터활용능력 1급', preview: '함수 문제는 이렇게 연습했어요' },
+];
+
 // 마우스 커서 + 클릭할 때 퍼지는 동그라미
 function Cursor({ className }) {
   return (
@@ -316,12 +324,16 @@ export function StoryDemo() {
             <span>응시 1회</span>
           </span>
         </div>
-        <div className="demo-story__item">
-          <small className="demo-story__author">
-            <img src="/images/rank/legend.png" alt="" /> 안전제일
-          </small>
-          <p className="demo-story__item-title">산업안전기사</p>
-          <small>직장 다니면서 붙은 공부 루틴 공유합니다…</small>
+        <div className="demo-story__others">
+          {OTHER_STORIES.map((story, i) => (
+            <div key={story.nickname} className={`demo-story__item demo-story__other demo-story__other--${i + 1}`}>
+              <small className="demo-story__author">
+                <img src={`/images/rank/${story.rank}.png`} alt="" /> {story.nickname}
+              </small>
+              <p className="demo-story__item-title">{story.cert}</p>
+              <small className="demo-story__preview">{story.preview}</small>
+            </div>
+          ))}
         </div>
       </div>
 
