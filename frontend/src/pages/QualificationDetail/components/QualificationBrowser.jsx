@@ -1,11 +1,20 @@
 import { useState } from 'react';
+import { Skeleton, SkeletonGroup } from '@/components/common/Skeleton';
 import { QUALIFICATION_TYPES } from '@/constants/qualification';
 import useOptions from '@/hooks/useOptions';
 
 const LIMIT = 100;
 
 function Column({ items, emptyMessage, selected, onSelect, wide = false, labelOf = (item) => item.name, keyOf }) {
-  if (items === null) return <div className="qualification-browser__column is-empty">불러오는 중입니다.</div>;
+  if (items === null) {
+    return (
+      <SkeletonGroup className="qualification-browser__column is-loading">
+        {[70, 55, 80, 60, 75, 50].map((width) => (
+          <Skeleton key={width} width={`${width}%`} height={14} />
+        ))}
+      </SkeletonGroup>
+    );
+  }
   if (items.length === 0) return <div className="qualification-browser__column is-empty">ⓘ {emptyMessage}</div>;
   return (
     <ul className={wide ? 'qualification-browser__column is-wide' : 'qualification-browser__column'}>
@@ -67,6 +76,7 @@ export default function QualificationBrowser({ selectedJmcd, onSelect }) {
       </ul>
       <Column items={fields} selected={field} onSelect={chooseField} wide keyOf={(item) => item.code} />
       <Column
+        key={`jobs-${field}`}
         items={field ? jobs : []}
         emptyMessage="직무분야를 선택해주세요."
         selected={job}
@@ -74,6 +84,7 @@ export default function QualificationBrowser({ selectedJmcd, onSelect }) {
         keyOf={(item) => item.code}
       />
       <Column
+        key={`qualifications-${job}`}
         items={job ? qualifications : []}
         emptyMessage="분류를 선택해주세요."
         selected={selectedJmcd}

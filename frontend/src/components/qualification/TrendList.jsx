@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getTrends } from '@/api/qualificationApi';
 import EmptyState from '@/components/common/EmptyState';
-import Loading from '@/components/common/Loading';
+import { Skeleton, SkeletonGroup } from '@/components/common/Skeleton';
 import { errorMessage } from '@/components/passstory/utils';
 import { QUALIFICATION_TYPES } from '@/constants/qualification';
 import { formatNumber } from '@/utils/format';
@@ -69,7 +69,15 @@ export default function TrendList({ limit = 3, title = '지금 주목받는 자�
 
   const renderBody = () => {
     if (error) return <EmptyState message={error} />;
-    if (!data) return <Loading />;
+    if (!data) {
+      return (
+        <SkeletonGroup className={`trend-list__items trend-list__items--${layout}`}>
+          {Array.from({ length: limit }, (_, i) => (
+            <Skeleton key={i} height={layout === 'cards' ? 96 : 56} radius={layout === 'cards' ? 0 : 20} />
+          ))}
+        </SkeletonGroup>
+      );
+    }
     if (data.items.length === 0) return <EmptyState message="표시할 자격증이 없습니다." />;
     return (
       <ol className={`trend-list__items trend-list__items--${layout}`}>

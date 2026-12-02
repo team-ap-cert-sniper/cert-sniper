@@ -1,4 +1,7 @@
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import FavoriteButton from '@/components/common/FavoriteButton';
+import CountUp from '@/pages/Recommend/components/CountUp';
 import ScoreReason from '@/pages/Recommend/components/ScoreReason';
 import { formatPercent } from '@/utils/format';
 
@@ -32,11 +35,16 @@ function recommendType(item) {
   return `전공 맞춤 · ${BASIS_LABELS[item.basis] ?? item.basis}`;
 }
 
+const aboutPercent = (value) => `약 ${formatPercent(value, 0)}`;
+
 // 최근 합격률: 최근 연도 마지막 단계(최종) 기준
-function passRate(latest) {
+function passRate(latest, countUp) {
   const last = latest?.items.at(-1);
   if (!last || last.pass_rate_pct === null) return { value: '정보 없음' };
-  return { value: `약 ${formatPercent(last.pass_rate_pct, 0)}`, note: `${latest.year} ${last.exam_stage}` };
+  return {
+    value: <CountUp value={last.pass_rate_pct} run={countUp} format={aboutPercent} />,
+    note: `${latest.year} ${last.exam_stage}`,
+  };
 }
 
 function registration(schedule) {
@@ -66,7 +74,7 @@ function Tile({ label, value, note }) {
   );
 }
 
-// 찜하기 책갈피 아이콘
+// 찜하기 책갈피 아이콘 (마이페이지 찜 목록에서 사용)
 export function BookmarkIcon() {
   return (
     <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
@@ -75,11 +83,24 @@ export function BookmarkIcon() {
   );
 }
 
-// inert: 커버플로우 양옆 카드 (보이기만 하고 누를 수 없음)
-export default function RecommendCard({ item, rank, scoreBasisDate, onToggleFavorite, inert = false }) {
+// inert: 커버플로우 양옆 카드 (보이기만 하고 누를 수 없음), countUp: 처음 보일 때 숫자가 올라감
+export default function RecommendCard({
+  item,
+  rank,
+  scoreBasisDate,
+  onToggleFavorite,
+  inert = false,
+  countUp = false,
+}) {
   const { card } = item;
   const field = card.job_category_name || card.interest_field_name;
   const type = [field && `${field} 분야`, card.qualgbnm].filter(Boolean).join(' | ');
+  const reason = useRef(null);
+
+  // 옆으로 밀려난 카드는 추천 근거를 닫아 높이를 가운데 카드에 맞춤
+  useEffect(() => {
+    if (inert && reason.current) reason.current.open = false;
+  }, [inert]);
 
   return (
     <article className="recommend-card" inert={inert}>
@@ -89,27 +110,27 @@ export default function RecommendCard({ item, rank, scoreBasisDate, onToggleFavo
           <h2 className="recommend-card__name">{item.jmfldnm}</h2>
           <p className="recommend-card__type">{type}</p>
         </div>
-        <button
-          type="button"
-          className={item.favorited ? 'recommend-card__favorite is-active' : 'recommend-card__favorite'}
-          aria-pressed={item.favorited}
-          onClick={() => onToggleFavorite(item)}
-        >
-          {item.favorited ? '찜 해제' : '찜하기'}
-          <BookmarkIcon />
-        </button>
+        <FavoriteButton favorited={item.favorited} onClick={() => onToggleFavorite(item)} />
       </header>
 
       {card.summary && <p className="recommend-card__summary">{card.summary}</p>}
 
       <div className="recommend-card__tiles">
-        <Tile label="자격증 추천 유형" value={recommendType(item)} note={`추천 점수 ${item.score}점`} />
-        <Tile label="최근 합격률" {...passRate(card.pass_rate_latest)} />
+        <Tile
+          label="자격증 추천 유형"
+          value={recommendType(item)}
+          note={
+            <>
+              추천 점수 <CountUp value={item.score} run={countUp} />점
+            </>
+          }
+        />
+        <Tile label="최근 합격률" {...passRate(card.pass_rate_latest, countUp)} />
         <Tile label="다음 접수 기간" {...registration(card.next_registration)} />
         <Tile label="📅 가장 가까운 시험 일정" {...nearestExam(card.nearest_exam)} />
       </div>
 
-      <details className="recommend-card__reason">
+      <details ref={reason} className="recommend-card__reason">
         <summary>추천 근거 보기</summary>
         <ScoreReason score={item.score} breakdown={item.score_breakdown} scoreBasisDate={scoreBasisDate} />
       </details>

@@ -1,9 +1,23 @@
 import { useEffect, useState } from 'react';
 import { getOptions } from '@/api/optionApi';
+import { Skeleton, SkeletonGroup } from '@/components/common/Skeleton';
 import { errorMessage } from '@/components/passstory/utils';
 import { GRADE_LEVELS, QUALIFICATION_TYPES } from '@/constants/qualification';
 
 const PAGE_SIZE = 50;
+
+function ResultSkeleton() {
+  return (
+    <SkeletonGroup className="qualification-search-modal__skeleton">
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i}>
+          <Skeleton width="45%" height={16} />
+          <Skeleton width="25%" height={12} />
+        </div>
+      ))}
+    </SkeletonGroup>
+  );
+}
 
 // 종목 검색 팝업: 종목명 부분 일치로 찾아 자격구분·등급(국가기술만)으로 좁히고, 고르면 그 자격증 상세로 이동. 결과는 50개씩 더 보기
 export default function QualificationSearchModal({ initialQuery = '', onSelect, onClose }) {
@@ -65,7 +79,7 @@ export default function QualificationSearchModal({ initialQuery = '', onSelect, 
 
   const renderResults = () => {
     if (!query) return <p className="qualification-search-modal__placeholder">🔍</p>;
-    if (!current) return <p className="qualification-search-modal__placeholder">찾는 중입니다.</p>;
+    if (!current) return <ResultSkeleton />;
     const { items, total, loadingMore, error } = current;
     if (items.length === 0) {
       return <p className="qualification-search-modal__placeholder">{error ?? '검색 결과가 없습니다.'}</p>;
@@ -87,9 +101,10 @@ export default function QualificationSearchModal({ initialQuery = '', onSelect, 
             {error}
           </p>
         )}
-        {items.length < total && (
-          <button type="button" className="qualification-search-modal__more" disabled={loadingMore} onClick={loadMore}>
-            {loadingMore ? '불러오는 중입니다.' : `더 보기 (${items.length}/${total})`}
+        {loadingMore && <ResultSkeleton />}
+        {!loadingMore && items.length < total && (
+          <button type="button" className="qualification-search-modal__more" onClick={loadMore}>
+            더 보기 ({items.length}/{total})
           </button>
         )}
       </>

@@ -3,8 +3,8 @@ import { formatNumber, formatPercent } from '@/utils/format';
 
 const RECENT_YEARS = 10;
 
-// 종목별 검정현황: 최근 10년 단계별 응시·합격·합격률
-export default function PassRateTable({ passRates, years }) {
+// 종목별 검정현황: 최근 10년 단계별 응시·합격·합격률 (고른 연도 줄은 강조)
+export default function PassRateTable({ passRates, years, year: selectedYear }) {
   const recent = years.slice(0, RECENT_YEARS);
   const stages = [...new Set(passRates.filter((r) => recent.includes(r.year)).map((r) => r.exam_stage))].sort(
     (a, b) => stageOrder(a) - stageOrder(b),
@@ -35,7 +35,7 @@ export default function PassRateTable({ passRates, years }) {
           </thead>
           <tbody>
             {recent.map((year) => (
-              <tr key={year}>
+              <tr key={year} className={year === selectedYear ? 'is-selected' : undefined}>
                 <th scope="row">{year}</th>
                 {stages.flatMap((stage) => {
                   const r = find(year, stage);
