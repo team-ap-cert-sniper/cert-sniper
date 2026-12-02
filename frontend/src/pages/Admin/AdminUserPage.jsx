@@ -5,7 +5,6 @@ import AlertModal from '@/components/common/AlertModal';
 import ConfirmModal from '@/components/common/ConfirmModal';
 import EmptyState from '@/components/common/EmptyState';
 import FieldError from '@/components/common/FieldError';
-import Loading from '@/components/common/Loading';
 import Pagination from '@/components/common/Pagination';
 import { GRADES } from '@/constants/grades';
 import {
@@ -17,10 +16,23 @@ import {
   formatDateTime,
   parsePage,
   suggestedSuspensionDays,
+  SKELETON_COL,
 } from '@/pages/Admin/adminShared';
 import { formatDate } from '@/utils/date';
+import { AdminDetailSkeleton, AdminTableSkeleton } from '@/pages/Admin/components/AdminSkeleton';
 
 // ADMIN-02 회원 관리 · ADMIN-07 정지/해제. /admin/users?keyword=&status=&page=&id=
+// 불러오는 동안 표 자리 (머리줄은 아래 목록 표와 같게)
+const USER_COLUMNS = [
+  SKELETON_COL.id(),
+  SKELETON_COL.text('이메일', 160),
+  SKELETON_COL.text('이름', 56),
+  SKELETON_COL.text('닉네임', 72),
+  SKELETON_COL.pill('상태', 44),
+  SKELETON_COL.text('누적 숨김', 32),
+  SKELETON_COL.date('가입일', 72),
+];
+
 export default function AdminUserPage() {
   const [params, setParams] = useSearchParams();
   const keyword = params.get('keyword') ?? '';
@@ -138,7 +150,7 @@ function UserList({ keyword, status, page, onPage, onSelect }) {
         {error}
       </p>
     );
-  if (!data) return <Loading />;
+  if (!data) return <AdminTableSkeleton columns={USER_COLUMNS} />;
 
   return (
     <div className="admin-card admin-card--clip">
@@ -240,7 +252,7 @@ function UserDetail({ userId, onBack }) {
           {error}
         </p>
       )}
-      {!error && !user && <Loading />}
+      {!error && !user && <AdminDetailSkeleton rows={7} />}
       {user && (
         <>
           <div className="admin-card admin-detail">

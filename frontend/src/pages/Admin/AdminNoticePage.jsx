@@ -6,12 +6,12 @@ import AlertModal from '@/components/common/AlertModal';
 import ConfirmModal from '@/components/common/ConfirmModal';
 import EmptyState from '@/components/common/EmptyState';
 import FieldError from '@/components/common/FieldError';
-import Loading from '@/components/common/Loading';
 import Pagination from '@/components/common/Pagination';
 import NoticeEditor from '@/pages/Admin/components/NoticeEditor';
-import { ADMIN_PAGE_SIZE, errorMessage, parsePage } from '@/pages/Admin/adminShared';
+import { ADMIN_PAGE_SIZE, errorMessage, parsePage, SKELETON_COL } from '@/pages/Admin/adminShared';
 import { NOTICE_TYPE_LABELS } from '@/pages/Support/supportShared';
 import { formatDate } from '@/utils/date';
+import { AdminFormSkeleton, AdminTableSkeleton } from '@/pages/Admin/components/AdminSkeleton';
 
 const TITLE_MAX = 100;
 const CONTENT_MAX_BYTES = 65535; // notices.content (TEXT)
@@ -19,6 +19,15 @@ const EMPTY_FORM = { noticeType: 'GENERAL', title: '', content: '', contentText:
 
 // ADMIN-03 공지 관리. 목록은 고객센터 공지 API를 그대로 씀 (삭제된 공지는 보이지 않음)
 // /admin/notices?page=  · 등록 ?mode=new · 수정 ?mode=edit&id=
+// 불러오는 동안 표 자리 (머리줄은 아래 목록 표와 같게)
+const NOTICE_COLUMNS = [
+  SKELETON_COL.id(),
+  SKELETON_COL.pill('유형', 44),
+  SKELETON_COL.text('제목', 240),
+  SKELETON_COL.date('작성일', 72),
+  { label: '관리', cell: 'admin-table__actions', width: 104, height: 30, radius: 4 },
+];
+
 export default function AdminNoticePage() {
   const [params, setParams] = useSearchParams();
   const page = parsePage(params.get('page'));
@@ -125,7 +134,7 @@ function NoticeList({ page, onPage, onEdit, onDeleted }) {
           {error}
         </p>
       )}
-      {!error && !data && <Loading />}
+      {!error && !data && <AdminTableSkeleton bare columns={NOTICE_COLUMNS} />}
       {data && (
         <div className="admin-list-head">
           <span>
@@ -228,7 +237,7 @@ function NoticeForm({ noticeId, onCancel, onSaved }) {
         </div>
       </div>
     ) : (
-      <Loading />
+      <AdminFormSkeleton />
     );
   }
 

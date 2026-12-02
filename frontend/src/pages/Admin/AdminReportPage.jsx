@@ -4,11 +4,11 @@ import { getPassStoriesForAdmin, getReports, reReviewPassStory, reviewReport } f
 import AlertModal from '@/components/common/AlertModal';
 import EmptyState from '@/components/common/EmptyState';
 import FieldError from '@/components/common/FieldError';
-import Loading from '@/components/common/Loading';
 import Pagination from '@/components/common/Pagination';
 import { REPORT_DESCRIPTIONS, REPORT_LABELS } from '@/components/passstory/labels';
-import { ADMIN_PAGE_SIZE, errorMessage, formatDateTime, parsePage } from '@/pages/Admin/adminShared';
+import { ADMIN_PAGE_SIZE, errorMessage, formatDateTime, parsePage, SKELETON_COL } from '@/pages/Admin/adminShared';
 import StoryDetail from '@/pages/Admin/components/StoryDetail';
+import { AdminTableSkeleton } from '@/pages/Admin/components/AdminSkeleton';
 
 const REASON_MAX = 500;
 
@@ -43,6 +43,24 @@ const ACTIONS = {
 
 // ADMIN-05 신고 검토 · ADMIN-06 재검토. /admin/reports?status=&page=
 // 목록에서 글을 누르면 같은 화면에서 상세(본문 전체)를 보고 처리
+// 불러오는 동안 표 자리 (머리줄은 아래 목록 표와 같게)
+const REPORT_COLUMNS = [
+  SKELETON_COL.id('신고 ID'),
+  SKELETON_COL.text('글', 160),
+  SKELETON_COL.text('신고 사유', 80),
+  SKELETON_COL.id('신고자 ID'),
+  SKELETON_COL.pill('상태', 64),
+  SKELETON_COL.date('신고 일시'),
+];
+
+const RE_REVIEW_COLUMNS = [
+  SKELETON_COL.text('글 ID', 48),
+  SKELETON_COL.text('자격증', 140),
+  SKELETON_COL.text('작성자', 64),
+  SKELETON_COL.preview(),
+  SKELETON_COL.date('작성일시'),
+];
+
 export default function AdminReportPage() {
   const [params, setParams] = useSearchParams();
   const status = params.get('status') ?? 'PENDING';
@@ -169,7 +187,7 @@ function ReportList({ status, page, onPage, onOpen }) {
         {error}
       </p>
     );
-  if (!data) return <Loading />;
+  if (!data) return <AdminTableSkeleton columns={REPORT_COLUMNS} />;
 
   return (
     <div className="admin-card admin-card--clip">
@@ -252,7 +270,7 @@ function ReReviewList({ onOpen }) {
         {error}
       </p>
     );
-  if (!data) return <Loading />;
+  if (!data) return <AdminTableSkeleton head={false} columns={RE_REVIEW_COLUMNS} />;
 
   return (
     <div className="admin-card admin-card--clip">

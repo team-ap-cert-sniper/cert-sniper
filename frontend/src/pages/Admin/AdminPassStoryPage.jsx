@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { getPassStoriesForAdmin } from '@/api/adminApi';
 import EmptyState from '@/components/common/EmptyState';
-import Loading from '@/components/common/Loading';
 import Pagination from '@/components/common/Pagination';
 import RankBadge from '@/components/passstory/RankBadge';
 import {
@@ -11,10 +10,22 @@ import {
   formatDateTime,
   parsePage,
   STORY_STATUS_LABELS,
+  SKELETON_COL,
 } from '@/pages/Admin/adminShared';
 import StoryDetail, { StoryStatusPill } from '@/pages/Admin/components/StoryDetail';
+import { AdminTableSkeleton } from '@/pages/Admin/components/AdminSkeleton';
 
 // ADMIN-11 저격왕 전체 글. /admin/pass-stories?nickname=&status=&page=  · 상세 &id=
+// 불러오는 동안 표 자리 (머리줄은 아래 목록 표와 같게)
+const STORY_COLUMNS = [
+  { ...SKELETON_COL.id(), width: 48 },
+  SKELETON_COL.text('자격증', 140),
+  SKELETON_COL.text('작성자', 64),
+  SKELETON_COL.pill('상태'),
+  SKELETON_COL.preview(),
+  SKELETON_COL.date('작성일시'),
+];
+
 export default function AdminPassStoryPage() {
   const [params, setParams] = useSearchParams();
   const nickname = params.get('nickname') ?? '';
@@ -157,7 +168,7 @@ function StoryList({ nickname, status, page, onPage, onOpen }) {
         {error}
       </p>
     );
-  if (!data) return <Loading />;
+  if (!data) return <AdminTableSkeleton columns={STORY_COLUMNS} />;
 
   return (
     <div className="admin-card admin-card--clip">

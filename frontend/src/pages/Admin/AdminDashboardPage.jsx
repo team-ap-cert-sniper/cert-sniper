@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getDashboard, getInquiriesForAdmin, getReports } from '@/api/adminApi';
-import Loading from '@/components/common/Loading';
 import { REPORT_LABELS } from '@/components/passstory/labels';
 import { InquiryStatusPill } from '@/pages/Admin/AdminInquiryPage';
 import { ReportStatusPill } from '@/pages/Admin/AdminReportPage';
 import { errorMessage } from '@/pages/Admin/adminShared';
+import { DashboardSkeleton } from '@/pages/Admin/components/AdminSkeleton';
 import { inquiryTypeShortLabel } from '@/pages/Support/supportShared';
 import certIcon from './assets/stat-cert.svg';
 import noticeIcon from './assets/stat-notice.svg';
@@ -85,7 +85,7 @@ export default function AdminDashboardPage() {
           {error}
         </p>
       )}
-      {!error && !data && <Loading />}
+      {!error && !data && <DashboardSkeleton />}
       {data && (
         <>
           <div className="admin-section">

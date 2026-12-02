@@ -4,15 +4,25 @@ import { answerInquiry, getInquiriesForAdmin, getInquiryForAdmin } from '@/api/a
 import AlertModal from '@/components/common/AlertModal';
 import EmptyState from '@/components/common/EmptyState';
 import FieldError from '@/components/common/FieldError';
-import Loading from '@/components/common/Loading';
 import Pagination from '@/components/common/Pagination';
 import { INQUIRY_STATUS } from '@/constants/inquiry';
-import { ADMIN_PAGE_SIZE, errorMessage, formatDateTime, parsePage } from '@/pages/Admin/adminShared';
+import { ADMIN_PAGE_SIZE, errorMessage, formatDateTime, parsePage, SKELETON_COL } from '@/pages/Admin/adminShared';
 import { inquiryTypeLabel } from '@/pages/Support/supportShared';
+import { AdminDetailSkeleton, AdminTableSkeleton } from '@/pages/Admin/components/AdminSkeleton';
 
 const ANSWER_MAX = 1000;
 
 // ADMIN-04 1:1 문의 관리. /admin/inquiries?status=&user_id=&page=
+// 불러오는 동안 표 자리 (머리줄은 아래 목록 표와 같게)
+const INQUIRY_COLUMNS = [
+  SKELETON_COL.id(),
+  SKELETON_COL.pill('유형', 72),
+  SKELETON_COL.text('제목', 200),
+  SKELETON_COL.text('작성자', 64),
+  SKELETON_COL.pill('상태', 64),
+  SKELETON_COL.date('작성일시'),
+];
+
 export default function AdminInquiryPage() {
   const [params, setParams] = useSearchParams();
   const status = params.get('status') ?? '';
@@ -127,7 +137,7 @@ function InquiryList({ status, userId, page, selectedId, onPage, onSelect }) {
         {error}
       </p>
     );
-  if (!data) return <Loading />;
+  if (!data) return <AdminTableSkeleton columns={INQUIRY_COLUMNS} />;
 
   return (
     <div className="admin-card admin-card--clip">
@@ -247,7 +257,7 @@ function InquiryAnswerPanel({ inquiryId, onClose, onAnswered }) {
       </div>
     );
   }
-  if (!inquiry) return <Loading />;
+  if (!inquiry) return <AdminDetailSkeleton blocks={[96, 180]} />;
 
   const answered = inquiry.status === 'ANSWERED';
 

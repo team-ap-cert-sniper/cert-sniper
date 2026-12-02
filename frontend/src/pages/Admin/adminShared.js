@@ -45,3 +45,12 @@ export function daysLater(days, from = new Date()) {
   d.setHours(23, 59, 59, 0);
   return toLocalDateTime(d);
 }
+
+// 스켈레톤 표 칸 모양 (AdminTableSkeleton의 columns 항목). label: 머리줄 글자, cell: td 클래스, width·height·radius: 회색 블록 크기
+export const SKELETON_COL = {
+  id: (label = 'ID') => ({ label, cell: 'admin-table__num', width: 24 }),
+  text: (label, width = 120) => ({ label, cell: 'admin-table__nowrap', width }),
+  pill: (label, width = 56) => ({ label, width, height: 24, radius: 12 }),
+  date: (label, width = 104) => ({ label, cell: 'admin-table__date', width, height: 12 }),
+  preview: (label = '미리보기') => ({ label, cell: 'admin-table__preview', width: 240, height: 12 }),
+};

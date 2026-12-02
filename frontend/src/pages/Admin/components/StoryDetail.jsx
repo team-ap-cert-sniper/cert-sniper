@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getPassStoryForAdmin } from '@/api/adminApi';
-import Loading from '@/components/common/Loading';
+import { AdminDetailSkeleton } from '@/pages/Admin/components/AdminSkeleton';
 import RankBadge from '@/components/passstory/RankBadge';
 import { ATTEMPT_LABELS, EXAMINEE_BASE_LABELS, PREP_PERIOD_LABELS, REPORT_LABELS } from '@/components/passstory/labels';
 import { errorMessage, formatDateTime, STORY_STATUS_LABELS } from '@/pages/Admin/adminShared';
@@ -47,7 +47,13 @@ export default function StoryDetail({ storyId, onBack, header, footer }) {
       </>
     );
   }
-  if (!story) return <Loading />;
+  if (!story)
+    return (
+      <>
+        {backButton}
+        <AdminDetailSkeleton rows={9} meta={false} blocks={[160]} />
+      </>
+    );
 
   return (
     <>
