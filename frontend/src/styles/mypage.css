@@ -335,7 +335,7 @@ a.mypage-tag:hover {
   padding: 24px;
 }
 
-.fav-card__heart {
+.fav-card .favorite-button {
   align-self: flex-start;
 }
 

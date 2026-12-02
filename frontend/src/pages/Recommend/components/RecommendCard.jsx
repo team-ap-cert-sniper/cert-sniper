@@ -74,15 +74,6 @@ function Tile({ label, value, note }) {
   );
 }
 
-// 찜하기 책갈피 아이콘 (마이페이지 찜 목록에서 사용)
-export function BookmarkIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-      <path d="M6 3h12v18l-6-4.5L6 21z" fill="currentColor" className="recommend-card__mark" stroke="currentColor" />
-    </svg>
-  );
-}
-
 // inert: 커버플로우 양옆 카드 (보이기만 하고 누를 수 없음), countUp: 처음 보일 때 숫자가 올라감
 export default function RecommendCard({
   item,

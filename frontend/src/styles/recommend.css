@@ -550,32 +550,6 @@
   font-size: 14px;
 }
 
-.recommend-card__favorite {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 12px;
-  border: 0;
-  border-radius: 9999px;
-  background: var(--color-brand-lavender);
-  color: var(--color-brand-ink);
-  font-size: 13px;
-}
-
-.recommend-card__mark {
-  fill: none;
-}
-
-.recommend-card__favorite.is-active {
-  background: var(--color-brand-pink);
-  color: var(--color-brand-ink-pink);
-}
-
-.recommend-card__favorite.is-active .recommend-card__mark {
-  fill: currentColor;
-}
-
 .recommend-card__summary {
   margin: 0;
   font-size: 15px;

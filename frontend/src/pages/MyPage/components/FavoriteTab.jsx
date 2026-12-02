@@ -2,11 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { addFavorite, getFavorites, removeFavorite } from '@/api/favoriteApi';
 import EmptyState from '@/components/common/EmptyState';
+import FavoriteButton from '@/components/common/FavoriteButton';
 import Pagination from '@/components/common/Pagination';
 import Loading from '@/components/common/Loading';
 import { errorMessage } from '@/components/passstory/utils';
-import { BookmarkIcon } from '@/pages/Recommend/components/RecommendCard';
-import '@/styles/recommend.css';
 
 const PAGE_SIZE = 5;
 
@@ -56,19 +55,7 @@ export default function FavoriteTab() {
       <div className="mypage-list">
         {items?.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((f) => (
           <article key={f.jmcd} className="fav-card mypage-card">
-            <button
-              type="button"
-              className={
-                off.has(f.jmcd)
-                  ? 'recommend-card__favorite fav-card__heart'
-                  : 'recommend-card__favorite fav-card__heart is-active'
-              }
-              aria-pressed={!off.has(f.jmcd)}
-              onClick={() => toggle(f.jmcd)}
-            >
-              {off.has(f.jmcd) ? '찜하기' : '찜 해제'}
-              <BookmarkIcon />
-            </button>
+            <FavoriteButton favorited={!off.has(f.jmcd)} onClick={() => toggle(f.jmcd)} />
             <div className="fav-card__body">
               <h3>
                 {f.jmfldnm}
