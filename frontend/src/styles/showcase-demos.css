@@ -156,65 +156,30 @@
 }
 
 /*
- * 회전목마: 스크롤과 상관없이 계속 돌아감 (한 바퀴 --rec-loop, 카드 1장당 1/3)
- * 가운데 → 왼쪽 → (가운데 뒤로 작게 지나감) → 오른쪽 → 가운데. 지나가는 동안에도 흐리게 보여서 항상 3장이 보임
- * 카드마다 시작 시점을 1/3씩 당겨서 1번 가운데 · 2번 오른쪽 · 3번 왼쪽에서 출발
+ * 흘러가는 카드 줄: 카드 5장이 한 줄로 이어져 멈춤 없이 같이 옆으로 흘러감 (가운데 카드가 가장 크고 진함)
+ * 가장자리에서 흐려져 사라진 카드는 반대쪽에서 다시 나타남 → 항상 3장 이상 보임
+ * 위치 · 크기 · 흐림은 ScrollShowcase.jsx(flowRecommend)가 매 순간 넣어 줌 (가만히 있어도 천천히, 스크롤하면 그만큼 더)
+ * 아래는 움직임이 없을 때(움직임 줄이기)의 기본 배치: 1번 가운데 · 2번 오른쪽 · 5번 왼쪽
  */
-.demo-rec {
-  --rec-loop: 7.5s;
-}
-
 .demo-rec__card {
-  animation: demo-rec-spin var(--rec-loop) var(--ease) infinite;
+  opacity: 0;
 }
 
 .demo-rec__card--1 {
   z-index: 3;
+  opacity: 1;
 }
 
 .demo-rec__card--2 {
   z-index: 1;
   opacity: 0.55;
   transform: translateX(56%) scale(0.84);
-  animation-delay: calc(var(--rec-loop) * -2 / 3);
 }
 
-.demo-rec__card--3 {
+.demo-rec__card--5 {
   z-index: 1;
   opacity: 0.55;
   transform: translateX(-56%) scale(0.84);
-  animation-delay: calc(var(--rec-loop) * -1 / 3);
-}
-
-@keyframes demo-rec-spin {
-  0%,
-  27% {
-    z-index: 3;
-    opacity: 1;
-    transform: translateX(0) scale(1);
-  }
-  33%,
-  60% {
-    z-index: 1;
-    opacity: 0.55;
-    transform: translateX(-56%) scale(0.84);
-  }
-  63.5% {
-    z-index: 0;
-    opacity: 0.4;
-    transform: translateX(0) scale(0.72);
-  }
-  67%,
-  94% {
-    z-index: 1;
-    opacity: 0.55;
-    transform: translateX(56%) scale(0.84);
-  }
-  100% {
-    z-index: 3;
-    opacity: 1;
-    transform: translateX(0) scale(1);
-  }
 }
 
 .demo-rec__rank {
@@ -285,35 +250,15 @@
   height: 1.2cqw;
   border-radius: 999px;
   background: var(--line);
-  animation: demo-rec-dot var(--rec-loop) var(--ease) infinite;
+  transition:
+    width 0.4s var(--ease),
+    background 0.4s var(--ease);
 }
 
-/* 가운데 카드를 따라 긴 점이 옮겨 감 */
-.demo-rec__dot--1 {
+/* 가운데(맨 앞) 카드의 점: 길게 (ScrollShowcase.jsx가 is-on을 옮겨 줌) */
+.demo-rec__dot.is-on {
   width: 3.2cqw;
   background: var(--pink-dark);
-}
-
-.demo-rec__dot--2 {
-  animation-delay: calc(var(--rec-loop) * -2 / 3);
-}
-
-.demo-rec__dot--3 {
-  animation-delay: calc(var(--rec-loop) * -1 / 3);
-}
-
-@keyframes demo-rec-dot {
-  0%,
-  27%,
-  100% {
-    width: 3.2cqw;
-    background: var(--pink-dark);
-  }
-  33%,
-  94% {
-    width: 1.2cqw;
-    background: var(--line);
-  }
 }
 
 /* ───────── ② 플래너 다이어리 (실제 플래너 화면: 상단 바 + 자격증별 타임라인) ───────── */
@@ -394,7 +339,7 @@
   display: grid;
   flex: 1;
   grid-template-columns: 17cqw repeat(7, 1fr);
-  grid-template-rows: 6cqw repeat(2, 1fr) 0.8fr;
+  grid-template-rows: 5.4cqw repeat(5, 1fr) 1fr;
   overflow: hidden;
 }
 
@@ -442,7 +387,7 @@
 .demo-plan__today-col {
   grid-row: 1 / -1;
   grid-column: 5;
-  background: linear-gradient(var(--pink) 0 6cqw, rgba(232, 188, 206, 0.18) 6cqw);
+  background: linear-gradient(var(--pink) 0 5.4cqw, rgba(232, 188, 206, 0.18) 5.4cqw);
 }
 
 .demo-plan__row {
@@ -459,9 +404,13 @@
   padding-left: 1.8cqw;
   border-right: 0.15cqw solid var(--line);
   border-bottom: 0.15cqw solid var(--line);
-  font-size: 1.6cqw;
+  font-size: 1.35cqw;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.demo-plan__name i {
+  flex: none;
 }
 
 .demo-plan__name.is-selected {
@@ -474,19 +423,20 @@
   z-index: 1;
   grid-row: var(--row);
   align-self: center;
-  height: 1.8cqw;
-  margin: 0 1cqw;
+  height: 1.3cqw;
+  margin: 0 0.8cqw;
   border-radius: 999px;
   background: var(--bar-color);
+  opacity: 0.8;
 }
 
 /* 세부 일정 ◆ (마름모는 ::before를 돌려서 → 튀어나오는 움직임과 겹치지 않게) */
 .demo-plan__dot {
   position: absolute;
   top: 50%;
-  width: 1.2cqw;
-  height: 1.2cqw;
-  margin: -0.6cqw 0 0 -0.6cqw;
+  width: 1cqw;
+  height: 1cqw;
+  margin: -0.5cqw 0 0 -0.5cqw;
 }
 
 .demo-plan__dot::before {
@@ -499,7 +449,7 @@
 
 .demo-plan__add {
   display: flex;
-  grid-row: 4;
+  grid-row: 7;
   grid-column: 1;
   align-items: center;
   justify-content: center;
@@ -509,8 +459,8 @@
 .demo-plan__add span {
   display: grid;
   place-items: center;
-  width: 4cqw;
-  height: 4cqw;
+  width: 3.4cqw;
+  height: 3.4cqw;
   border: 0.2cqw dashed #cdd5f2;
   border-radius: 1cqw;
   color: #585e72;
@@ -522,9 +472,9 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 2cqw;
+  gap: 1.6cqw;
   box-sizing: border-box;
-  padding: 6cqw;
+  padding: 5cqw 4cqw;
 }
 
 .demo-story__rank {
@@ -777,34 +727,101 @@
   }
 }
 
-/* 다른 사람들의 후기: 2줄 × 2칸 */
-.demo-story__list {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1.4cqw;
+/* 검색 줄: 검색칸 + 버튼 3개 (실제 목록 화면 모양) */
+.demo-story__filter {
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+  padding: 1.4cqw 1.8cqw;
+  border-radius: 2.2cqw;
 }
 
-.demo-story__item {
+.demo-story__search {
+  flex: 1;
+  overflow: hidden;
+  padding: 1cqw 1.6cqw;
+  border-radius: 1.2cqw;
+  background: var(--lavender);
+  color: #8b8f9c;
+  font-size: 1.25cqw;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.demo-story__btn {
+  padding: 1cqw 1.4cqw;
+  border-radius: 1.2cqw;
+  background: var(--lavender);
+  font-size: 1.25cqw;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.demo-story__btn.is-on {
+  background: var(--pink);
+  color: #6d3b5e;
+}
+
+.demo-story__btn.is-line {
+  border: 0.15cqw solid var(--line);
+  background: #ffffff;
+}
+
+/* 다른 사람들의 후기: 2줄 × 3칸 */
+.demo-story__list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.2cqw;
+}
+
+.demo .demo-story__item {
   display: flex;
   flex-direction: column;
   gap: 0.4cqw;
-  padding: 1.6cqw 2.2cqw;
+  padding: 1.4cqw 1.6cqw;
+  border-radius: 2.2cqw;
+}
+
+.demo-story__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6cqw;
+  margin-top: 0.4cqw;
+}
+
+.demo-story__meta small {
+  font-size: 1.05cqw !important;
+}
+
+.demo-story__chips {
+  display: flex;
+  gap: 0.5cqw;
+}
+
+.demo-story__chips span {
+  padding: 0.2cqw 0.8cqw;
+  border-radius: 999px;
+  background: var(--lavender);
+  color: #59535e;
+  font-size: 1.05cqw;
+  white-space: nowrap;
 }
 
 .demo-story__author {
   display: flex;
   align-items: center;
-  gap: 0.8cqw;
-  font-size: 1.3cqw !important;
+  gap: 0.6cqw;
+  font-size: 1.15cqw !important;
 }
 
 .demo-story__author img {
-  width: 2cqw;
-  height: 2cqw;
+  width: 1.8cqw;
+  height: 1.8cqw;
 }
 
 .demo-story__item-title {
-  font-size: 1.8cqw;
+  font-size: 1.55cqw;
   font-weight: 700;
 }
 
@@ -812,7 +829,7 @@
 .demo-story__preview {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 1.3cqw !important;
+  font-size: 1.15cqw !important;
   line-height: 1.5;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;

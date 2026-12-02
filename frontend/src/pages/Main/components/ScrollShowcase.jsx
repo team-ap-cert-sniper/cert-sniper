@@ -50,6 +50,39 @@ const SCRUB_END = 0.05;
 const SCRUB_FOLLOW = 0.14;
 const TIMELINE_MS = 10000;
 
+/*
+ * 맞춤 자격증 추천: 카드 5장이 한 줄로 이어져 멈춤 없이 같이 옆으로 흘러감
+ * 흘러간 거리(카드 몇 장만큼) = 시간(가만히 있어도 1초에 REC_AUTO장) + 스크롤(화면 한 장에 REC_SCROLL장, 부드럽게 따라감)
+ * 가운데에서 멀수록 작고 흐리게, REC_FADE장 넘게 떨어지면 안 보임 → 안 보일 때 반대쪽 끝으로 넘어가서 다시 나타남
+ */
+const REC_AUTO = 0.16;
+const REC_SCROLL = 1.3;
+const REC_GAP = 56; // 이웃 카드 사이 거리 (카드 폭의 %)
+const REC_FADE = 1.7;
+
+function flowRecommend(card, offset) {
+  const cards = card?.querySelectorAll('.demo-rec__card');
+  if (!cards?.length) return;
+  const n = cards.length;
+  let front = 0;
+  let nearest = Infinity;
+  cards.forEach((el, i) => {
+    // 가운데로부터 몇 장 떨어져 있는지 (-n/2 ~ n/2, 오른쪽이 +)
+    const pos = ((((i - offset) % n) + n + n / 2) % n) - n / 2;
+    const dist = Math.abs(pos);
+    const near = Math.min(dist, 1);
+    const fade = dist <= 1 ? 1 - near * 0.45 : Math.max(0, 0.55 * (1 - (dist - 1) / (REC_FADE - 1)));
+    el.style.transform = `translateX(${pos * REC_GAP}%) scale(${1 - near * 0.16 - Math.max(0, dist - 1) * 0.08})`;
+    el.style.opacity = String(fade);
+    el.style.zIndex = String(10 - Math.round(dist * 3));
+    if (dist < nearest) {
+      nearest = dist;
+      front = i;
+    }
+  });
+  card.querySelectorAll('.demo-rec__dot').forEach((dot, i) => dot.classList.toggle('is-on', i === front));
+}
+
 // 장면 애니메이션을 멈춘 채로 흐름의 fraction(0~1) 지점을 보여 줌 (계속 도는 움직임은 건드리지 않음)
 function scrubDemo(card, fraction) {
   card
@@ -162,6 +195,8 @@ export default function ScrollShowcase() {
     const lastIndex = STEPS.length - 1;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const shown = []; // 장면마다 지금 보여 주는 지점 (스크롤 위치를 부드럽게 따라감)
+    let recScroll = null; // 회전목마의 스크롤 몫 (부드럽게 따라감)
+    const startTime = performance.now();
 
     const scrubAll = (progress) => {
       if (reduceMotion) return;
@@ -183,6 +218,11 @@ export default function ScrollShowcase() {
       const progress = -root.getBoundingClientRect().top / window.innerHeight;
       const current = Math.min(Math.max(Math.round(progress), 0), lastIndex);
       scrubAll(progress);
+      if (!reduceMotion) {
+        recScroll = recScroll === null ? progress : recScroll + (progress - recScroll) * SCRUB_FOLLOW;
+        const seconds = (performance.now() - startTime) / 1000;
+        flowRecommend(cardRefs.current[0], seconds * REC_AUTO + recScroll * REC_SCROLL);
+      }
       wordRefs.current.forEach((el, i) => {
         if (!el) return;
         const distance = Math.abs(progress - i);

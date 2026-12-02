@@ -16,6 +16,8 @@ const REC_CARDS = [
   { name: '정보처리기사', type: 'IT 분야 | 국가기술자격', score: 92, rate: '약 54%', exam: '3월 8일' },
   { name: '전기기사', type: '전기 분야 | 국가기술자격', score: 87, rate: '약 31%', exam: '3월 15일' },
   { name: '산업안전기사', type: '안전 분야 | 국가기술자격', score: 81, rate: '약 47%', exam: '4월 5일' },
+  { name: '빅데이터분석기사', type: 'IT 분야 | 국가기술자격', score: 78, rate: '약 38%', exam: '4월 12일' },
+  { name: 'SQLD', type: 'IT 분야 | 국가공인민간자격', score: 74, rate: '약 42%', exam: '5월 24일' },
 ];
 
 // 타임라인 날짜 (가운데 '2'가 오늘)
@@ -29,10 +31,13 @@ const PLAN_DATES = [
   { day: '5', sat: true },
 ];
 
-// 타임라인 한 줄 = 목표 자격증 하나 (start·span은 날짜 칸 기준, dots는 세부 일정 ◆ 위치)
+// 타임라인 한 줄 = 목표 자격증 하나 (start·span은 날짜 칸 기준, dots는 세부 일정 ◆ 위치, 색은 플래너 일정 색표)
 const PLAN_ROWS = [
-  { name: '정보처리기사', color: '#e8bcce', start: 1, span: 7, dots: [3, 5], selected: true },
-  { name: '컴퓨터활용능력', color: '#cdbdf2', start: 3, span: 5, dots: [6] },
+  { name: '정보처리기사', color: '#D97B8F', start: 1, span: 7, dots: [3, 5], selected: true },
+  { name: '컴퓨터활용능력 1급', color: '#8FB3C9', start: 3, span: 5, dots: [6] },
+  { name: 'SQLD', color: '#A7BFA7', start: 1, span: 3, dots: [2] },
+  { name: '전기기사', color: '#DED5A7', start: 4, span: 4, dots: [5] },
+  { name: '한국사능력검정 1급', color: '#B9B0C9', start: 2, span: 4, dots: [] },
 ];
 
 // 목록에 보이는 다른 사람들의 후기 (본문은 두 줄까지 보임)
@@ -41,28 +46,55 @@ const STORIES = [
     rank: 'legend',
     nickname: '안전제일',
     cert: '산업안전기사',
-    preview:
-      '직장 다니면서 출퇴근 1시간씩 이론을 돌리고, 주말엔 기출 3회분을 풀었어요. 법령 파트는 표로 정리하니 훨씬 잘 외워졌어요.',
+    prep: '2개월',
+    attempt: '1회',
+    date: '2026.11.28',
+    preview: '직장 다니면서 출퇴근 1시간씩 이론을 돌리고, 주말엔 기출 3회분을 풀었어요. 법령 파트는 표로 정리했어요.',
   },
   {
     rank: 'apprentice',
     nickname: '전기왕',
     cert: '전기기사',
-    preview:
-      '실기는 기출 5회독이 답이었어요. 처음엔 계산 문제가 막막했는데 유형별로 묶어서 반복하니 손이 먼저 움직이더라고요.',
+    prep: '6개월',
+    attempt: '2회',
+    date: '2026.11.25',
+    preview: '실기는 기출 5회독이 답이었어요. 계산 문제는 유형별로 묶어서 반복하니 손이 먼저 움직이더라고요.',
   },
   {
     rank: 'marksman',
     nickname: '데이터러',
     cert: 'SQLD',
-    preview: '2주 만에 합격한 요약 노트 방법 공유해요. 개념은 하루 한 챕터, 저녁엔 오답만 모아서 다시 풀었어요.',
+    prep: '2주',
+    attempt: '1회',
+    date: '2026.11.21',
+    preview: '개념은 하루 한 챕터, 저녁엔 오답만 모아서 다시 풀었어요. 요약 노트 만드는 방법도 공유해요.',
   },
   {
     rank: 'trainee',
     nickname: '첫도전',
     cert: '컴퓨터활용능력 1급',
-    preview:
-      '함수 문제는 실제 시험처럼 시간을 재고 연습했어요. 데이터베이스는 쿼리 문제를 따로 모아 두고 매일 다시 풀었어요.',
+    prep: '1개월',
+    attempt: '1회',
+    date: '2026.11.18',
+    preview: '함수 문제는 실제 시험처럼 시간을 재고 연습했어요. 쿼리 문제는 따로 모아 두고 매일 풀었어요.',
+  },
+  {
+    rank: 'marksman',
+    nickname: '분석가지망',
+    cert: '빅데이터분석기사',
+    prep: '3개월',
+    attempt: '1회',
+    date: '2026.11.12',
+    preview: '통계 기초가 약해서 첫 달은 개념만 잡았어요. 실기는 파이썬 코드를 손으로 직접 써 보며 익혔어요.',
+  },
+  {
+    rank: 'apprentice',
+    nickname: '요리조리',
+    cert: '한식조리기능사',
+    prep: '2개월',
+    attempt: '3회',
+    date: '2026.11.07',
+    preview: '실기에서 두 번 떨어졌는데, 시간 배분표를 만들어서 매일 같은 순서로 연습하니 붙었어요.',
   },
 ];
 
@@ -94,7 +126,7 @@ function RecCard({ card, rank }) {
   );
 }
 
-// ① 맞춤 자격증 추천: 세 카드가 회전목마처럼 계속 돌아가며 가운데 카드가 바뀜 (스크롤과 상관없이, 항상 3장 보임)
+// ① 맞춤 자격증 추천: 카드 5장이 한 줄로 이어져 멈춤 없이 같이 옆으로 흘러감 (움직이는 건 ScrollShowcase: 천천히 + 스크롤한 만큼)
 export function RecommendDemo() {
   return (
     <div className="demo demo-rec">
@@ -107,7 +139,7 @@ export function RecommendDemo() {
       </div>
       <div className="demo-rec__dots">
         {REC_CARDS.map((card, i) => (
-          <span key={card.name} className={`demo-rec__dot demo-rec__dot--${i + 1}`} />
+          <span key={card.name} className={`demo-rec__dot${i === 0 ? ' is-on' : ''}`} />
         ))}
       </div>
     </div>
@@ -122,7 +154,7 @@ export function PlannerDemo() {
         <div className="demo-plan__field reveal-fade" style={at(1)}>
           <small>목표 자격증</small>
           <span className="demo-plan__select">
-            <i style={{ background: '#e8bcce' }} />
+            <i style={{ background: PLAN_ROWS[0].color }} />
             정보처리기사
             <span className="demo-plan__caret">⌄</span>
           </span>
@@ -168,7 +200,7 @@ export function PlannerDemo() {
           <div key={row.name} className="demo-plan__row" style={{ '--row': i + 2 }}>
             <div
               className={`demo-plan__name reveal-fade${row.selected ? ' is-selected' : ''}`}
-              style={at(3.6 + i * 0.5)}
+              style={at(3.4 + i * 0.25)}
             >
               <i style={{ background: row.color }} />
               {row.name}
@@ -178,14 +210,14 @@ export function PlannerDemo() {
               style={{
                 '--bar-color': row.color,
                 gridColumn: `${row.start + 1} / span ${row.span}`,
-                ...at(4.6 + i * 1, 2.6),
+                ...at(4.6 + i * 0.45, 2.2),
               }}
             >
               {row.dots.map((dot, j) => (
                 <span
                   key={dot}
                   className="demo-plan__dot reveal-pop"
-                  style={{ left: `${((dot - row.start + 0.5) / row.span) * 100}%`, ...at(7.2 + i * 0.6 + j * 0.4, 1) }}
+                  style={{ left: `${((dot - row.start + 0.5) / row.span) * 100}%`, ...at(6.8 + i * 0.3 + j * 0.3, 1) }}
                 />
               ))}
             </span>
@@ -200,7 +232,7 @@ export function PlannerDemo() {
 }
 
 // ③ 합격 후기: 등급 대시보드 → 게이지가 차면서 견습 스나이퍼 → 명사수로 등급 업(빛 고리 · 반짝이 · LEVEL UP)
-// → 다른 사람 후기 카드가 하나씩 올라옴
+// → 검색 줄 → 다른 사람 후기 카드 6개가 하나씩 올라옴
 export function StoryDemo() {
   return (
     <div className="demo demo-story">
@@ -261,14 +293,29 @@ export function StoryDemo() {
         </div>
       </div>
 
+      {/* 실제 목록 화면처럼: 검색칸 + 전체 보기 / 내가 쓴 글 보기 */}
+      <div className="demo-story__filter demo-card reveal-rise" style={at(3.2, 1.8)}>
+        <span className="demo-story__search">자격증 이름으로 검색 (예: SQLD, 정보처리기사)</span>
+        <span className="demo-story__btn">검색</span>
+        <span className="demo-story__btn is-on">전체 보기</span>
+        <span className="demo-story__btn is-line">내가 쓴 글 보기</span>
+      </div>
+
       <div className="demo-story__list">
         {STORIES.map((story, i) => (
-          <div key={story.nickname} className="demo-story__item demo-card reveal-rise" style={at(6.6 + i * 0.5, 1.6)}>
+          <div key={story.nickname} className="demo-story__item demo-card reveal-rise" style={at(6.6 + i * 0.35, 1.5)}>
             <small className="demo-story__author">
               <img src={`/images/rank/${story.rank}.png`} alt="" /> {story.nickname}
             </small>
             <p className="demo-story__item-title">{story.cert}</p>
             <small className="demo-story__preview">{story.preview}</small>
+            <span className="demo-story__meta">
+              <span className="demo-story__chips">
+                <span>준비 기간 {story.prep}</span>
+                <span>응시 {story.attempt}</span>
+              </span>
+              <small>{story.date}</small>
+            </span>
           </div>
         ))}
       </div>
