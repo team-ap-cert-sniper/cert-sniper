@@ -38,9 +38,9 @@ const STEPS = [
 const MIN_OPACITY = 0.12;
 // 마지막 단어가 사라지는 속도: 마지막 장면을 0.4화면(1 / 2.5) 지나면 완전히 사라짐
 const LAST_FADE_SPEED = 2.5;
-// 반투명 구멍 개수 (main-showcase.css의 카드 네모 층 개수와 같아야 함)
-const HOLE_COUNT = 8;
-// 이보다 흐린(거의 사라진) 카드는 구멍에서 뺌
+// 카드와 겹치는 부분에서 글자가 보이는 정도 (0.3 → 30%만 보임)
+const OVERLAP_VISIBLE = 0.3;
+// 이보다 흐린(거의 사라진) 카드는 반투명 영역에서 뺌
 const MIN_CARD_OPACITY = 0.05;
 // 플래너 · 합격 후기 애니메이션에서 실제로 떠 있는 흰 카드들 (장면 바탕은 투명이라 카드만 구멍으로)
 const FLOATING_CARDS = [
@@ -65,35 +65,55 @@ function visibleOpacity(el, root) {
   return opacity;
 }
 
-// 애니메이션 카드가 지금 실제로 그려지는 네모들 (큰 영어 단어에서 이 부분만 반투명하게 만들 때 사용)
-function getDemoBodyRects(card) {
+// 카드 한 장의 화면 위치 + 둥근 모서리 크기 (추천 카드처럼 작게 그려진 카드는 그만큼 모서리도 작게)
+function toHole(el) {
+  const rect = el.getBoundingClientRect();
+  const scale = el.offsetWidth ? rect.width / el.offsetWidth : 1;
+  const radius = (parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0) * scale;
+  return { left: rect.left, top: rect.top, width: rect.width, height: rect.height, radius };
+}
+
+// 애니메이션 카드가 지금 실제로 그려지는 카드들 (큰 영어 단어에서 이 부분만 반투명하게 만들 때 사용)
+function getDemoHoles(card) {
   if (!card) return [];
   // 맞춤 자격증 추천: 돌아가는 카드 3장을 매 순간 위치 그대로 따라감
   const recCards = card.querySelectorAll('.demo-rec__card');
   if (recCards.length > 0) {
     return Array.from(recCards)
       .filter((el) => Number(getComputedStyle(el).opacity) > MIN_CARD_OPACITY)
-      .map((el) => el.getBoundingClientRect());
+      .map(toHole);
   }
   // 플래너 · 합격 후기: 지금 보이는 카드만 (빈 자리는 반투명으로 만들지 않음)
   const floating = card.querySelectorAll(FLOATING_CARDS);
   if (floating.length > 0) {
     return Array.from(floating)
       .filter((el) => visibleOpacity(el, card) > MIN_CARD_OPACITY)
-      .map((el) => el.getBoundingClientRect())
-      .filter((rect) => rect.width > 1 && rect.height > 1);
+      .map(toHole)
+      .filter((hole) => hole.width > 1 && hole.height > 1);
   }
   const scene = card.querySelector('.demo-scene') ?? card;
-  const r = scene.getBoundingClientRect();
-  // 테두리가 있으면 그 두께만큼 안쪽으로 (테두리 위 글자는 진하게)
-  return [
-    {
-      left: r.left + scene.clientLeft,
-      top: r.top + scene.clientTop,
-      width: scene.clientWidth,
-      height: scene.clientHeight,
-    },
-  ];
+  return [toHole(scene)];
+}
+
+/*
+ * 단어에 씌울 가리개 그림 (SVG): 카드와 겹치는 부분만 30%로, 나머지는 그대로
+ * 카드 모양 그대로 둥근 모서리 네모를 그려서, 모서리 바깥이 각지게 흐려지지 않음
+ * 카드끼리 겹쳐도 한 번만 흐려짐 (안쪽 mask로 카드들을 합친 모양을 만든 뒤 뺌)
+ */
+function buildWordMask(word, holes) {
+  if (holes.length === 0) return 'none';
+  const shapes = holes
+    .map(
+      (hole) =>
+        `<rect x='${(hole.left - word.left).toFixed(1)}' y='${(hole.top - word.top).toFixed(1)}' width='${hole.width.toFixed(1)}' height='${hole.height.toFixed(1)}' rx='${hole.radius.toFixed(1)}'/>`,
+    )
+    .join('');
+  const svg =
+    `<svg xmlns='http://www.w3.org/2000/svg' width='${word.width.toFixed(1)}' height='${word.height.toFixed(1)}'>` +
+    `<mask id='m'><rect width='100%' height='100%' fill='white'/><g fill='black'>${shapes}</g></mask>` +
+    `<rect width='100%' height='100%' fill-opacity='${OVERLAP_VISIBLE}'/>` +
+    `<rect width='100%' height='100%' mask='url(#m)'/></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
 // 미니 애니메이션 카드 (멈추지 않고 계속 무한 반복). 누르면 해당 기능 페이지로 이동
@@ -141,18 +161,14 @@ export default function ScrollShowcase() {
         }
         el.style.opacity = i === current ? String(opacity) : '0';
 
-        // 애니메이션과 겹치는 부분만 반투명: 단어 기준 좌표로 구멍 위치를 넘겨 줌 (main-showcase.css의 mask)
-        const rects = i === current ? getDemoBodyRects(cardRefs.current[i]) : [];
-        const word = el.getBoundingClientRect();
-        const sizes = [];
-        const positions = [];
-        for (let h = 0; h < HOLE_COUNT; h += 1) {
-          const rect = rects[h];
-          sizes.push(rect ? `${rect.width}px ${rect.height}px` : '0px 0px');
-          positions.push(rect ? `${rect.left - word.left}px ${rect.top - word.top}px` : '0 0');
+        // 애니메이션 카드와 겹치는 부분만 반투명 (같은 그림이면 다시 넣지 않음)
+        const holes = i === current ? getDemoHoles(cardRefs.current[i]) : [];
+        const mask = buildWordMask(el.getBoundingClientRect(), holes);
+        if (el.dataset.mask !== mask) {
+          el.dataset.mask = mask;
+          el.style.maskImage = mask;
+          el.style.webkitMaskImage = mask;
         }
-        el.style.setProperty('--overlap-size', sizes.join(', '));
-        el.style.setProperty('--overlap-pos', positions.join(', '));
       });
     };
 
