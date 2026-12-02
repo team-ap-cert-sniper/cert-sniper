@@ -1,6 +1,13 @@
 const STORAGE_KEY = 'cert-sniper-auth';
 
-const empty = { accessToken: null, refreshToken: null, user: null, loginRequired: false, suspended: null, remember: false };
+const empty = {
+  accessToken: null,
+  refreshToken: null,
+  user: null,
+  loginRequired: false,
+  suspended: null,
+  remember: false,
+};
 
 /*
  * 로그인 정보 저장 위치 (로그인 화면의 "로그인 상태 유지")
