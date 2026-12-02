@@ -51,16 +51,16 @@ const SCRUB_FOLLOW = 0.14;
 const TIMELINE_MS = 10000;
 
 /*
- * 맞춤 자격증 추천: 가운데 + 양옆 3장. 스크롤할 때만 한 장씩 옆으로 넘어감 (가만히 있으면 안 움직임)
- * 화면을 1/REC_STEPS장 내릴 때마다 한 장씩: 그중 앞 · 뒤는 제자리에 멈춰 있고 가운데 REC_MOVE 구간에서 빠르게 넘어감
- * 왼쪽 끝으로 빠지는 카드는 흐려지며 사라졌다가 오른쪽 끝에서 다시 나타남 (위로 스크롤하면 거꾸로)
+ * 맞춤 자격증 추천: 카드 3장이 동그란 고리 위에 120도씩 놓여 있음 (가운데 + 양옆)
+ * 스크롤할 때만 돎 (가만히 있으면 안 움직임). 화면을 1/REC_STEPS장 내릴 때마다 한 칸씩:
+ * 앞 · 뒤는 제자리에 멈춰 있고 가운데 REC_MOVE 구간에서 빠르게 돎
+ * 왼쪽 카드는 바깥으로 빠지지 않고 가운데 카드 뒤로 작게 돌아서 오른쪽으로 감 (위로 스크롤하면 거꾸로)
  */
 const REC_STEPS = 3;
 const REC_MOVE = 0.4;
-const REC_GAP = 56; // 이웃 카드 사이 거리 (카드 폭의 %)
-const REC_FADE = 0.5; // 양옆 자리를 넘어 이만큼 더 가면 완전히 사라짐
+const REC_RADIUS = 65; // 고리 반지름 (카드 폭의 %): 양옆 자리가 가운데서 약 56% 떨어짐
 
-// 스크롤 진행 → 몇 장째 넘어갔는지 (정수 근처에서는 멈춰 있고, 사이에서 빠르게 넘어감)
+// 스크롤 진행 → 몇 칸 돌았는지 (정수 근처에서는 멈춰 있고, 사이에서 빠르게 돎)
 function recStep(progress) {
   const raw = progress * REC_STEPS;
   const base = Math.floor(raw);
@@ -68,23 +68,20 @@ function recStep(progress) {
   return base + t * t * (3 - 2 * t);
 }
 
-function flowRecommend(card, offset) {
+function flowRecommend(card, step) {
   const cards = card?.querySelectorAll('.demo-rec__card');
   if (!cards?.length) return;
-  const n = cards.length;
+  const slot = 360 / cards.length;
   let front = 0;
-  let nearest = Infinity;
+  let best = -1;
   cards.forEach((el, i) => {
-    // 가운데로부터 몇 장 떨어져 있는지 (-n/2 ~ n/2, 오른쪽이 +)
-    const pos = ((((i - offset) % n) + n + n / 2) % n) - n / 2;
-    const dist = Math.abs(pos);
-    const near = Math.min(dist, 1);
-    const fade = dist <= 1 ? 1 - near * 0.45 : Math.max(0, 0.55 * (1 - (dist - 1) / REC_FADE));
-    el.style.transform = `translateX(${pos * REC_GAP}%) scale(${1 - near * 0.16 - Math.max(0, dist - 1) * 0.08})`;
-    el.style.opacity = String(fade);
-    el.style.zIndex = String(10 - Math.round(dist * 3));
-    if (dist < nearest) {
-      nearest = dist;
+    const theta = ((i - step) * slot * Math.PI) / 180; // 0 = 맨 앞, ±120도 = 양옆, 180도 = 가운데 카드 뒤
+    const depth = (Math.cos(theta) + 1) / 2; // 1 = 맨 앞, 0 = 맨 뒤
+    el.style.transform = `translateX(${Math.sin(theta) * REC_RADIUS}%) scale(${0.78 + depth * 0.22})`;
+    el.style.opacity = String(0.3 + 0.7 * depth ** 0.6);
+    el.style.zIndex = String(Math.round(depth * 10));
+    if (depth > best) {
+      best = depth;
       front = i;
     }
   });

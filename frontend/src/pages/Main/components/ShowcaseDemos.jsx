@@ -124,7 +124,7 @@ function RecCard({ card, rank }) {
   );
 }
 
-// ① 맞춤 자격증 추천: 가운데 + 양옆 3장. 스크롤할 때만 한 장씩 옆으로 넘어감 (움직이는 건 ScrollShowcase)
+// ① 맞춤 자격증 추천: 카드 3장이 동그란 고리 위에서 스크롤할 때만 한 칸씩 돎 (돌리는 건 ScrollShowcase)
 export function RecommendDemo() {
   return (
     <div className="demo demo-rec">
