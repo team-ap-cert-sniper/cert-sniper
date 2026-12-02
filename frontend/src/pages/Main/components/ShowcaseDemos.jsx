@@ -16,8 +16,6 @@ const REC_CARDS = [
   { name: '정보처리기사', type: 'IT 분야 | 국가기술자격', score: 92, rate: '약 54%', exam: '3월 8일' },
   { name: '전기기사', type: '전기 분야 | 국가기술자격', score: 87, rate: '약 31%', exam: '3월 15일' },
   { name: '산업안전기사', type: '안전 분야 | 국가기술자격', score: 81, rate: '약 47%', exam: '4월 5일' },
-  { name: '빅데이터분석기사', type: 'IT 분야 | 국가기술자격', score: 78, rate: '약 38%', exam: '4월 12일' },
-  { name: 'SQLD', type: 'IT 분야 | 국가공인민간자격', score: 74, rate: '약 42%', exam: '5월 24일' },
 ];
 
 // 타임라인 날짜 (가운데 '2'가 오늘)
@@ -34,9 +32,9 @@ const PLAN_DATES = [
 // 타임라인 한 줄 = 목표 자격증 하나 (start·span은 날짜 칸 기준, dots는 세부 일정 ◆ 위치, 색은 플래너 일정 색표)
 const PLAN_ROWS = [
   { name: '정보처리기사', color: '#D97B8F', start: 1, span: 7, dots: [3, 5], selected: true },
-  { name: '컴퓨터활용능력 1급', color: '#8FB3C9', start: 3, span: 5, dots: [6] },
-  { name: 'SQLD', color: '#A7BFA7', start: 1, span: 3, dots: [2] },
-  { name: '전기기사', color: '#DED5A7', start: 4, span: 4, dots: [5] },
+  { name: '컴퓨터활용능력 1급', color: '#8FB3C9', start: 3, span: 5, dots: [] },
+  { name: 'SQLD', color: '#A7BFA7', start: 1, span: 3, dots: [] },
+  { name: '전기기사', color: '#DED5A7', start: 4, span: 4, dots: [] },
   { name: '한국사능력검정 1급', color: '#B9B0C9', start: 2, span: 4, dots: [] },
 ];
 
@@ -126,7 +124,7 @@ function RecCard({ card, rank }) {
   );
 }
 
-// ① 맞춤 자격증 추천: 카드 5장이 한 줄로 이어져 멈춤 없이 같이 옆으로 흘러감 (움직이는 건 ScrollShowcase: 천천히 + 스크롤한 만큼)
+// ① 맞춤 자격증 추천: 가운데 + 양옆 3장. 스크롤할 때만 한 장씩 옆으로 넘어감 (움직이는 건 ScrollShowcase)
 export function RecommendDemo() {
   return (
     <div className="demo demo-rec">
@@ -163,7 +161,7 @@ export function PlannerDemo() {
         <div className="demo-plan__field">
           <small>잔여일자</small>
           <span className="demo-plan__pill">
-            <span className="reveal-type" style={{ ...at(4.8, 1.2), '--steps': 4 }}>
+            <span className="reveal-type" style={{ ...at(4.2, 1), '--steps': 4 }}>
               D-96
             </span>
           </span>
@@ -171,7 +169,7 @@ export function PlannerDemo() {
         <div className="demo-plan__field">
           <small>시험일</small>
           <span className="demo-plan__pill">
-            <span className="reveal-type" style={{ ...at(5.9, 1.6), '--steps': 7 }}>
+            <span className="reveal-type" style={{ ...at(5.2, 1.4), '--steps': 7 }}>
               03 / 08
             </span>
           </span>
@@ -210,14 +208,14 @@ export function PlannerDemo() {
               style={{
                 '--bar-color': row.color,
                 gridColumn: `${row.start + 1} / span ${row.span}`,
-                ...at(4.6 + i * 0.45, 2.2),
+                ...at(4 + i * 0.3, 1.8),
               }}
             >
               {row.dots.map((dot, j) => (
                 <span
                   key={dot}
                   className="demo-plan__dot reveal-pop"
-                  style={{ left: `${((dot - row.start + 0.5) / row.span) * 100}%`, ...at(6.8 + i * 0.3 + j * 0.3, 1) }}
+                  style={{ left: `${((dot - row.start + 0.5) / row.span) * 100}%`, ...at(6 + i * 0.3 + j * 0.3, 0.8) }}
                 />
               ))}
             </span>

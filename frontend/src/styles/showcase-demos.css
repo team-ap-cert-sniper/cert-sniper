@@ -156,18 +156,11 @@
 }
 
 /*
- * 흘러가는 카드 줄: 카드 5장이 한 줄로 이어져 멈춤 없이 같이 옆으로 흘러감 (가운데 카드가 가장 크고 진함)
- * 가장자리에서 흐려져 사라진 카드는 반대쪽에서 다시 나타남 → 항상 3장 이상 보임
- * 위치 · 크기 · 흐림은 ScrollShowcase.jsx(flowRecommend)가 매 순간 넣어 줌 (가만히 있어도 천천히, 스크롤하면 그만큼 더)
- * 아래는 움직임이 없을 때(움직임 줄이기)의 기본 배치: 1번 가운데 · 2번 오른쪽 · 5번 왼쪽
+ * 카드 3장: 가운데 + 양옆. 스크롤할 때만 한 장씩 빠르게 옆으로 넘어감 (그 사이엔 3장이 제자리에 멈춰 있음)
+ * 위치 · 크기 · 흐림은 ScrollShowcase.jsx(flowRecommend)가 넣어 줌. 아래는 움직임이 없을 때의 기본 배치
  */
-.demo-rec__card {
-  opacity: 0;
-}
-
 .demo-rec__card--1 {
   z-index: 3;
-  opacity: 1;
 }
 
 .demo-rec__card--2 {
@@ -176,7 +169,7 @@
   transform: translateX(56%) scale(0.84);
 }
 
-.demo-rec__card--5 {
+.demo-rec__card--3 {
   z-index: 1;
   opacity: 0.55;
   transform: translateX(-56%) scale(0.84);
@@ -423,11 +416,11 @@
   z-index: 1;
   grid-row: var(--row);
   align-self: center;
-  height: 1.3cqw;
+  height: 1cqw;
   margin: 0 0.8cqw;
   border-radius: 999px;
   background: var(--bar-color);
-  opacity: 0.8;
+  opacity: 0.7;
 }
 
 /* 세부 일정 ◆ (마름모는 ::before를 돌려서 → 튀어나오는 움직임과 겹치지 않게) */

@@ -21,7 +21,7 @@ const STEPS = [
     desc: '자유롭게 세우는 나만의 학습 계획',
     card: 'AI에게 플래너를 부탁하고 다이어리 페이지로 넘어가는 애니메이션',
     demo: 'planner',
-    scrub: [0.4, 0.2], // 조금 늦게 시작
+    scrub: [0.85, -0.15], // 화면에 들어오면서 시작해 가운데 오기 조금 전에 다 끝남
     to: '/planner',
     align: 'left',
   },
@@ -31,7 +31,7 @@ const STEPS = [
     desc: '먼저 합격한 사람들의 이야기',
     card: '합격수기를 작성하고 저격 등급이 올라가는 화면',
     demo: 'story',
-    scrub: [0.4, 0.25], // 조금 늦게, 천천히
+    scrub: [0.85, -0.15], // 화면에 들어오면서 시작해 가운데 오기 조금 전에 다 끝남
     to: '/pass-stories',
     align: 'right',
   },
@@ -51,14 +51,22 @@ const SCRUB_FOLLOW = 0.14;
 const TIMELINE_MS = 10000;
 
 /*
- * 맞춤 자격증 추천: 카드 5장이 한 줄로 이어져 멈춤 없이 같이 옆으로 흘러감
- * 흘러간 거리(카드 몇 장만큼) = 시간(가만히 있어도 1초에 REC_AUTO장) + 스크롤(화면 한 장에 REC_SCROLL장, 부드럽게 따라감)
- * 가운데에서 멀수록 작고 흐리게, REC_FADE장 넘게 떨어지면 안 보임 → 안 보일 때 반대쪽 끝으로 넘어가서 다시 나타남
+ * 맞춤 자격증 추천: 가운데 + 양옆 3장. 스크롤할 때만 한 장씩 옆으로 넘어감 (가만히 있으면 안 움직임)
+ * 화면을 1/REC_STEPS장 내릴 때마다 한 장씩: 그중 앞 · 뒤는 제자리에 멈춰 있고 가운데 REC_MOVE 구간에서 빠르게 넘어감
+ * 왼쪽 끝으로 빠지는 카드는 흐려지며 사라졌다가 오른쪽 끝에서 다시 나타남 (위로 스크롤하면 거꾸로)
  */
-const REC_AUTO = 0.16;
-const REC_SCROLL = 1.3;
+const REC_STEPS = 3;
+const REC_MOVE = 0.4;
 const REC_GAP = 56; // 이웃 카드 사이 거리 (카드 폭의 %)
-const REC_FADE = 1.7;
+const REC_FADE = 0.5; // 양옆 자리를 넘어 이만큼 더 가면 완전히 사라짐
+
+// 스크롤 진행 → 몇 장째 넘어갔는지 (정수 근처에서는 멈춰 있고, 사이에서 빠르게 넘어감)
+function recStep(progress) {
+  const raw = progress * REC_STEPS;
+  const base = Math.floor(raw);
+  const t = Math.min(Math.max((raw - base - (1 - REC_MOVE) / 2) / REC_MOVE, 0), 1);
+  return base + t * t * (3 - 2 * t);
+}
 
 function flowRecommend(card, offset) {
   const cards = card?.querySelectorAll('.demo-rec__card');
@@ -71,7 +79,7 @@ function flowRecommend(card, offset) {
     const pos = ((((i - offset) % n) + n + n / 2) % n) - n / 2;
     const dist = Math.abs(pos);
     const near = Math.min(dist, 1);
-    const fade = dist <= 1 ? 1 - near * 0.45 : Math.max(0, 0.55 * (1 - (dist - 1) / (REC_FADE - 1)));
+    const fade = dist <= 1 ? 1 - near * 0.45 : Math.max(0, 0.55 * (1 - (dist - 1) / REC_FADE));
     el.style.transform = `translateX(${pos * REC_GAP}%) scale(${1 - near * 0.16 - Math.max(0, dist - 1) * 0.08})`;
     el.style.opacity = String(fade);
     el.style.zIndex = String(10 - Math.round(dist * 3));
@@ -196,7 +204,6 @@ export default function ScrollShowcase() {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const shown = []; // 장면마다 지금 보여 주는 지점 (스크롤 위치를 부드럽게 따라감)
     let recScroll = null; // 회전목마의 스크롤 몫 (부드럽게 따라감)
-    const startTime = performance.now();
 
     const scrubAll = (progress) => {
       if (reduceMotion) return;
@@ -220,8 +227,7 @@ export default function ScrollShowcase() {
       scrubAll(progress);
       if (!reduceMotion) {
         recScroll = recScroll === null ? progress : recScroll + (progress - recScroll) * SCRUB_FOLLOW;
-        const seconds = (performance.now() - startTime) / 1000;
-        flowRecommend(cardRefs.current[0], seconds * REC_AUTO + recScroll * REC_SCROLL);
+        flowRecommend(cardRefs.current[0], recStep(recScroll));
       }
       wordRefs.current.forEach((el, i) => {
         if (!el) return;
