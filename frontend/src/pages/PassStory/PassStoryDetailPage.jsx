@@ -126,7 +126,7 @@ export default function PassStoryDetailPage() {
         <article className="ps-detail__card ps-box">
           <h1 className="ps-detail__cert">{story.jmfldnm}</h1>
           <p className="ps-detail__meta">
-            {story.nickname} <RankBadge rank={story.current_rank} /> | {formatDate(story.created_at)}
+            <RankBadge rank={story.current_rank} iconOnly /> {story.nickname} | {formatDate(story.created_at)}
           </p>
 
           <HiddenNotice

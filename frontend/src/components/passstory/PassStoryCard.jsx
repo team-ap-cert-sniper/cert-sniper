@@ -12,7 +12,7 @@ export default function PassStoryCard({ story, search = '' }) {
       <Link to={`/pass-stories/${story.id}${search}`}>
         <div className="pass-story-card__top">
           <span className="pass-story-card__author">
-            {story.nickname} · <RankBadge rank={story.current_rank} />
+            <RankBadge rank={story.current_rank} iconOnly /> {story.nickname}
           </span>
           {story.status !== 'PUBLISHED' && (
             <span className="ps-chip ps-chip--danger">{STATUS_LABELS[story.status]}</span>

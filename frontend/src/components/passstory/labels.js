@@ -6,6 +6,14 @@ export const RANK_LABELS = {
   LEGEND: '전설의 스나이퍼',
 };
 
+// 등급 아이콘 (frontend/public/images/rank, 원본 512px를 128px로 줄여 둠)
+export const RANK_ICONS = {
+  TRAINEE: '/images/rank/trainee.png',
+  APPRENTICE: '/images/rank/apprentice.png',
+  MARKSMAN: '/images/rank/marksman.png',
+  LEGEND: '/images/rank/legend.png',
+};
+
 export const STATUS_LABELS = {
   PUBLISHED: '공개',
   HIDDEN: '숨김',

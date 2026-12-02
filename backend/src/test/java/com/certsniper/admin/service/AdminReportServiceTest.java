@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 
 import com.certsniper.admin.dto.AdminReportResponse;
 import com.certsniper.admin.dto.ReviewRequest;
+import com.certsniper.auth.service.AuthService;
 import com.certsniper.global.common.PageResponse;
 import com.certsniper.global.exception.BusinessException;
 import com.certsniper.global.exception.ErrorCode;
@@ -56,6 +57,9 @@ class AdminReportServiceTest {
 
     @Mock
     private UserService userService;
+
+    @Mock
+    private AuthService authService;
 
     @Mock
     private RankService rankService;
@@ -123,6 +127,18 @@ class AdminReportServiceTest {
                 "HIDDEN", "HIDDEN");
         order.verify(auditLogService).record(eq(ADMIN_ID), eq(AUTHOR_ID), eq("STORY_HIDE"), eq("pass_stories"),
                 eq("20"), anyString(), anyString(), eq("욕설 포함"));
+        verify(authService, never()).revokeAllTokens(anyLong());
+    }
+
+    @Test
+    void 숨김_확정으로_자동_정지되면_로그인_토큰을_폐기한다() {
+        when(reportService.getReport(REPORT_ID)).thenReturn(report("PENDING"));
+        when(passStoryService.getPassStoryForAdmin(STORY_ID)).thenReturn(story("HIDDEN"));
+        when(userService.addConfirmedHidden(AUTHOR_ID)).thenReturn(true);
+
+        adminReportService.reviewReport(ADMIN_ID, REPORT_ID, new ReviewRequest("CONFIRM_HIDE", "욕설 포함"));
+
+        verify(authService).revokeAllTokens(AUTHOR_ID);
     }
 
     @Test

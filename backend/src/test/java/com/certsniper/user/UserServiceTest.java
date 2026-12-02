@@ -64,6 +64,22 @@ class UserServiceTest {
     }
 
     @Test
+    void 숨김_확정_누적_3회_3일_4회_7일_5회_30일_자동_정지() {
+        User u = stored();
+        assertEquals(false, service.addConfirmedHidden(1L));
+        assertEquals(false, service.addConfirmedHidden(1L));
+        int[] expectedDays = {3, 7, 30, 30};
+        for (int days : expectedDays) {
+            u.activate(); // 정지 해제 뒤에도 누적은 유지되는지 확인
+            assertEquals(true, service.addConfirmedHidden(1L));
+            assertEquals("SUSPENDED", u.getStatus());
+            long minutes = java.time.Duration.between(DateUtils.now(), u.getSuspendedUntil()).toMinutes();
+            assertEquals(days, Math.round(minutes / 1440.0));
+        }
+        assertEquals(6, u.getConfirmedHiddenCount());
+    }
+
+    @Test
     void 정지_중이_아니면_해제_불가() {
         stored();
         assertEquals(ErrorCode.VALIDATION_ERROR,

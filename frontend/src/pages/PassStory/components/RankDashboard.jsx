@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getMyRank } from '@/api/rankApi';
-import { RANK_LABELS } from '@/components/passstory/labels';
+import { RANK_ICONS, RANK_LABELS } from '@/components/passstory/labels';
 import { errorMessage } from '@/components/passstory/utils';
 
 // 등급 기준: 서로 다른 합격 자격증 수 (RankService와 같은 값)
@@ -11,29 +11,8 @@ const LEVELS = [
   { rank: 'LEGEND', rule: '합격 자격증 5개' },
 ];
 
-const ICON_PATHS = {
-  TRAINEE: 'M12 2l2.5 5 5.5.8-4 3.9.9 5.5L12 14.6 7.1 17.2l.9-5.5-4-3.9 5.5-.8z',
-  APPRENTICE: 'M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 11a1 1 0 1 0 1 1M12 12l8-8',
-  MARKSMAN: 'M13 2L4 14h7l-1 8 9-12h-7z',
-  LEGEND: 'M12 3l1.8 4.6L18 9l-4.2 1.4L12 15l-1.8-4.6L6 9l4.2-1.4zM19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z',
-};
-
 function RankIcon({ rank, size = 24 }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d={ICON_PATHS[rank]} />
-    </svg>
-  );
+  return <img src={RANK_ICONS[rank]} width={size} height={size} alt="" aria-hidden="true" />;
 }
 
 export default function RankDashboard() {
@@ -61,7 +40,7 @@ export default function RankDashboard() {
       <div className="rank-dashboard__grid">
         <div className="rank-dashboard__current">
           <span className="rank-dashboard__icon">
-            <RankIcon rank={rank.current_rank} size={30} />
+            <RankIcon rank={rank.current_rank} size={45} />
           </span>
           <div className="rank-dashboard__info">
             <p className="rank-dashboard__name">
@@ -95,7 +74,7 @@ export default function RankDashboard() {
               aria-current={current ? 'true' : undefined}
             >
               {current && <span className="rank-dashboard__now">현재</span>}
-              <RankIcon rank={l.rank} />
+              <RankIcon rank={l.rank} size={48} />
               <span>Lv.{i + 1}</span>
               <strong>{RANK_LABELS[l.rank]}</strong>
               <span>{l.rule}</span>

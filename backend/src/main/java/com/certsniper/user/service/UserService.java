@@ -182,10 +182,26 @@ public class UserService {
                 .collect(Collectors.toMap(User::getId, User::getNickname));
     }
 
-    /** admin 신고 숨김 확정: 누적 숨김 횟수 +1 (정지는 관리자가 suspend로 직접 실행) */
+    /**
+     * admin 신고 숨김 확정: 누적 숨김 횟수 +1. 누적 3회 3일 · 4회 7일 · 5회 이상 30일 자동 정지 (관리자 계정 제외).
+     * 정지했으면 true (호출 쪽에서 로그인 토큰 폐기). 누적 횟수는 정지 해제 뒤에도 그대로 유지
+     */
     @Transactional
-    public void addConfirmedHidden(Long userId) {
-        getUser(userId).addConfirmedHidden();
+    public boolean addConfirmedHidden(Long userId) {
+        User u = getUser(userId);
+        u.addConfirmedHidden();
+        int count = u.getConfirmedHiddenCount();
+        int days = count >= 5 ? 30 : count == 4 ? 7 : count == 3 ? 3 : 0;
+        String previous = u.getStatus();
+        if (days == 0 || "ADMIN".equals(u.getRole())
+                || (!"ACTIVE".equals(previous) && !"SUSPENDED".equals(previous))) {
+            return false;
+        }
+        LocalDateTime until = DateUtils.now().plusDays(days);
+        u.suspend(until);
+        accountStatusHistoryRepository.save(AccountStatusHistory.of(
+                userId, "SUSPEND", previous, "SUSPENDED", "신고 숨김 확정 누적 " + count + "회 자동 정지", until, null));
+        return true;
     }
 
     /** admin 재검토 숨김 기각: 숨김 확정 때 올린 누적 숨김 −1 (0 아래로는 안 내려감) */

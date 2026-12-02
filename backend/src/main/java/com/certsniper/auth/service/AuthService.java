@@ -15,8 +15,8 @@ import com.certsniper.option.service.OptionService;
 import com.certsniper.qualification.service.QualificationCatalog;
 import com.certsniper.user.entity.User;
 import com.certsniper.user.service.UserService;
+import java.time.Duration;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -41,7 +41,6 @@ public class AuthService {
 
     private static final String STATUS_SUSPENDED = "SUSPENDED";
     private static final String STATUS_WITHDRAWN = "WITHDRAWN";
-    private static final DateTimeFormatter SUSPEND_FORMAT = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm");
 
     /**
      * 회원가입 (AUTH-01). 화면 검사와 별개로 서버에서 다시 검증한다.
@@ -144,11 +143,21 @@ public class AuthService {
     private void requireNotSuspended(User user) {
         if (STATUS_SUSPENDED.equals(user.getStatus())) {
             LocalDateTime until = user.getSuspendedUntil();
-            String message = until == null
-                    ? "정지된 계정입니다."
-                    : "정지된 계정입니다. " + until.format(SUSPEND_FORMAT) + "까지 로그인할 수 없습니다.";
+            String message = "운영정책 위반(신고 누적 등)으로 현재 계정의 로그인이 제한됩니다.";
+            if (until != null) {
+                message += "\n정지 해제까지 " + remaining(DateUtils.now(), until) + " 남았으며, 해제 후 정상 이용이 가능합니다.";
+            }
             throw new BusinessException(ErrorCode.ACCOUNT_SUSPENDED, message);
         }
+    }
+
+    /** 남은 정지 시간 "2일 14시간 30분" (0인 단위는 생략, 분은 올림이라 최소 1분) */
+    static String remaining(LocalDateTime now, LocalDateTime until) {
+        long minutes = Math.max(1, (Duration.between(now, until).getSeconds() + 59) / 60);
+        long days = minutes / (24 * 60);
+        long hours = minutes / 60 % 24;
+        long mins = minutes % 60;
+        return ((days > 0 ? days + "일 " : "") + (hours > 0 ? hours + "시간 " : "") + (mins > 0 ? mins + "분" : "")).trim();
     }
 
     private LoginResponse issueTokens(User user, String tokenFamily) {

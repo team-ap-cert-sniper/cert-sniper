@@ -2,6 +2,7 @@ package com.certsniper.admin.service;
 
 import com.certsniper.admin.dto.AdminReportResponse;
 import com.certsniper.admin.dto.ReviewRequest;
+import com.certsniper.auth.service.AuthService;
 import com.certsniper.global.common.PageResponse;
 import com.certsniper.global.exception.BusinessException;
 import com.certsniper.global.exception.ErrorCode;
@@ -47,6 +48,7 @@ public class AdminReportService {
     private final ReportService reportService;
     private final PassStoryService passStoryService;
     private final UserService userService;
+    private final AuthService authService;
     private final RankService rankService;
     private final AuditLogService auditLogService;
     private final ObjectMapper objectMapper;
@@ -98,7 +100,9 @@ public class AdminReportService {
             passStoryService.changeStatus(storyId, next, null);
         }
         if (confirm) {
-            userService.addConfirmedHidden(authorId);
+            if (userService.addConfirmedHidden(authorId)) {
+                authService.revokeAllTokens(authorId);
+            }
             rankService.recalculate(authorId);
         }
         reportService.recordModeration(storyId, action, userId, ACTOR_ROLE, reportId, report.getReportType(),

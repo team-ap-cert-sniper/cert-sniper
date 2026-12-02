@@ -202,6 +202,17 @@
   font-weight: 600;
 }
 
+/* 등급명 앞 아이콘: 글자 높이에 맞춤 */
+.rank-badge__icon {
+  width: 24px;
+  height: 24px;
+  margin-right: 3px;
+}
+
+.rank-badge__icon--only {
+  vertical-align: middle;
+}
+
 /* 숨김·재검토 안내 */
 .hidden-notice {
   margin: 0;

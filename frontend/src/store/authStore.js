@@ -1,6 +1,6 @@
 const STORAGE_KEY = 'cert-sniper-auth';
 
-const empty = { accessToken: null, refreshToken: null, user: null, loginRequired: false, remember: false };
+const empty = { accessToken: null, refreshToken: null, user: null, loginRequired: false, suspended: null, remember: false };
 
 /*
  * 로그인 정보 저장 위치 (로그인 화면의 "로그인 상태 유지")
@@ -66,5 +66,12 @@ export const authStore = {
   },
   closeLoginRequired() {
     setState({ loginRequired: false });
+  },
+  /** 정지 계정 팝업 { title, message }. 로그인 중이었으면 로그아웃까지 */
+  openSuspended(suspended) {
+    setState({ accessToken: null, refreshToken: null, user: null, remember: false, loginRequired: false, suspended });
+  },
+  closeSuspended() {
+    setState({ suspended: null });
   },
 };
