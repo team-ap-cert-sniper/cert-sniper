@@ -36,7 +36,9 @@ const pendingSaves = new Map();
 
 /**
  * 목표 자격증별 메모 (CF-04-12). 항상 펼쳐 두고, 높이는 고정 (내용이 길면 칸 안에서 스크롤).
- * 분홍 제목 줄과 입력 칸 사이 줄: 왼쪽 서식 도구(수정 중), 오른쪽 끝 글자 수 · 취소 · 완료 (보기 중에는 수정).
+ * 보기 중: 분홍 제목 줄 오른쪽 끝에 수정 버튼, 그 아래 바로 메모 내용.
+ * 수정 중: 제목 줄의 수정 버튼은 숨기고, 제목 줄과 입력 칸 사이에 줄이 생긴다 (왼쪽 서식 도구, 오른쪽 끝 글자 수 · 취소 · 완료).
+ * 수정 줄이 생긴 만큼 입력 칸이 줄어서 메모 전체 높이는 그대로다.
  * 500자를 넘게는 쓸 수 없고, 비우고 저장하면 메모를 삭제한다.
  */
 export default function MemoPanel({ targetExamId, name }) {
@@ -172,14 +174,19 @@ export default function MemoPanel({ targetExamId, name }) {
   };
 
   return (
-    <section className="planner-card planner-memo">
+    <section className={`planner-card planner-memo${editing ? ' is-editing' : ''}`}>
       <div className="planner-memo__header">
         <h2 className="planner-memo__title">{name} 메모</h2>
+        {memo !== null && !editing && (
+          <button type="button" className="planner-memo__edit" onClick={startEdit}>
+            수정
+          </button>
+        )}
       </div>
 
-      {/* 제목 줄과 입력 칸 사이: 왼쪽 서식 도구, 오른쪽 끝 버튼 */}
-      <div className="planner-memo__bar">
-        {editing && (
+      {/* 수정 중에만: 제목 줄과 입력 칸 사이에 왼쪽 서식 도구, 오른쪽 끝 글자 수 · 취소 · 완료 */}
+      {editing && (
+        <div className="planner-memo__bar">
           <div className="planner-memo__toolbar" role="toolbar" aria-label="메모 서식">
             {TOOLS.map((tool) => (
               <button
@@ -195,34 +202,25 @@ export default function MemoPanel({ targetExamId, name }) {
               </button>
             ))}
           </div>
-        )}
-        <div className="planner-memo__actions">
-          {message && <span className="planner-memo__message">{message}</span>}
-          {memo !== null &&
-            (editing ? (
-              <>
-                <span className={`planner-memo__count${length >= MAX_LENGTH ? ' is-full' : ''}`}>
-                  {length} / {MAX_LENGTH}자
-                </span>
-                <button type="button" className="planner-memo__button" onClick={cancelEdit} disabled={saving}>
-                  취소
-                </button>
-                <button
-                  type="button"
-                  className="planner-memo__button planner-memo__button--primary"
-                  onClick={save}
-                  disabled={saving}
-                >
-                  {saving ? '저장 중' : '완료'}
-                </button>
-              </>
-            ) : (
-              <button type="button" className="planner-memo__button planner-memo__button--primary" onClick={startEdit}>
-                수정
-              </button>
-            ))}
+          <div className="planner-memo__actions">
+            {message && <span className="planner-memo__message">{message}</span>}
+            <span className={`planner-memo__count${length >= MAX_LENGTH ? ' is-full' : ''}`}>
+              {length} / {MAX_LENGTH}자
+            </span>
+            <button type="button" className="planner-memo__button" onClick={cancelEdit} disabled={saving}>
+              취소
+            </button>
+            <button
+              type="button"
+              className="planner-memo__button planner-memo__button--primary"
+              onClick={save}
+              disabled={saving}
+            >
+              {saving ? '저장 중' : '완료'}
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       <div className="planner-memo__area">
         {memo === null && <p className="planner-memo__empty">메모를 불러오는 중입니다.</p>}
@@ -244,6 +242,8 @@ export default function MemoPanel({ targetExamId, name }) {
 
         {memo !== null && !editing && (
           <div className="planner-memo__view">
+            {/* 보기 중에는 수정 줄이 없어서 안내 문구(불러오기 실패 등)를 메모 칸 안에 띄운다 */}
+            {message && <p className="planner-memo__message">{message}</p>}
             {memo.content_html ? (
               // 서버가 허용한 서식만 남겨서 저장한 HTML (HtmlSanitizer)
               <div className="planner-memo__content" dangerouslySetInnerHTML={{ __html: memo.content_html }} />
