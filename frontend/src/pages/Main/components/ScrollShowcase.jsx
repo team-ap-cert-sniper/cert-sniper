@@ -39,25 +39,24 @@ const MIN_OPACITY = 0.12;
 
 /*
  * 스크롤하는 만큼 애니메이션이 진행됨 (멈추면 멈추고, 위로 올리면 거꾸로)
- * 장면 i는 진행도 i - SCRUB_START에서 시작해 i + SCRUB_END에서 끝 장면에 멈춤
- * 끝 부분(한 바퀴의 SCRUB_MAX 이후)은 처음으로 돌아가려고 사라지는 구간이라 쓰지 않음
- * 로딩 스피너처럼 짧게 계속 도는 움직임(SCRUB_MIN_MS 미만)은 그대로 돌게 둠
+ * 장면 i의 10초 흐름(ShowcaseDemos)을 진행도 i - SCRUB_START에서 시작해 i + SCRUB_END에서 다 채움
+ * → 장면이 화면 아래에서 올라올 때부터 채워지기 시작해서, 가운데 올 즈음 다 채워짐
+ * 스크롤 바퀴가 툭툭 끊겨도 부드럽도록, 보여 주는 지점이 스크롤 위치를 SCRUB_FOLLOW 비율씩 따라감
  */
-const SCRUB_START = 0.55;
-const SCRUB_END = 0.35;
-const SCRUB_MAX = 0.92;
-const SCRUB_MIN_MS = 2000;
+const SCRUB_START = 0.65;
+const SCRUB_END = 0.05;
+const SCRUB_FOLLOW = 0.14;
+const TIMELINE_MS = 10000;
 
-// 장면 애니메이션을 스크롤 진행(0~1)에 맞춰 멈춘 채로 그 지점을 보여 줌
+// 장면 애니메이션을 멈춘 채로 흐름의 fraction(0~1) 지점을 보여 줌 (계속 도는 움직임은 건드리지 않음)
 function scrubDemo(card, fraction) {
   card
     ?.querySelector('.demo')
     ?.getAnimations({ subtree: true })
     .forEach((animation) => {
-      const duration = Number(animation.effect?.getTiming().duration) || 0;
-      if (duration < SCRUB_MIN_MS) return;
+      if (animation.effect?.getTiming().iterations === Infinity) return;
       if (animation.playState !== 'paused') animation.pause();
-      animation.currentTime = fraction * SCRUB_MAX * duration;
+      animation.currentTime = fraction * TIMELINE_MS;
     });
 }
 // 마지막 단어가 사라지는 속도: 마지막 장면을 0.4화면(1 / 2.5) 지나면 완전히 사라짐
@@ -66,17 +65,8 @@ const LAST_FADE_SPEED = 2.5;
 const OVERLAP_VISIBLE = 0.3;
 // 이보다 흐린(거의 사라진) 카드는 반투명 영역에서 뺌
 const MIN_CARD_OPACITY = 0.05;
-// 플래너 · 합격 후기 애니메이션에서 실제로 떠 있는 흰 카드들 (장면 바탕은 투명이라 카드만 구멍으로)
-const FLOATING_CARDS = [
-  '.demo-plan__form',
-  '.demo-plan__loading',
-  '.demo-plan__top',
-  '.demo-plan__timeline',
-  '.demo-story__form',
-  '.demo-story__rank',
-  '.demo-story__item',
-  '.demo-story__popup',
-].join(',');
+// 플래너 · 합격 후기 애니메이션에서 실제로 떠 있는 흰 카드들 (장면 바탕은 투명이라 카드만 반투명 영역으로)
+const FLOATING_CARDS = '.demo-card';
 
 // 부모 장면이 사라지는 중이면 카드도 흐려지므로, 카드부터 애니메이션 카드까지 투명도를 곱해서 봄
 function visibleOpacity(el, root) {
@@ -169,16 +159,18 @@ export default function ScrollShowcase() {
     let frame = 0;
     const lastIndex = STEPS.length - 1;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const lastFraction = []; // 장면마다 지난번 진행 (같으면 다시 넣지 않음)
+    const shown = []; // 장면마다 지금 보여 주는 지점 (스크롤 위치를 부드럽게 따라감)
 
     const scrubAll = (progress) => {
       if (reduceMotion) return;
       cardRefs.current.forEach((card, i) => {
-        const fraction = Math.min(Math.max((progress - (i - SCRUB_START)) / (SCRUB_START + SCRUB_END), 0), 1);
-        const rounded = Math.round(fraction * 1000) / 1000;
-        if (lastFraction[i] === rounded) return;
-        lastFraction[i] = rounded;
-        scrubDemo(card, rounded);
+        const target = Math.min(Math.max((progress - (i - SCRUB_START)) / (SCRUB_START + SCRUB_END), 0), 1);
+        const prev = shown[i];
+        let next = prev === undefined ? target : prev + (target - prev) * SCRUB_FOLLOW;
+        if (Math.abs(target - next) < 0.001) next = target;
+        if (next === prev) return;
+        shown[i] = next;
+        scrubDemo(card, next);
       });
     };
 
