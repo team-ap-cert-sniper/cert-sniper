@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getMyInquiries, getMyInquiry } from '@/api/supportApi';
 import EmptyState from '@/components/common/EmptyState';
-import Loading from '@/components/common/Loading';
 import Pagination from '@/components/common/Pagination';
 import { INQUIRY_STATUS } from '@/constants/inquiry';
 import FAQ_ITEMS from '@/pages/Support/components/faqData';
 import { Breadcrumb, PageHead } from '@/pages/Support/components/SupportParts';
+import { InquiryDetailSkeleton, InquiryListSkeleton } from '@/pages/Support/components/SupportSkeleton';
 import {
   PAGE_SIZE,
   errorMessage,
@@ -102,7 +102,7 @@ function InquiryList({ page, onPage, onSelect }) {
         {error}
       </p>
     );
-  else if (!data) body = <Loading />;
+  else if (!data) body = <InquiryListSkeleton />;
   else if (data.items.length === 0) body = <EmptyState message="문의 내역이 없습니다." />;
   else {
     const first = data.page * data.size + 1;
@@ -245,11 +245,7 @@ function InquiryDetail({ inquiryId, onBack, onWrite }) {
           </p>
         </div>
       )}
-      {!error && !inquiry && (
-        <div className="support-card">
-          <Loading />
-        </div>
-      )}
+      {!error && !inquiry && <InquiryDetailSkeleton />}
       {inquiry && (
         <>
           <article className="support-card support-hero">

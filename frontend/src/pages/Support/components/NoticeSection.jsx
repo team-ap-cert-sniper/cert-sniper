@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getNotice, getNotices } from '@/api/supportApi';
 import EmptyState from '@/components/common/EmptyState';
-import Loading from '@/components/common/Loading';
 import Pagination from '@/components/common/Pagination';
 import { Breadcrumb, PageHead } from '@/pages/Support/components/SupportParts';
+import { NoticeDetailSkeleton, NoticeListSkeleton } from '@/pages/Support/components/SupportSkeleton';
 import {
   NOTICE_TYPE_LABELS,
   PAGE_SIZE,
@@ -77,7 +77,7 @@ function NoticeList({ page, onPage, onSelect }) {
         {error}
       </p>
     );
-  else if (!data) body = <Loading />;
+  else if (!data) body = <NoticeListSkeleton />;
   else if (data.items.length === 0) body = <EmptyState message="등록된 공지사항이 없습니다." />;
   else {
     body = (
@@ -148,7 +148,7 @@ function NoticeDetail({ noticeId, onBack }) {
             {error}
           </p>
         )}
-        {!error && !notice && <Loading />}
+        {!error && !notice && <NoticeDetailSkeleton />}
         {notice && (
           <>
             <header className="support-article__head">
