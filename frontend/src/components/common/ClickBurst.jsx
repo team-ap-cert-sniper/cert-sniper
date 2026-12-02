@@ -3,33 +3,32 @@ import { createPortal } from 'react-dom';
 
 /*
  * 클릭 효과 (담당: 유다연)
- * 클릭한 자리에 조준 표시(십자 막대 4개 + 안쪽을 향한 핑크 삼각형 4개 + 가운데 점)가
- * 톡 튀어나왔다가 사라진다. 모양·움직임은 cursor.css(.click-burst)가 담당.
- * 움직임 줄이기 설정을 켠 사용자에게는 보이지 않는다.
+ * 마우스 커서(조준선)는 그대로 두고, 클릭한 자리 대각선 4방향에 핑크 삼각형만 톡 튀어나왔다 사라진다.
+ * 삼각형은 밑변이 커서 쪽, 뾰족한 꼭짓점이 바깥쪽. 꼭짓점으로 갈수록 진한 핑크.
+ * 움직임은 cursor.css(.click-burst)가 담당. 움직임 줄이기 설정을 켠 사용자에게는 보이지 않는다.
  */
-const LIFETIME_MS = 600;
+const LIFETIME_MS = 500;
 
-function BurstShape() {
-  // 48 x 48, 가운데(24,24)가 클릭 지점
+function Triangles() {
+  // 48 x 48, 가운데(24,24)가 클릭 지점(커서 가운데)
   return (
     <svg viewBox="0 0 48 48" width="48" height="48">
       <defs>
-        {/* 안쪽 끝은 진한 색, 바깥 넓은 끝으로 갈수록 또렷한 핑크 */}
-        <linearGradient id="click-burst-tri" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#f06fa0" />
-          <stop offset="1" stopColor="#3b2731" />
+        {/* 커서 쪽 밑변은 진한 색 → 바깥 꼭짓점은 또렷한 핑크 */}
+        <linearGradient id="click-burst-tri" gradientUnits="userSpaceOnUse" x1="17.6" y1="17.6" x2="9" y2="9">
+          <stop offset="0" stopColor="#3b2731" />
+          <stop offset="0.45" stopColor="#c2557f" />
+          <stop offset="1" stopColor="#ff6fa6" />
         </linearGradient>
       </defs>
-      <g fill="#000">
-        <rect x="22" y="2" width="4" height="13" rx="2" />
-        <rect x="22" y="33" width="4" height="13" rx="2" />
-        <rect x="2" y="22" width="13" height="4" rx="2" />
-        <rect x="33" y="22" width="13" height="4" rx="2" />
-        <circle cx="24" cy="24" r="2.6" />
-      </g>
-      {/* 대각선 삼각형: 왼쪽 위 하나를 그리고 90도씩 돌려 4개 */}
+      {/* 왼쪽 위 하나를 그리고 90도씩 돌려 4개 */}
       {[0, 90, 180, 270].map((deg) => (
-        <path key={deg} d="M6 9 L9 6 L19.5 19.5 Z" fill="url(#click-burst-tri)" transform={`rotate(${deg} 24 24)`} />
+        <path
+          key={deg}
+          d="M19.4 15.9 L15.9 19.4 L9 9 Z"
+          fill="url(#click-burst-tri)"
+          transform={`rotate(${deg} 24 24)`}
+        />
       ))}
     </svg>
   );
@@ -66,7 +65,7 @@ export default function ClickBurst() {
   return createPortal(
     bursts.map((burst) => (
       <span key={burst.id} className="click-burst" style={{ left: burst.x, top: burst.y }} aria-hidden="true">
-        <BurstShape />
+        <Triangles />
       </span>
     )),
     document.body,
