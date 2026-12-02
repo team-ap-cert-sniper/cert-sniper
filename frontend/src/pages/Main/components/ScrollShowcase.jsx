@@ -12,7 +12,6 @@ const STEPS = [
     desc: '내 전공과 학년에 딱 맞는 자격증',
     card: '추천 자격증 카드가 차례로 돌아가며 보이는 화면',
     demo: 'recommend',
-    anchor: '.demo-rec__card--1 .demo-rec__primary', // 날아다니는 자격증 카드가 출발하는 곳
     to: '/recommend',
     align: 'right',
   },
@@ -22,7 +21,6 @@ const STEPS = [
     desc: '자유롭게 세우는 나만의 학습 계획',
     card: 'AI에게 플래너를 부탁하고 다이어리 페이지로 넘어가는 애니메이션',
     demo: 'planner',
-    anchor: '.demo-plan__input', // 01 목표 자격증 칸에 들어감
     to: '/planner',
     align: 'left',
   },
@@ -32,7 +30,6 @@ const STEPS = [
     desc: '먼저 합격한 사람들의 이야기',
     card: '합격수기를 작성하고 저격 등급이 올라가는 화면',
     demo: 'story',
-    anchor: '.demo-story__input', // 자격증 종목 칸에 들어감
     to: '/pass-stories',
     align: 'right',
   },
@@ -41,28 +38,26 @@ const STEPS = [
 const MIN_OPACITY = 0.12;
 
 /*
- * 장면 사이를 날아다니는 '정보처리기사' 자격증 카드 (토스 토마토 병처럼 스크롤을 따라 움직임)
- * 장면 가운데(±REST 화면)에서는 칸 안에 들어가 있어 안 보이고, 장면 사이를 스크롤하는 동안
- * 앞 장면의 칸에서 튀어나와 기울어지며 날아가 다음 장면의 칸으로 쏙 들어감.
- * 다음 장면에 도착하는 순간 그 장면 애니메이션을 처음부터 다시 시작 → 정보처리기사 입력부터 이어짐
+ * 스크롤하는 만큼 애니메이션이 진행됨 (멈추면 멈추고, 위로 올리면 거꾸로)
+ * 장면 i는 진행도 i - SCRUB_START에서 시작해 i + SCRUB_END에서 끝 장면에 멈춤
+ * 끝 부분(한 바퀴의 SCRUB_MAX 이후)은 처음으로 돌아가려고 사라지는 구간이라 쓰지 않음
+ * 로딩 스피너처럼 짧게 계속 도는 움직임(SCRUB_MIN_MS 미만)은 그대로 돌게 둠
  */
-const REST = 0.2;
-const smooth = (t) => t * t * (3 - 2 * t);
-const lerp = (a, b, t) => a + (b - a) * t;
-const center = (el) => {
-  const r = el.getBoundingClientRect();
-  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-};
+const SCRUB_START = 0.55;
+const SCRUB_END = 0.35;
+const SCRUB_MAX = 0.92;
+const SCRUB_MIN_MS = 2000;
 
-// 장면 애니메이션을 처음(0초)으로 돌려서 play: true면 바로 재생, false면 첫 화면(빈 입력칸)에서 멈춰 둠
-function resetDemo(card, play) {
+// 장면 애니메이션을 스크롤 진행(0~1)에 맞춰 멈춘 채로 그 지점을 보여 줌
+function scrubDemo(card, fraction) {
   card
     ?.querySelector('.demo')
     ?.getAnimations({ subtree: true })
     .forEach((animation) => {
-      animation.currentTime = 0;
-      if (play) animation.play();
-      else animation.pause();
+      const duration = Number(animation.effect?.getTiming().duration) || 0;
+      if (duration < SCRUB_MIN_MS) return;
+      if (animation.playState !== 'paused') animation.pause();
+      animation.currentTime = fraction * SCRUB_MAX * duration;
     });
 }
 // 마지막 단어가 사라지는 속도: 마지막 장면을 0.4화면(1 / 2.5) 지나면 완전히 사라짐
@@ -145,7 +140,7 @@ function buildWordMask(word, holes) {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
-// 미니 애니메이션 카드 (멈추지 않고 계속 무한 반복). 누르면 해당 기능 페이지로 이동
+// 미니 애니메이션 카드 (스크롤하는 만큼 진행, scrubAll). 누르면 해당 기능 페이지로 이동
 function DemoCard({ step, cardRef }) {
   const Demo = SHOWCASE_DEMOS[step.demo];
 
@@ -169,70 +164,22 @@ export default function ScrollShowcase() {
   const rootRef = useRef(null);
   const wordRefs = useRef([]);
   const cardRefs = useRef([]);
-  const travelerRef = useRef(null);
 
   useEffect(() => {
     let frame = 0;
     const lastIndex = STEPS.length - 1;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let restingAt = null; // 자격증 카드가 지금 들어가 있는 장면 (날아가는 중이면 null)
-    let holding = null; // 자격증 카드를 기다리며 첫 화면에 멈춰 둔 장면
-    let lastProgress = 0;
+    const lastFraction = []; // 장면마다 지난번 진행 (같으면 다시 넣지 않음)
 
-    const moveTraveler = (progress) => {
-      const traveler = travelerRef.current;
-      if (!traveler) return;
-      const seg = Math.min(Math.max(Math.floor(progress), 0), lastIndex - 1);
-      const local = progress - seg;
-      const rest =
-        progress < REST
-          ? 0
-          : progress > lastIndex - REST
-            ? lastIndex
-            : Math.abs(local) < REST
-              ? seg
-              : local > 1 - REST
-                ? seg + 1
-                : null;
-
-      const goingDown = progress >= lastProgress;
-      lastProgress = progress;
-
-      // 날아가는 동안: 도착할 장면은 첫 화면(빈 입력칸)에서 기다림 (추천 장면은 계속 돌아가게 둠)
-      const target = rest === null ? (goingDown ? seg + 1 : seg) : null;
-      if (target !== holding) {
-        if (target !== null && target > 0 && !reduceMotion) resetDemo(cardRefs.current[target], false);
-        holding = target;
-      }
-
-      // 다음 장면에 막 도착: 그 장면을 처음부터 재생 → 칸에 들어간 정보처리기사가 입력되는 것부터 시작
-      if (rest !== restingAt) {
-        if (rest !== null && rest > 0 && !reduceMotion) resetDemo(cardRefs.current[rest], true);
-        restingAt = rest;
-      }
-
-      const from = cardRefs.current[seg]?.querySelector(STEPS[seg].anchor);
-      const to = cardRefs.current[seg + 1]?.querySelector(STEPS[seg + 1].anchor);
-      if (reduceMotion || rest !== null || !from || !to) {
-        traveler.style.opacity = '0';
-        return;
-      }
-
-      const t = (local - REST) / (1 - REST * 2); // 0 → 1: 앞 칸에서 다음 칸까지
-      const e = smooth(t);
-      const a = center(from);
-      const b = center(to);
-      const lift = Math.sin(Math.PI * t); // 가운데서 가장 크게: 위로 붕 뜨고, 커지고, 기울어짐
-      const x = lerp(a.x, b.x, e);
-      // 위로 살짝 붕 뜨되, 헤더에 가리거나 화면 밖으로 나가지 않게 화면 안쪽에 가둠
-      const y = Math.min(
-        Math.max(lerp(a.y, b.y, e) - lift * window.innerHeight * 0.08, window.innerHeight * 0.2),
-        window.innerHeight * 0.85,
-      );
-      const turn = (seg % 2 === 0 ? -1 : 1) * (lift * 24 + t * 8);
-      const scale = 0.55 + lift * 0.6;
-      traveler.style.opacity = String(Math.min(1, t / 0.08, (1 - t) / 0.08));
-      traveler.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) rotate(${turn}deg) scale(${scale})`;
+    const scrubAll = (progress) => {
+      if (reduceMotion) return;
+      cardRefs.current.forEach((card, i) => {
+        const fraction = Math.min(Math.max((progress - (i - SCRUB_START)) / (SCRUB_START + SCRUB_END), 0), 1);
+        const rounded = Math.round(fraction * 1000) / 1000;
+        if (lastFraction[i] === rounded) return;
+        lastFraction[i] = rounded;
+        scrubDemo(card, rounded);
+      });
     };
 
     const update = () => {
@@ -240,7 +187,7 @@ export default function ScrollShowcase() {
       if (!root) return;
       const progress = -root.getBoundingClientRect().top / window.innerHeight;
       const current = Math.min(Math.max(Math.round(progress), 0), lastIndex);
-      moveTraveler(progress);
+      scrubAll(progress);
       wordRefs.current.forEach((el, i) => {
         if (!el) return;
         const distance = Math.abs(progress - i);
@@ -275,18 +222,6 @@ export default function ScrollShowcase() {
 
   return (
     <section className="showcase" ref={rootRef}>
-      {/* 장면 사이를 날아다니는 정보처리기사 자격증 카드 (장식, 화면 읽기 프로그램에는 숨김) */}
-      <div className="showcase__traveler" ref={travelerRef} aria-hidden="true">
-        <svg viewBox="0 0 24 24" className="showcase__traveler-icon">
-          <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
-          <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="2" />
-          <circle cx="12" cy="12" r="1.3" fill="currentColor" />
-        </svg>
-        <span>
-          <small>국가기술자격</small>
-          <b>정보처리기사</b>
-        </span>
-      </div>
       <div className="showcase__stage" aria-hidden="true">
         {STEPS.map((step, i) => (
           <span

@@ -95,7 +95,7 @@ export function RecommendDemo() {
           <span key={card.name} className={`demo-rec__dot demo-rec__dot--${i + 1}`} />
         ))}
       </div>
-      {/* 정보처리기사 카드가 가운데 올 때 'AI 플래너 생성하기'를 누름 → 스크롤하면 자격증 카드가 플래너로 날아감 */}
+      {/* 정보처리기사 카드가 가운데 올 때 'AI 플래너 생성하기'를 누름 */}
       <Cursor className="demo-rec__cursor" />
     </div>
   );
