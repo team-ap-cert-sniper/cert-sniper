@@ -10,7 +10,7 @@
   border-radius: var(--radius);
   background: var(--color-brand-pink);
   color: var(--color-brand-navy);
-  font-weight: 700;
+  font-weight: 500;
   padding: var(--space-sm) var(--space-md);
 }
 
@@ -166,7 +166,7 @@
   padding: var(--space-sm) var(--space-md);
   border: 0;
   background: none;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .qualification-search-modal__more:hover:enabled {
@@ -199,6 +199,7 @@
 .qualification-browser__column {
   max-height: 410px;
   overflow-y: auto;
+  animation: qualification-column-in 0.25s ease;
 }
 
 .qualification-browser__column:last-child {
@@ -212,6 +213,7 @@
 }
 
 .qualification-browser__column.is-empty {
+  background: var(--color-bg-sub);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -226,6 +228,7 @@
   border: 0;
   background: none;
   text-align: left;
+  transition: background-color 0.15s;
 }
 
 .qualification-browser button:hover {
@@ -234,7 +237,54 @@
 
 .qualification-browser button.is-active {
   background: var(--color-brand-pink);
-  font-weight: 700;
+  font-weight: 500;
+}
+
+/* 아직 고르지 않은 칸은 좁게, 고른 칸은 넓게 */
+@media (min-width: 769px) {
+  .qualification-browser {
+    transition: grid-template-columns 0.3s ease;
+  }
+
+  .qualification-browser:has(> :nth-child(4):is(.is-empty, .is-loading)) {
+    grid-template-columns: 150px minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 0.7fr);
+  }
+
+  .qualification-browser:has(> :nth-child(3):is(.is-empty, .is-loading)) {
+    grid-template-columns: 150px minmax(0, 3fr) minmax(0, 0.8fr) minmax(0, 0.7fr);
+  }
+}
+
+/* 불러오는 중 (스켈레톤) */
+.qualification-browser__column.is-loading,
+.detail-skeleton,
+.detail-skeleton__card,
+.qualification-search-modal__skeleton,
+.qualification-search-modal__skeleton > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.qualification-browser__column.is-loading {
+  gap: 14px;
+  padding: var(--space-md);
+}
+
+.detail-skeleton {
+  gap: var(--space-lg);
+}
+
+.detail-skeleton__card {
+  gap: 12px;
+  padding: var(--space-lg);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+}
+
+.qualification-search-modal__skeleton > div {
+  gap: 6px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-border);
 }
 
 /* 상세 카드 */
@@ -246,13 +296,57 @@
 }
 
 .qualification-card__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
   margin: 0 0 var(--space-md);
-  font-size: var(--font-size-lg);
+  font-size: 20px;
+}
+
+.qualification-card__title::before {
+  content: '';
+  width: 4px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--color-brand-pink);
+}
+
+.qualification-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.qualification-card__head .qualification-card__title,
+.qualification-card__head .qualification-year {
+  margin: 0;
 }
 
 .qualification-card__label {
   margin: var(--space-lg) 0 var(--space-sm);
   font-size: var(--font-size-md);
+}
+
+.qualification-card__note {
+  margin: var(--space-sm) 0 0;
+  color: var(--color-text-sub);
+  font-size: var(--font-size-sm);
+}
+
+.qualification-card__year {
+  margin: 0;
+  padding: 2px 12px;
+  border-radius: 9999px;
+  background: var(--color-brand-pink-light);
+  color: var(--color-brand-navy);
+  font-size: var(--font-size-sm);
+}
+
+.qualification-table tbody tr.is-selected {
+  background: var(--color-brand-pink-light);
 }
 
 .qualification-card__sub {
@@ -414,14 +508,69 @@
   margin-bottom: var(--space-md);
 }
 
-.qualification-year select {
-  padding: var(--space-xs) var(--space-sm);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
+.year-select {
+  position: relative;
 }
 
-.qualification-year button {
-  margin-left: auto;
+.year-select__button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 88px;
+  padding: var(--space-xs) var(--space-sm) var(--space-xs) var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  color: inherit;
+}
+
+.year-select__button::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 auto;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+
+.year-select__button[aria-expanded='true']::after {
+  margin-top: 3px;
+  transform: rotate(-135deg);
+}
+
+/* 목록은 항상 버튼 아래로 펼쳐짐 */
+.year-select__list {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 10;
+  min-width: 100%;
+  max-height: 240px;
+  margin: 0;
+  padding: var(--space-xs) 0;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  box-shadow: 0 8px 20px rgb(69 75 90 / 14%);
+  list-style: none;
+  animation: qualification-list-open 0.15s ease;
+}
+
+.year-select__list li {
+  padding: var(--space-xs) var(--space-md);
+  cursor: pointer;
+}
+
+.year-select__list li:hover {
+  background: var(--color-brand-pink-light);
+}
+
+.year-select__list li.is-active {
+  background: var(--color-brand-pink);
+  font-weight: 500;
 }
 
 .qualification-chart {
@@ -456,5 +605,55 @@
 
   .qualification-head__meta {
     grid-template-columns: auto auto;
+  }
+}
+
+@keyframes qualification-list-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes qualification-column-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+/* 상세 카드: 화면에 들어오면 아래에서 올라오며 나타남 (useReveal) */
+@media (prefers-reduced-motion: no-preference) {
+  .qualification-page .qualification-card {
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity 0.6s ease,
+      transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .qualification-page .qualification-card.is-revealed {
+    opacity: 1;
+    transform: none;
+  }
+
+  .qualification-page > .qualification-card:nth-child(4) {
+    transition-delay: 0.08s;
+  }
+
+  .qualification-page > .qualification-card:nth-child(5) {
+    transition-delay: 0.16s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qualification-browser,
+  .qualification-browser button {
+    transition: none;
+  }
+
+  .qualification-browser__column,
+  .year-select__list {
+    animation: none;
   }
 }

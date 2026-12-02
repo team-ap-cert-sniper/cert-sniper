@@ -6,18 +6,25 @@ import { recommend, recommendByCondition } from '@/api/recommendationApi';
 import { getMyProfile } from '@/api/userApi';
 import AlertModal from '@/components/common/AlertModal';
 import EmptyState from '@/components/common/EmptyState';
-import Loading from '@/components/common/Loading';
 import { errorMessage } from '@/components/passstory/utils';
+import useReveal from '@/hooks/useReveal';
 import TrendList from '@/components/qualification/TrendList';
 import ConditionBar from '@/pages/Recommend/components/ConditionBar';
 import PassStoryPreview from '@/pages/Recommend/components/PassStoryPreview';
 import RecommendCarousel from '@/pages/Recommend/components/RecommendCarousel';
+import RecommendSkeleton from '@/pages/Recommend/components/RecommendSkeleton';
 import '@/styles/recommend.css';
 
 const STORY_COUNT = 3;
 
 // 회원정보 보유 자격 중 종목코드가 있는 것 (직접 입력한 자격증명은 제외)
 const ownedJmcdsOf = (profile) => (profile?.owned_certificates ?? []).map((c) => c.jmcd).filter(Boolean);
+
+// 머리말 안내: 전공 맞춤인지 조건 선택인지에 따라
+const introText = (result) =>
+  result.mode === 'CONDITION'
+    ? '고른 관심 분야·희망 직무에 맞는 자격증이에요.'
+    : '학교·학과·학년과 보유 자격을 바탕으로 고른 자격증이에요.';
 
 // 결과가 0개일 때 안내 (전공 맞춤: 학교 정보 없음 · 학과 연결 없음 / 조건 선택: 조건 불일치)
 function emptyMessage(result) {
@@ -39,6 +46,7 @@ export default function RecommendPage() {
   const [searching, setSearching] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
   const [alert, setAlert] = useState('');
+  const pageRef = useReveal(result || loadError);
 
   // 진입·새로고침: 회원정보(학교·전공·학년·보유 자격)로 전공 맞춤 추천
   useEffect(() => {
@@ -113,11 +121,15 @@ export default function RecommendPage() {
   };
 
   return (
-    <section className="recommend">
+    <section className="recommend" ref={pageRef}>
       {loadError && <EmptyState message={loadError} />}
-      {!loadError && !result && <Loading />}
+      {!loadError && !result && <RecommendSkeleton />}
       {result && (
         <>
+          <header className="recommend__intro" data-reveal>
+            <h1>{profile?.nickname ? `${profile.nickname}님을 위한 자격증 추천` : '나에게 맞는 자격증 추천'}</h1>
+            <p>{introText(result)}</p>
+          </header>
           <ConditionBar
             profile={profile}
             applied={applied}
@@ -141,11 +153,11 @@ export default function RecommendPage() {
         </>
       )}
 
-      <div className="recommend-box">
+      <div className="recommend-box" data-reveal>
         <TrendList layout="cards" />
       </div>
 
-      <section className="recommend-box recommend__section">
+      <section className="recommend-box recommend__section" data-reveal>
         <div className="recommend__section-head">
           <h2>합격수기</h2>
           <Link to="/pass-stories">합격수기 보러 가기</Link>

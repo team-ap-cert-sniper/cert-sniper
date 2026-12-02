@@ -247,6 +247,7 @@ html.is-planner-page body {
 
 /* 메모 */
 .planner-memo {
+  --memo-bar-height: 65px; /* 수정 중에만 생기는 줄의 높이 */
   overflow: hidden;
 }
 
@@ -255,8 +256,26 @@ html.is-planner-page body {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  min-height: 30px; /* 수정 버튼이 있을 때와 숨었을 때 제목 줄 높이를 같게 */
   padding: 7px 12px 7px 20px;
   background: var(--planner-pink);
+}
+
+/* 보기 중 제목 줄 오른쪽 끝 수정 버튼: 흰 바탕 검은 글씨 */
+.planner-memo__edit {
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--planner-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.planner-memo__edit:hover {
+  background: #f7f8ff;
 }
 
 .planner-memo__title {
@@ -264,21 +283,27 @@ html.is-planner-page body {
   font-weight: 700;
 }
 
-/* 제목 줄과 입력 칸 사이: 왼쪽 서식 도구, 오른쪽 끝 글자 수 · 버튼 */
+/* 수정 중에만 생기는 줄 (제목 줄과 입력 칸 사이): 왼쪽 서식 도구, 오른쪽 끝 글자 수 · 버튼 */
 .planner-memo__bar {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 48px;
+  min-height: var(--memo-bar-height);
   padding: 8px 20px;
   border-bottom: 1px solid var(--planner-line);
 }
 
-/* 메모 칸: 항상 펼쳐 두고 높이 고정, 길면 이 안에서만 스크롤 */
+/* 메모 칸: 항상 펼쳐 두고 높이 고정, 길면 이 안에서만 스크롤.
+   보기 중에는 수정 줄이 없으니 그만큼 메모 칸이 길어져서, 수정을 눌러도 메모 전체 높이는 그대로다 */
 .planner-memo__area {
   display: flex;
-  height: 140px;
+  height: calc(140px + var(--memo-bar-height));
   padding: 12px 20px 16px;
+}
+
+.planner-memo.is-editing .planner-memo__area {
+  height: 140px;
 }
 
 .planner-memo__area > * {
@@ -359,8 +384,13 @@ html.is-planner-page body {
 }
 
 .planner-memo__message {
+  margin: 0;
   color: var(--color-error);
   font-size: 13px;
+}
+
+.planner-memo__view .planner-memo__message {
+  margin-bottom: 6px;
 }
 
 .planner-memo__actions {
@@ -602,6 +632,33 @@ html.is-planner-page body {
   gap: 4px;
   align-self: flex-end;
   margin-bottom: 5px;
+}
+
+/* 이름 칸(색 점 + 이름): 누르면 그 자격증 선택 */
+.timeline__row-select {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  align-self: stretch;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.timeline__row-select:focus-visible {
+  outline: 2px solid var(--planner-pink-dark);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+.timeline__row--exam:not(.is-selected) .timeline__row-head:has(.timeline__row-select:hover) {
+  background: #f7f8ff;
 }
 
 /* 드롭다운에서 고른 자격증 줄: 이름 칸만 강조 (잔여일자·시험일·메모가 이 자격증 기준) */
@@ -1207,13 +1264,20 @@ html.is-planner-page body {
   font-size: 14px;
 }
 
+/* 세부 일정 추가: 아래 "+ 일정 추가"의 작은 버전 (카드 폭 가득, 점선 테두리) */
 .schedule-card__add-milestone {
-  align-self: flex-start;
-  border: 0;
-  background: none;
+  width: 100%;
+  padding: 10px;
+  border: 1px dashed var(--color-brand-pink-dark);
+  border-radius: 10px;
+  background: #ffffff;
   color: #775464;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.schedule-card__add-milestone:hover {
+  background: var(--color-brand-pink-light);
 }
 
 .schedule-card__hint {

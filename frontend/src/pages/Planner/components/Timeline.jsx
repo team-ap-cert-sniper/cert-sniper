@@ -50,11 +50,13 @@ function placeOf(bar, stripStart) {
 /**
  * 학습 일정 타임라인 (CF-04-04·05). 7일씩 보여 주고 끌거나 스크롤한 자리에 멈춘다.
  * 줄: 목표 자격증마다 한 줄(최대 5, 그 자격증의 일정바 전부) + 맨 아래 개인 일정 한 줄.
- * 드롭다운에서 고른 자격증(selectedId)은 이름 칸만 강조한다 (타임라인 내용은 그대로)
+ * 드롭다운에서 고른 자격증(selectedId)은 이름 칸만 강조한다 (타임라인 내용은 그대로).
+ * 반대로 이름 칸(색 점 + 이름)을 눌러도 그 자격증이 선택된다 (onSelectExam → 드롭다운·잔여일자·시험일·메모가 같이 바뀜)
  */
 export default function Timeline({
   targetExams = [],
   selectedId = null,
+  onSelectExam,
   refreshKey = 0,
   selectedDate,
   calendarPick = 0,
@@ -306,10 +308,17 @@ export default function Timeline({
             className={`timeline__row timeline__row--exam${exam.id === selectedId ? ' is-selected' : ''}`}
           >
             <div className="timeline__row-head">
-              <span className="timeline__row-dot" style={{ background: exam.display_color }} aria-hidden="true" />
-              <span className="timeline__row-title" title={exam.jmfldnm}>
-                {exam.jmfldnm}
-              </span>
+              {/* 색 점 + 이름을 누르면 이 자격증 선택 (✎ 🗑 버튼과는 따로) */}
+              <button
+                type="button"
+                className="timeline__row-select"
+                onClick={() => onSelectExam?.(exam.id)}
+                aria-pressed={exam.id === selectedId}
+                title={`${exam.jmfldnm} 선택`}
+              >
+                <span className="timeline__row-dot" style={{ background: exam.display_color }} aria-hidden="true" />
+                <span className="timeline__row-title">{exam.jmfldnm}</span>
+              </button>
               <span className="timeline__row-actions">
                 <button
                   type="button"

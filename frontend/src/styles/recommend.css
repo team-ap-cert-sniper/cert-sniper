@@ -16,6 +16,79 @@
   color: var(--color-brand-ink);
 }
 
+/* 머리말 */
+.recommend__intro h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 38px;
+}
+
+.recommend__intro p {
+  margin: 6px 0 0;
+  color: var(--color-brand-ink-sub);
+  font-size: 16px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 화면에 들어오면 아래에서 올라오며 나타남 (useReveal) */
+  .recommend [data-reveal] {
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity 0.6s ease,
+      transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .recommend [data-reveal].is-revealed {
+    opacity: 1;
+    transform: none;
+  }
+
+  .recommend > [data-reveal]:nth-child(2) {
+    transition-delay: 0.08s;
+  }
+
+  .recommend > [data-reveal]:nth-child(3) {
+    transition-delay: 0.16s;
+  }
+
+  /* 추천 카드는 가운데에 모여 있다가 양옆으로 펼쳐짐 */
+  .recommend-carousel:not(.is-revealed) .coverflow__slide {
+    transform: scale(0.9);
+    opacity: 0;
+  }
+}
+
+/* 불러오는 중 (RecommendSkeleton) */
+.recommend-skeleton,
+.recommend-skeleton__intro,
+.recommend-skeleton__card {
+  display: flex;
+  flex-direction: column;
+}
+
+.recommend-skeleton {
+  gap: 32px;
+}
+
+.recommend-skeleton__intro {
+  gap: 8px;
+}
+
+.recommend-skeleton__cards {
+  display: flex;
+  justify-content: center;
+  padding: 40px 24px;
+}
+
+.recommend-skeleton__card {
+  gap: 14px;
+  width: min(480px, 100%);
+  padding: 24px;
+  border: 2px solid var(--color-brand-line);
+  border-radius: var(--radius-brand);
+}
+
 /* 흰 박스 섹션 공통 */
 .recommend-box {
   padding: 24px;
@@ -79,7 +152,7 @@
   text-align: right;
 }
 
-/* 합격수기 미리보기 */
+/* 합격수기 미리보기: 배치·글자는 합격수기 목록 카드(PassStoryCard)와 같고 색은 추천 화면 색 */
 .story-preview {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -91,29 +164,59 @@
 }
 
 .story-preview__item {
-  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   height: 100%;
-  padding: 16px;
+  padding: 20px 22px;
   background: var(--color-brand-lavender);
-  font-size: 15px;
+  overflow-wrap: anywhere;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.story-preview__writer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-brand-ink-sub);
+  font-size: 12px;
+}
+
+.story-preview__title {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.story-preview__body {
+  color: var(--color-brand-ink-sub);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.story-preview__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
 }
 
 .story-preview__tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 
 .story-preview__tags span {
-  padding: 4px 12px;
+  padding: 2px 10px;
   border: 1px solid var(--color-brand-line);
   border-radius: 9999px;
   background: var(--color-bg);
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .story-preview__tags span + span {
@@ -122,36 +225,28 @@
   color: var(--color-brand-ink-pink);
 }
 
-.story-preview__writer {
-  font-weight: 500;
-}
-
-.story-preview__body {
-  margin-top: -8px;
-  padding-right: 48px;
-  color: var(--color-brand-ink-sub);
-  overflow-wrap: anywhere;
-}
-
 .story-preview__date {
-  margin-top: auto;
+  margin-left: auto;
   color: var(--color-brand-ink-sub);
-  font-family: 'Red Hat Mono', monospace;
-  font-size: 13px;
-  text-align: right;
+  font-size: 12px;
 }
 
-.story-preview__go {
-  position: absolute;
-  top: 50%;
-  right: 16px;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--color-brand-line);
-  border-radius: 9999px;
-  background: var(--color-bg);
+/* 주목 자격증·합격수기 카드: 마우스를 올리면 살짝 떠오름 */
+.recommend .trend-card {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.recommend .trend-card:hover,
+.story-preview__item:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgb(69 75 90 / 12%);
+}
+
+.recommend .trend-card:hover .trend-card__go {
+  border-color: var(--color-brand-pink);
+  background: var(--color-brand-pink);
 }
 
 /* 현재 선택 조건 (표시만) · 관심 분야·희망 직무 검색 */
@@ -193,22 +288,38 @@
 }
 
 .condition-bar__toggle {
+  display: grid;
   flex-shrink: 0;
+  place-items: center;
   width: 36px;
   height: 36px;
+  padding: 0;
   border: 1px solid var(--color-brand-line);
   border-radius: var(--radius-brand);
   background: var(--color-bg);
-  font-size: 18px;
-  transition: transform 0.2s;
 }
 
-.condition-bar__toggle.is-open {
-  transform: rotate(90deg);
+/* 접힘: 오른쪽(›), 펼침: 아래(⌄) */
+.condition-bar__chevron {
+  width: 8px;
+  height: 8px;
+  margin-left: -3px;
+  border-top: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor;
+  transform: rotate(45deg);
+  transition:
+    transform 0.2s,
+    margin 0.2s;
+}
+
+.condition-bar__toggle.is-open .condition-bar__chevron {
+  margin: -4px 0 0;
+  transform: rotate(135deg);
 }
 
 /* 검색 줄: 자격 구분 | 관심 분야 | 희망 직무 | 검색, 칩은 각 입력칸 아래 */
 .condition-bar__form {
+  animation: recommend-panel-open 0.3s ease;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: 12px;
@@ -217,8 +328,8 @@
 
 .condition-bar__type,
 .condition-bar__search {
-  height: 52px;
-  padding: 0 16px;
+  height: 40px;
+  padding: 0 14px;
   border: 1px solid var(--color-brand-line);
   border-radius: var(--radius-brand);
   background: var(--color-bg);
@@ -226,8 +337,13 @@
   font-size: 15px;
 }
 
-.condition-bar__search {
-  font-size: 18px;
+.condition-bar__type {
+  padding-right: 36px;
+  appearance: none;
+  background: var(--color-bg)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%2359535e' stroke-width='1.5'/%3E%3C/svg%3E")
+    no-repeat right 14px center;
+  font-size: 14px;
 }
 
 .condition-bar__search::placeholder {
@@ -235,13 +351,13 @@
 }
 
 .condition-bar__submit {
-  height: 52px;
-  padding: 0 14px;
+  height: 40px;
+  padding: 0 20px;
   border: 0;
   border-radius: var(--radius-brand);
   background: var(--color-brand-pink);
   color: var(--color-brand-ink-pink);
-  font-size: 20px;
+  font-size: 15px;
   font-weight: 500;
 }
 
@@ -315,7 +431,7 @@
 /* 추천 카드: 커버플로우 */
 .recommend-carousel {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  grid-template-columns: minmax(44px, 1fr) minmax(0, 920px) minmax(44px, 1fr);
   align-items: center;
   gap: 12px;
   overflow: hidden;
@@ -329,6 +445,18 @@
   background: var(--color-bg);
   font-size: 22px;
   font-weight: 700;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+}
+
+.recommend-carousel__arrow:first-child {
+  justify-self: end;
+}
+
+.recommend-carousel__arrow:hover {
+  border-color: var(--color-brand-pink);
+  background: var(--color-brand-pink-light);
 }
 
 .coverflow {
@@ -343,11 +471,15 @@
   width: min(480px, 100%);
   cursor: pointer;
   transform: translateX(calc(var(--offset) * 52%)) scale(0.86);
-  opacity: 0.55;
+  opacity: 0.7;
   z-index: 1;
   transition:
     transform 0.45s ease,
     opacity 0.45s ease;
+}
+
+.coverflow__slide.is-jumping {
+  transition: none;
 }
 
 .coverflow__slide.is-center {
@@ -504,6 +636,24 @@
   font-weight: 500;
 }
 
+@media (min-width: 901px) {
+  .coverflow__slide:not(.is-center, .is-hidden):hover {
+    opacity: 0.9;
+  }
+}
+
+.recommend-card__detail:hover {
+  text-decoration: underline;
+}
+
+.recommend-card__planner {
+  transition: background-color 0.2s;
+}
+
+.recommend-card__planner:hover {
+  background: var(--color-brand-pink-dark);
+}
+
 /* 추천 근거 */
 .score-reason {
   padding: 12px 16px;
@@ -575,5 +725,29 @@
 
   .recommend-card__tiles {
     grid-template-columns: 1fr;
+  }
+}
+
+@keyframes recommend-panel-open {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coverflow__slide,
+  .recommend .trend-card,
+  .story-preview__item {
+    transition: none;
+  }
+
+  .recommend .trend-card:hover,
+  .story-preview__item:hover {
+    transform: none;
+  }
+
+  .condition-bar__form {
+    animation: none;
   }
 }

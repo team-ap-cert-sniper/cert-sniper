@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getQualificationDetail } from '@/api/qualificationApi';
 import EmptyState from '@/components/common/EmptyState';
-import Loading from '@/components/common/Loading';
 import { errorMessage } from '@/components/passstory/utils';
+import useReveal from '@/hooks/useReveal';
+import DetailSkeleton from '@/pages/QualificationDetail/components/DetailSkeleton';
 import EligibilityInfo from '@/pages/QualificationDetail/components/EligibilityInfo';
 import ExamScheduleTable from '@/pages/QualificationDetail/components/ExamScheduleTable';
 import PassRateChart from '@/pages/QualificationDetail/components/PassRateChart';
@@ -15,6 +16,9 @@ import QualificationSearchModal from '@/pages/QualificationDetail/components/Qua
 import '@/styles/qualification-detail.css';
 
 function Detail({ detail }) {
+  const [year, setYear] = useState(detail.pass_rate_years[0]);
+  const passRateProps = { passRates: detail.pass_rates, years: detail.pass_rate_years, year };
+
   return (
     <>
       <QualificationInfo qualification={detail.qualification} />
@@ -30,9 +34,9 @@ function Detail({ detail }) {
         </section>
       ) : (
         <>
-          <PassRateChart passRates={detail.pass_rates} years={detail.pass_rate_years} />
-          <PassRateTrendChart passRates={detail.pass_rates} years={detail.pass_rate_years} />
-          <PassRateTable passRates={detail.pass_rates} years={detail.pass_rate_years} />
+          <PassRateChart {...passRateProps} onYearChange={setYear} />
+          <PassRateTrendChart {...passRateProps} />
+          <PassRateTable {...passRateProps} />
         </>
       )}
       <EligibilityInfo qualification={detail.qualification} eligibility={detail.eligibility} />
@@ -47,6 +51,7 @@ export default function QualificationDetailPage() {
   const [loaded, setLoaded] = useState({ jmcd: null, detail: null, error: '' });
   const [keyword, setKeyword] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  const pageRef = useReveal(loaded.detail && loaded.jmcd, '.qualification-card');
 
   useEffect(() => {
     if (!jmcd) return undefined;
@@ -69,13 +74,13 @@ export default function QualificationDetailPage() {
   };
 
   const renderDetail = () => {
-    if (loaded.jmcd !== jmcd) return <Loading />;
+    if (loaded.jmcd !== jmcd) return <DetailSkeleton />;
     if (loaded.error) return <EmptyState message={loaded.error} />;
     return <Detail key={jmcd} detail={loaded.detail} />;
   };
 
   return (
-    <section className="qualification-page">
+    <section className="qualification-page" ref={pageRef}>
       <form
         className="qualification-search"
         onSubmit={(e) => {
