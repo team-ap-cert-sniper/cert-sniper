@@ -36,38 +36,42 @@
   will-change: opacity;
   /*
    * 뒤 애니메이션과 겹치는 부분만 반투명 (ScrollShowcase.jsx가 --overlap-size / --overlap-pos 를 넣어 줌)
-   * 맨 아래 3장: 카드 네모들을 합친 모양 → 그 위 반투명 층과 겹쳐 0.7배 → 맨 위 전체 층에서 빼기
+   * 맨 아래 8장: 카드 네모들을 합친 모양 (ScrollShowcase.jsx의 HOLE_COUNT와 같은 수) → 그 위 반투명 층과 겹쳐 0.7배 → 맨 위 전체 층에서 빼기
    * 카드 네모끼리 겹쳐도 선이 생기지 않음
    */
   --overlap-alpha: 0.7; /* 겹치는 부분에서 빼는 정도 (0.7 → 30%만 보임) */
   -webkit-mask-image:
     linear-gradient(#000, #000),
     linear-gradient(rgba(0, 0, 0, var(--overlap-alpha)), rgba(0, 0, 0, var(--overlap-alpha))),
-    linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000);
+    linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000),
+    linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000);
   mask-image:
     linear-gradient(#000, #000),
     linear-gradient(rgba(0, 0, 0, var(--overlap-alpha)), rgba(0, 0, 0, var(--overlap-alpha))),
-    linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000);
+    linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000),
+    linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000);
   -webkit-mask-size:
     100% 100%,
     100% 100%,
-    var(--overlap-size, 0px 0px, 0px 0px, 0px 0px);
+    var(--overlap-size, 0px 0px, 0px 0px, 0px 0px, 0px 0px, 0px 0px, 0px 0px, 0px 0px, 0px 0px);
   mask-size:
     100% 100%,
     100% 100%,
-    var(--overlap-size, 0px 0px, 0px 0px, 0px 0px);
+    var(--overlap-size, 0px 0px, 0px 0px, 0px 0px, 0px 0px, 0px 0px, 0px 0px, 0px 0px, 0px 0px);
   -webkit-mask-position:
     0 0,
     0 0,
-    var(--overlap-pos, 0 0, 0 0, 0 0);
+    var(--overlap-pos, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0);
   mask-position:
     0 0,
     0 0,
-    var(--overlap-pos, 0 0, 0 0, 0 0);
+    var(--overlap-pos, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0);
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
-  -webkit-mask-composite: xor, source-in, source-over, source-over, source-over;
-  mask-composite: exclude, intersect, add, add, add;
+  -webkit-mask-composite:
+    xor, source-in, source-over, source-over, source-over, source-over, source-over, source-over, source-over,
+    source-over;
+  mask-composite: exclude, intersect, add, add, add, add, add, add, add, add;
 }
 .showcase__step {
   position: relative;

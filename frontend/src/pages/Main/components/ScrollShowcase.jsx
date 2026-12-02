@@ -39,9 +39,31 @@ const MIN_OPACITY = 0.12;
 // 마지막 단어가 사라지는 속도: 마지막 장면을 0.4화면(1 / 2.5) 지나면 완전히 사라짐
 const LAST_FADE_SPEED = 2.5;
 // 반투명 구멍 개수 (main-showcase.css의 카드 네모 층 개수와 같아야 함)
-const HOLE_COUNT = 3;
+const HOLE_COUNT = 8;
 // 이보다 흐린(거의 사라진) 카드는 구멍에서 뺌
 const MIN_CARD_OPACITY = 0.05;
+// 플래너 · 합격 후기 애니메이션에서 실제로 떠 있는 흰 카드들 (장면 바탕은 투명이라 카드만 구멍으로)
+const FLOATING_CARDS = [
+  '.demo-plan__form',
+  '.demo-plan__loading',
+  '.demo-plan__top',
+  '.demo-plan__timeline',
+  '.demo-story__form',
+  '.demo-story__rank',
+  '.demo-story__item',
+  '.demo-story__popup',
+].join(',');
+
+// 부모 장면이 사라지는 중이면 카드도 흐려지므로, 카드부터 애니메이션 카드까지 투명도를 곱해서 봄
+function visibleOpacity(el, root) {
+  let opacity = 1;
+  for (let node = el; node && node !== root; node = node.parentElement) {
+    const style = getComputedStyle(node);
+    if (style.visibility === 'hidden' || style.display === 'none') return 0;
+    opacity *= Number(style.opacity);
+  }
+  return opacity;
+}
 
 // 애니메이션 카드가 지금 실제로 그려지는 네모들 (큰 영어 단어에서 이 부분만 반투명하게 만들 때 사용)
 function getDemoBodyRects(card) {
@@ -52,6 +74,14 @@ function getDemoBodyRects(card) {
     return Array.from(recCards)
       .filter((el) => Number(getComputedStyle(el).opacity) > MIN_CARD_OPACITY)
       .map((el) => el.getBoundingClientRect());
+  }
+  // 플래너 · 합격 후기: 지금 보이는 카드만 (빈 자리는 반투명으로 만들지 않음)
+  const floating = card.querySelectorAll(FLOATING_CARDS);
+  if (floating.length > 0) {
+    return Array.from(floating)
+      .filter((el) => visibleOpacity(el, card) > MIN_CARD_OPACITY)
+      .map((el) => el.getBoundingClientRect())
+      .filter((rect) => rect.width > 1 && rect.height > 1);
   }
   const scene = card.querySelector('.demo-scene') ?? card;
   const r = scene.getBoundingClientRect();
