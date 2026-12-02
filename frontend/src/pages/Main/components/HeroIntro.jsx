@@ -7,7 +7,7 @@ import '@/styles/hero-intro.css';
  * ① 가로 · 세로 조준선이 히어로를 가로지름 → ② 교차점이 휙휙 옮겨 다니며 추적
  * → ③ 교차점에 렌즈 원이 그려지고 조여지며 조준 완료 → ④ 흰 화면이 확 퍼져 히어로를 덮음
  * → ⑤ 흰 화면이 6줄 블라인드로 좌우 엇갈려 빠짐 → ⑥ Target. Track. Triumph.가 한 줄씩 올라옴
- * 흰색만 쓰는 장식용 애니메이션. 들어올 때 한 번만 재생하고, 움직임은 전부 hero-intro.css가 담당.
+ * 흰색만 쓰는 장식용 애니메이션. 사이트에 처음 들어온 한 번만 재생하고 (다른 페이지에 갔다 돌아오면 생략), 움직임은 전부 hero-intro.css가 담당.
  * 덮개(.hero-intro)는 히어로(첫 화면, Recommend 위까지) 안에만 그린다. 끝나면 지운다.
  * 재생하는 동안은 페이지 스크롤을 막고, 끝나면 다시 스크롤할 수 있다.
  */
@@ -19,12 +19,33 @@ const SAFETY_UNLOCK_MS = 6500;
 // 움직임 줄이기 설정을 켠 사용자는 인트로 없이 바로 시작
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// 이번 탭에서 이미 재생했는지 기록 → 자격증 상세 등에 갔다가 메인으로 돌아와도 다시 재생하지 않음
+// (sessionStorage: 탭을 닫았다 새로 열면 다시 처음부터)
+const PLAYED_KEY = 'cert-sniper-intro-played';
+
+function alreadyPlayed() {
+  try {
+    return sessionStorage.getItem(PLAYED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markPlayed() {
+  try {
+    sessionStorage.setItem(PLAYED_KEY, '1');
+  } catch {
+    // 저장소를 못 쓰면 기록 없이 넘어감
+  }
+}
+
 export default function HeroIntro() {
-  const [isDone, setIsDone] = useState(prefersReducedMotion);
+  const [isDone, setIsDone] = useState(() => prefersReducedMotion() || alreadyPlayed());
 
   // 재생하는 동안 페이지 스크롤 막기 → 끝나거나 다른 페이지로 나가면 원래대로
   useEffect(() => {
     if (isDone) return undefined;
+    markPlayed();
     const root = document.documentElement;
     const previous = root.style.overflow;
     root.style.overflow = 'hidden';

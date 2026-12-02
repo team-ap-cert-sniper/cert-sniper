@@ -3,6 +3,7 @@ import Footer from '@/components/common/Footer';
 import Header from '@/components/common/Header';
 import LoginRequiredModal from '@/components/common/LoginRequiredModal';
 import ScrollProgressBar from '@/components/common/ScrollProgressBar';
+import ClickBurst from '@/components/common/ClickBurst';
 import useAuth from '@/hooks/useAuth';
 import useScrollToTop from '@/hooks/useScrollToTop';
 import { authStore } from '@/store/authStore';
@@ -26,6 +27,7 @@ export default function App() {
         <Outlet />
       </main>
       <Footer />
+      <ClickBurst />
       {loginRequired && <LoginRequiredModal onConfirm={goLogin} onCancel={authStore.closeLoginRequired} />}
     </>
   );

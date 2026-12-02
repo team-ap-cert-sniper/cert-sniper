@@ -1,6 +1,6 @@
 /*
  * 메인 히어로 인트로 (HeroIntro.jsx, 담당: 유다연) - 스파이 영화 오프닝 느낌
- * - 색은 흰색 하나. 들어올 때 한 번만 재생 (--intro-time)
+ * - 색은 흰색 하나. 탭을 연 뒤 메인에 처음 들어올 때 한 번만 재생 (--intro-time)
  * - 조준선 → 교차점 추적 → 렌즈 원 → 조준 완료 → 흰 화면 → 블라인드로 빠짐 → 문구 등장
  * - 조준 완료 위치: 화면 가로 62% · 세로 45% (hero-intro-aim, hero-intro-flash의 62cqw 45cqh)
  * - 움직임 줄이기 설정: 인트로 없이 문구만 바로 보임
@@ -21,7 +21,7 @@
 .hero-intro {
   position: fixed;
   inset: 0;
-  z-index: 1000; /* 헤더(50) · 스크롤 진행 바(60)보다 위, 클릭은 막지 않음 */
+  z-index: 55; /* 헤더(50)보다 위, 스크롤 진행 바(60)보다 아래 → 게이지 바는 가리지 않음. 클릭은 막지 않음 */
   overflow: hidden;
   pointer-events: none;
   container-type: size;
