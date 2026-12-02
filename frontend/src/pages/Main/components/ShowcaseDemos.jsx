@@ -35,70 +35,95 @@ const PLAN_ROWS = [
   { name: '컴퓨터활용능력', color: '#cdbdf2', start: 3, span: 5, dots: [6] },
 ];
 
-// 목록에 보이는 다른 사람들의 후기
+// 목록에 보이는 다른 사람들의 후기 (본문은 두 줄까지 보임)
 const STORIES = [
-  { rank: 'legend', nickname: '안전제일', cert: '산업안전기사', preview: '직장 다니면서 붙은 공부 루틴 공유해요' },
-  { rank: 'apprentice', nickname: '전기왕', cert: '전기기사', preview: '실기는 기출 5회독이 답이었어요' },
-  { rank: 'marksman', nickname: '데이터러', cert: 'SQLD', preview: '2주 만에 합격한 요약 노트 방법' },
-  { rank: 'trainee', nickname: '첫도전', cert: '컴퓨터활용능력 1급', preview: '함수 문제는 이렇게 연습했어요' },
+  {
+    rank: 'legend',
+    nickname: '안전제일',
+    cert: '산업안전기사',
+    preview:
+      '직장 다니면서 출퇴근 1시간씩 이론을 돌리고, 주말엔 기출 3회분을 풀었어요. 법령 파트는 표로 정리하니 훨씬 잘 외워졌어요.',
+  },
+  {
+    rank: 'apprentice',
+    nickname: '전기왕',
+    cert: '전기기사',
+    preview:
+      '실기는 기출 5회독이 답이었어요. 처음엔 계산 문제가 막막했는데 유형별로 묶어서 반복하니 손이 먼저 움직이더라고요.',
+  },
+  {
+    rank: 'marksman',
+    nickname: '데이터러',
+    cert: 'SQLD',
+    preview: '2주 만에 합격한 요약 노트 방법 공유해요. 개념은 하루 한 챕터, 저녁엔 오답만 모아서 다시 풀었어요.',
+  },
+  {
+    rank: 'trainee',
+    nickname: '첫도전',
+    cert: '컴퓨터활용능력 1급',
+    preview:
+      '함수 문제는 실제 시험처럼 시간을 재고 연습했어요. 데이터베이스는 쿼리 문제를 따로 모아 두고 매일 다시 풀었어요.',
+  },
 ];
 
-// ① 맞춤 자격증 추천: 가운데 카드가 떠오르고 → 점수 칸이 차례로 채워지고 → 양옆 카드가 뒤에서 미끄러져 나옴
+// 추천 카드 한 장의 내용 (reveal이면 가운데 첫 카드처럼 안쪽이 차례로 채워짐)
+function RecCard({ card, rank, reveal }) {
+  const r = (d, len) => (reveal ? { className: 'reveal-rise', style: at(d, len) } : {});
+  const f = (d) => (reveal ? { className: 'reveal-fade', style: at(d) } : {});
+  return (
+    <>
+      <p className="demo-rec__rank">
+        <span {...f(1.1)}>추천 {rank}위</span>
+      </p>
+      <p className="demo-rec__name">
+        <span {...f(1.4)}>{card.name}</span>
+      </p>
+      <p className="demo-rec__type">
+        <span {...f(1.7)}>{card.type}</span>
+      </p>
+      <div className="demo-rec__tiles">
+        {[
+          ['추천 점수', `${card.score}점`],
+          ['최근 합격률', card.rate],
+          ['가까운 시험', card.exam],
+          ['접수', '접수 예정'],
+        ].map(([label, value], i) => (
+          <span key={label} {...r(2.2 + i * 0.4, 1.4)}>
+            <small>{label}</small>
+            <b>{value}</b>
+          </span>
+        ))}
+      </div>
+      <div className={`demo-rec__actions${reveal ? ' reveal-fade' : ''}`} style={reveal ? at(4) : undefined}>
+        <span>상세보기 →</span>
+        <span className="demo-rec__primary">AI 플래너 생성하기</span>
+      </div>
+    </>
+  );
+}
+
+// ① 맞춤 자격증 추천: 정보처리기사 카드가 떠올라 차례로 채워짐 → 양옆에 전기기사 · 산업안전기사 카드가 나타남
+// → 스크롤을 더 내리면 카드가 회전목마처럼 돌아가며 가운데 카드가 바뀜 (점도 같이 이동)
 export function RecommendDemo() {
-  const [main, ...sides] = REC_CARDS;
   return (
     <div className="demo demo-rec">
       <div className="demo-rec__track">
-        {sides.map((card, i) => (
-          <div
-            key={card.name}
-            className={`demo-rec__card demo-rec__card--side demo-rec__card--${i === 0 ? 'right' : 'left'}`}
-            style={at(5.4 + i * 0.6, 2.6)}
-          >
-            <p className="demo-rec__rank">추천 {i + 2}위</p>
-            <p className="demo-rec__name">{card.name}</p>
-            <p className="demo-rec__type">{card.type}</p>
+        {REC_CARDS.map((card, i) => (
+          <div key={card.name} className={`demo-rec__card demo-rec__card--${i + 1}`}>
+            <RecCard card={card} rank={i + 1} reveal={i === 0} />
           </div>
         ))}
-        <div className="demo-rec__card demo-rec__card--main reveal-rise" style={at(0, 2.4)}>
-          <p className="demo-rec__rank reveal-fade" style={at(1.2)}>
-            추천 1위
-          </p>
-          <p className="demo-rec__name reveal-fade" style={at(1.5)}>
-            {main.name}
-          </p>
-          <p className="demo-rec__type reveal-fade" style={at(1.8)}>
-            {main.type}
-          </p>
-          <div className="demo-rec__tiles">
-            {[
-              ['추천 점수', `${main.score}점`],
-              ['최근 합격률', main.rate],
-              ['가까운 시험', main.exam],
-              ['접수', '접수 예정'],
-            ].map(([label, value], i) => (
-              <span key={label} className="reveal-rise" style={at(2.4 + i * 0.5, 1.6)}>
-                <small>{label}</small>
-                <b>{value}</b>
-              </span>
-            ))}
-          </div>
-          <div className="demo-rec__actions reveal-fade" style={at(4.6)}>
-            <span>상세보기 →</span>
-            <span className="demo-rec__primary">AI 플래너 생성하기</span>
-          </div>
-        </div>
       </div>
-      <div className="demo-rec__dots reveal-fade" style={at(7.6)}>
-        <span className="demo-rec__dot demo-rec__dot--on" />
-        <span className="demo-rec__dot" />
-        <span className="demo-rec__dot" />
+      <div className="demo-rec__dots">
+        {REC_CARDS.map((card, i) => (
+          <span key={card.name} className={`demo-rec__dot demo-rec__dot--${i + 1}`} />
+        ))}
       </div>
     </div>
   );
 }
 
-// ② 플래너 다이어리: 상단 바(목표 자격증 · D-day) → 타임라인 → 일정 바가 왼쪽부터 그려짐 → 세부 일정 ◆
+// ② 플래너 다이어리: 상단 바 → 타임라인 → 정보처리기사 일정 바가 늘어나는 동안 시험일 · 잔여일자가 써짐 → 세부 일정 ◆
 export function PlannerDemo() {
   return (
     <div className="demo demo-plan">
@@ -111,15 +136,22 @@ export function PlannerDemo() {
             <span className="demo-plan__caret">⌄</span>
           </span>
         </div>
-        <div className="demo-plan__field reveal-fade" style={at(1.4)}>
+        {/* 잔여일자 · 시험일: 네모 칸은 처음부터 있고, 정보처리기사 일정 바가 늘어나는 동안 글자만 써짐 */}
+        <div className="demo-plan__field">
           <small>잔여일자</small>
-          <span className="demo-plan__pill reveal-pop" style={at(2.4, 1.4)}>
-            D-96
+          <span className="demo-plan__pill">
+            <span className="reveal-type" style={{ ...at(5.4, 1.4), '--steps': 4 }}>
+              D-96
+            </span>
           </span>
         </div>
-        <div className="demo-plan__field reveal-fade" style={at(1.8)}>
+        <div className="demo-plan__field">
           <small>시험일</small>
-          <span className="demo-plan__pill">03 / 08</span>
+          <span className="demo-plan__pill">
+            <span className="reveal-type" style={{ ...at(4.8, 2.2), '--steps': 7 }}>
+              03 / 08
+            </span>
+          </span>
         </div>
         <span className="demo-plan__ai reveal-fade" style={at(2.4)}>
           AI 플래너 생성하기 →
@@ -176,50 +208,71 @@ export function PlannerDemo() {
   );
 }
 
-// ③ 합격 후기: 등급 대시보드 → 게이지가 차면서 견습 스나이퍼 → 명사수로 등급 업 → 다른 사람 후기 카드가 하나씩 올라옴
+// ③ 합격 후기: 등급 대시보드 → 게이지가 차면서 견습 스나이퍼 → 명사수로 등급 업(빛 고리 · 반짝이 · LEVEL UP)
+// → 다른 사람 후기 카드가 하나씩 올라옴
 export function StoryDemo() {
   return (
     <div className="demo demo-story">
-      <div className="demo-story__rank demo-card reveal-rise" style={at(0.4, 2.2)}>
-        <small className="demo-story__rank-title">
-          <i /> 나의 저격 등급 대시보드
-        </small>
-        <div className="demo-story__rank-body">
-          <span className="demo-story__rank-icon">
-            <img className="demo-story__old reveal-out" style={at(5, 0.5)} src="/images/rank/apprentice.png" alt="" />
-            <img className="demo-story__new reveal-pop" style={at(5.5, 1.2)} src="/images/rank/marksman.png" alt="" />
-          </span>
-          <div className="demo-story__rank-text">
-            <p>
-              <span className="demo-story__lv">
-                <span className="demo-story__old reveal-out" style={at(5, 0.5)}>
-                  Lv.2
-                </span>
-                <span className="demo-story__new reveal-fade" style={at(5.6, 0.8)}>
-                  Lv.3
-                </span>
-              </span>
-              <b className="demo-story__rank-name">
-                <span className="demo-story__old reveal-out" style={at(5, 0.5)}>
-                  견습 스나이퍼
-                </span>
-                <span className="demo-story__new reveal-fade" style={at(5.6, 0.8)}>
-                  명사수
-                </span>
-              </b>
-            </p>
-            <span className="demo-story__progress">
-              {/* 견습 게이지가 끝까지 차고 사라지면 → 명사수 게이지가 처음부터 조금 */}
-              <span className="demo-story__fill demo-story__fill--old" style={at(2.4, 2.6)} />
-              <span className="demo-story__fill demo-story__fill--new reveal-grow" style={at(5.6, 1.4)} />
+      <div className="demo-story__rank-wrap reveal-rise" style={at(0.4, 2.2)}>
+        <div className="demo-story__rank demo-card" style={at(5.4, 2)}>
+          <small className="demo-story__rank-title">
+            <i /> 나의 저격 등급 대시보드
+          </small>
+          <div className="demo-story__rank-body">
+            <span className="demo-story__rank-icon">
+              {/* 등급 업: 빛 고리가 퍼지고 반짝이가 튐 */}
+              <span className="demo-story__burst" style={at(5.4, 1.4)} />
+              <span className="demo-story__burst demo-story__burst--2" style={at(5.7, 1.4)} />
+              {[0, 1, 2, 3, 4, 5].map((n) => (
+                <span
+                  key={n}
+                  className="demo-story__spark"
+                  style={{ '--angle': `${n * 60 + 30}deg`, ...at(5.5, 1.2) }}
+                />
+              ))}
+              <img className="demo-story__old reveal-out" style={at(5, 0.5)} src="/images/rank/apprentice.png" alt="" />
+              <img
+                className="demo-story__new demo-story__icon-up"
+                style={at(5.4, 1.4)}
+                src="/images/rank/marksman.png"
+                alt=""
+              />
             </span>
+            <div className="demo-story__rank-text">
+              <p>
+                <span className="demo-story__lv">
+                  <span className="demo-story__old reveal-out" style={at(5, 0.5)}>
+                    Lv.2
+                  </span>
+                  <span className="demo-story__new reveal-fade" style={at(5.6, 0.8)}>
+                    Lv.3
+                  </span>
+                </span>
+                <b className="demo-story__rank-name">
+                  <span className="demo-story__old reveal-out" style={at(5, 0.5)}>
+                    견습 스나이퍼
+                  </span>
+                  <span className="demo-story__new reveal-fade" style={at(5.6, 0.8)}>
+                    명사수
+                  </span>
+                </b>
+                <span className="demo-story__levelup reveal-pop" style={at(5.8, 1)}>
+                  LEVEL UP ▲
+                </span>
+              </p>
+              <span className="demo-story__progress">
+                {/* 견습 게이지가 끝까지 차고 사라지면 → 명사수 게이지가 처음부터 조금 */}
+                <span className="demo-story__fill demo-story__fill--old" style={at(2.4, 2.6)} />
+                <span className="demo-story__fill demo-story__fill--new reveal-grow" style={at(5.6, 1.4)} />
+              </span>
+            </div>
           </div>
         </div>
       </div>
 
       <div className="demo-story__list">
         {STORIES.map((story, i) => (
-          <div key={story.nickname} className="demo-story__item demo-card reveal-rise" style={at(5.6 + i * 0.6, 1.8)}>
+          <div key={story.nickname} className="demo-story__item demo-card reveal-rise" style={at(6.6 + i * 0.5, 1.6)}>
             <small className="demo-story__author">
               <img src={`/images/rank/${story.rank}.png`} alt="" /> {story.nickname}
             </small>

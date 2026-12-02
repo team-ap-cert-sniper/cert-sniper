@@ -12,6 +12,7 @@ const STEPS = [
     desc: '내 전공과 학년에 딱 맞는 자격증',
     card: '추천 자격증 카드가 차례로 돌아가며 보이는 화면',
     demo: 'recommend',
+    scrub: [0.9, 0.3], // 올라오면서 채워지고, 가운데 있는 동안 카드가 돌아감
     to: '/recommend',
     align: 'right',
   },
@@ -21,6 +22,7 @@ const STEPS = [
     desc: '자유롭게 세우는 나만의 학습 계획',
     card: 'AI에게 플래너를 부탁하고 다이어리 페이지로 넘어가는 애니메이션',
     demo: 'planner',
+    scrub: [0.4, 0.2], // 조금 늦게 시작
     to: '/planner',
     align: 'left',
   },
@@ -30,6 +32,7 @@ const STEPS = [
     desc: '먼저 합격한 사람들의 이야기',
     card: '합격수기를 작성하고 저격 등급이 올라가는 화면',
     demo: 'story',
+    scrub: [0.4, 0.25], // 조금 늦게, 천천히
     to: '/pass-stories',
     align: 'right',
   },
@@ -39,8 +42,8 @@ const MIN_OPACITY = 0.12;
 
 /*
  * 스크롤하는 만큼 애니메이션이 진행됨 (멈추면 멈추고, 위로 올리면 거꾸로)
- * 장면 i의 10초 흐름(ShowcaseDemos)을 진행도 i - SCRUB_START에서 시작해 i + SCRUB_END에서 다 채움
- * → 장면이 화면 아래에서 올라올 때부터 채워지기 시작해서, 가운데 올 즈음 다 채워짐
+ * 장면 i의 10초 흐름(ShowcaseDemos)을 진행도 i - 시작에서 시작해 i + 끝에서 다 채움
+ * (장면마다 STEPS의 scrub: [시작, 끝], 없으면 SCRUB_START · SCRUB_END)
  * 스크롤 바퀴가 툭툭 끊겨도 부드럽도록, 보여 주는 지점이 스크롤 위치를 SCRUB_FOLLOW 비율씩 따라감
  */
 const SCRUB_START = 0.65;
@@ -164,7 +167,8 @@ export default function ScrollShowcase() {
     const scrubAll = (progress) => {
       if (reduceMotion) return;
       cardRefs.current.forEach((card, i) => {
-        const target = Math.min(Math.max((progress - (i - SCRUB_START)) / (SCRUB_START + SCRUB_END), 0), 1);
+        const [start, end] = STEPS[i].scrub ?? [SCRUB_START, SCRUB_END];
+        const target = Math.min(Math.max((progress - (i - start)) / (start + end), 0), 1);
         const prev = shown[i];
         let next = prev === undefined ? target : prev + (target - prev) * SCRUB_FOLLOW;
         if (Math.abs(target - next) < 0.001) next = target;

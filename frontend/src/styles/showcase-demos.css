@@ -66,6 +66,21 @@
   animation: demo-grow var(--len, 2s) var(--ease) var(--d, 0s) both;
 }
 
+/* 글자가 한 글자씩 써지는 것처럼 (--steps = 글자 수) */
+.reveal-type {
+  display: inline-block;
+  animation: demo-type var(--len, 1.4s) steps(var(--steps, 6), end) var(--d, 0s) both;
+}
+
+@keyframes demo-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
 /* 사라지는 쪽: 처음엔 보이다가 --d에 사라짐 (마지막 모습은 안 보임) */
 .reveal-out {
   opacity: 0;
@@ -140,45 +155,121 @@
   padding: 3.4cqw;
 }
 
-.demo-rec__card--main {
-  z-index: 2;
+/*
+ * 회전목마: 가운데(C) · 오른쪽(R) · 왼쪽(L). 10초 흐름 중
+ * 0~2.4초 정보처리기사가 가운데로 떠오름 → 3.5~5초 양옆 카드 등장 → 5.5~7초 한 칸 돌고 → 8~9.5초 한 칸 더
+ * 왼쪽 → 오른쪽으로 넘어가는 카드는 가운데 뒤로 작게 숨었다가 나타남. 기본(움직임 없음) 모습 = 다 돈 뒤 (산업안전기사 가운데)
+ */
+.demo-rec__card {
+  animation: var(--spin) 10s var(--ease) 0s both;
 }
 
-/* 양옆 카드: 가운데 카드 뒤에서 미끄러져 나와 흐리게 자리 잡음 */
-.demo-rec__card--side {
+.demo-rec__card--1 {
+  --spin: demo-rec-card1;
   z-index: 1;
   opacity: 0.55;
-}
-
-.demo-rec__card--right {
   transform: translateX(56%) scale(0.84);
-  animation: demo-rec-right var(--len) var(--ease) var(--d) both;
 }
 
-.demo-rec__card--left {
+.demo-rec__card--2 {
+  --spin: demo-rec-card2;
+  z-index: 1;
+  opacity: 0.55;
   transform: translateX(-56%) scale(0.84);
-  animation: demo-rec-left var(--len) var(--ease) var(--d) both;
 }
 
-@keyframes demo-rec-right {
-  from {
+.demo-rec__card--3 {
+  --spin: demo-rec-card3;
+  z-index: 3;
+}
+
+@keyframes demo-rec-card1 {
+  0% {
+    z-index: 3;
     opacity: 0;
-    transform: translateX(0) scale(0.84);
+    transform: translateY(6cqw) scale(0.98);
   }
-  to {
+  24%,
+  55% {
+    z-index: 3;
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  70%,
+  80% {
+    z-index: 1;
+    opacity: 0.55;
+    transform: translateX(-56%) scale(0.84);
+  }
+  87.5% {
+    z-index: 0;
+    opacity: 0;
+    transform: translateX(0) scale(0.7);
+  }
+  95%,
+  100% {
+    z-index: 1;
     opacity: 0.55;
     transform: translateX(56%) scale(0.84);
   }
 }
 
-@keyframes demo-rec-left {
-  from {
+@keyframes demo-rec-card2 {
+  0%,
+  35% {
+    z-index: 1;
     opacity: 0;
-    transform: translateX(0) scale(0.84);
+    transform: translateX(20%) scale(0.84);
   }
-  to {
+  50%,
+  55% {
+    z-index: 1;
+    opacity: 0.55;
+    transform: translateX(56%) scale(0.84);
+  }
+  70%,
+  80% {
+    z-index: 3;
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  95%,
+  100% {
+    z-index: 1;
     opacity: 0.55;
     transform: translateX(-56%) scale(0.84);
+  }
+}
+
+@keyframes demo-rec-card3 {
+  0%,
+  38% {
+    z-index: 1;
+    opacity: 0;
+    transform: translateX(-20%) scale(0.84);
+  }
+  53%,
+  55% {
+    z-index: 1;
+    opacity: 0.55;
+    transform: translateX(-56%) scale(0.84);
+  }
+  62.5% {
+    z-index: 0;
+    opacity: 0;
+    transform: translateX(0) scale(0.7);
+  }
+  70%,
+  80% {
+    z-index: 1;
+    opacity: 0.55;
+    transform: translateX(56%) scale(0.84);
+  }
+  95%,
+  100% {
+    z-index: 3;
+    opacity: 1;
+    transform: translateX(0) scale(1);
   }
 }
 
@@ -250,11 +341,88 @@
   height: 1.2cqw;
   border-radius: 999px;
   background: var(--line);
+  animation: var(--dot) 10s var(--ease) 0s both;
 }
 
-.demo-rec__dot--on {
+/* 가운데 카드를 따라 긴 점이 옮겨 감 (기본 = 3번이 가운데) */
+.demo-rec__dot--1 {
+  --dot: demo-rec-dot1;
+}
+
+.demo-rec__dot--2 {
+  --dot: demo-rec-dot2;
+}
+
+.demo-rec__dot--3 {
+  --dot: demo-rec-dot3;
   width: 3.2cqw;
   background: var(--pink-dark);
+}
+
+@keyframes demo-rec-dot1 {
+  0%,
+  20% {
+    opacity: 0;
+    width: 3.2cqw;
+    background: var(--pink-dark);
+  }
+  35%,
+  58% {
+    opacity: 1;
+    width: 3.2cqw;
+    background: var(--pink-dark);
+  }
+  66%,
+  100% {
+    opacity: 1;
+    width: 1.2cqw;
+    background: var(--line);
+  }
+}
+
+@keyframes demo-rec-dot2 {
+  0%,
+  20% {
+    opacity: 0;
+  }
+  35%,
+  58% {
+    opacity: 1;
+    width: 1.2cqw;
+    background: var(--line);
+  }
+  66%,
+  83% {
+    width: 3.2cqw;
+    background: var(--pink-dark);
+  }
+  91%,
+  100% {
+    opacity: 1;
+    width: 1.2cqw;
+    background: var(--line);
+  }
+}
+
+@keyframes demo-rec-dot3 {
+  0%,
+  20% {
+    opacity: 0;
+    width: 1.2cqw;
+    background: var(--line);
+  }
+  35%,
+  83% {
+    opacity: 1;
+    width: 1.2cqw;
+    background: var(--line);
+  }
+  91%,
+  100% {
+    opacity: 1;
+    width: 3.2cqw;
+    background: var(--pink-dark);
+  }
 }
 
 /* ───────── ② 플래너 다이어리 (실제 플래너 화면: 상단 바 + 자격증별 타임라인) ───────── */
@@ -554,6 +722,119 @@
   font-size: 2.4cqw;
 }
 
+/* ── 등급 업 강조: 카드 테두리가 한 번 빛나고, 아이콘 주변으로 빛 고리 · 반짝이, LEVEL UP 배지 ── */
+.demo-story__rank {
+  animation: demo-story-glow var(--len) ease var(--d) both;
+}
+
+@keyframes demo-story-glow {
+  0% {
+    border-color: var(--pink);
+    box-shadow: 0 1.2cqw 3cqw rgba(69, 75, 90, 0.1);
+  }
+  30% {
+    border-color: #d4719a;
+    box-shadow:
+      0 0 0 1cqw rgba(232, 188, 206, 0.55),
+      0 1.2cqw 4cqw rgba(212, 113, 154, 0.35);
+  }
+  100% {
+    border-color: var(--pink);
+    box-shadow: 0 1.2cqw 3cqw rgba(69, 75, 90, 0.1);
+  }
+}
+
+.demo-story__rank-icon {
+  overflow: visible;
+}
+
+/* 새 아이콘: 크게 튀어나왔다가 제자리 */
+.demo-story__icon-up {
+  animation: demo-story-icon-up var(--len) cubic-bezier(0.34, 1.56, 0.64, 1) var(--d) both;
+}
+
+@keyframes demo-story-icon-up {
+  0% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-20deg);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.6) rotate(8deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+
+/* 빛 고리: 아이콘에서 퍼지며 사라짐 (끝나면 안 보임) */
+.demo-story__burst {
+  position: absolute;
+  inset: -0.2cqw;
+  border: 0.5cqw solid #d4719a;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  animation: demo-story-burst var(--len) ease-out var(--d) both;
+}
+
+.demo-story__burst--2 {
+  border-color: var(--pink);
+}
+
+@keyframes demo-story-burst {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+/* 반짝이: 6방향으로 튀어나가며 사라짐 */
+.demo-story__spark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 1.2cqw;
+  height: 1.2cqw;
+  margin: -0.6cqw 0 0 -0.6cqw;
+  background: #d4719a;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  opacity: 0;
+  pointer-events: none;
+  animation: demo-story-spark var(--len) ease-out var(--d) both;
+}
+
+@keyframes demo-story-spark {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateY(0) scale(0.4);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(-7cqw) scale(1.1);
+  }
+}
+
+.demo-story__levelup {
+  padding: 0.3cqw 1.1cqw;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #d4719a, #e8a3bf);
+  color: #ffffff;
+  font-size: 1.2cqw;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  box-shadow: 0 0.6cqw 1.4cqw rgba(212, 113, 154, 0.35);
+  white-space: nowrap;
+}
+
 /* 게이지: 견습 게이지가 끝까지 차고 사라진 뒤, 명사수 게이지가 처음부터 조금 */
 .demo-story__progress {
   position: relative;
@@ -628,11 +909,14 @@
   font-weight: 700;
 }
 
+/* 후기 본문: 두 줄까지 보이고 넘치면 … */
 .demo-story__preview {
+  display: -webkit-box;
   overflow: hidden;
   font-size: 1.3cqw !important;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 /* 움직임 줄이기: 애니메이션 끄고 다 채워진 화면만 */
