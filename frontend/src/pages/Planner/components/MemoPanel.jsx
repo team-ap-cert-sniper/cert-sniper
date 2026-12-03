@@ -4,6 +4,9 @@ import { Skeleton, SkeletonGroup } from '@/components/common/Skeleton';
 
 /** 메모 최대 글자 수 (서식을 뺀 글자 기준, 서버와 같음) */
 const MAX_LENGTH = 500;
+/** 엔터로 나뉜 줄 수 한도 (빈 줄 · 목록 항목도 1줄, 칸 폭 때문에 넘어간 줄은 세지 않음. 서버 MemoService와 같은 방식) */
+const MAX_LINES = 30;
+const LINE_MESSAGE = `메모는 ${MAX_LINES}줄까지 쓸 수 있어요.`;
 const EMPTY_MEMO = { id: null, content_text: '', content_html: '', version: 0 };
 /** 맥이면 ⌘, 윈도우·그 밖이면 Ctrl 로 단축키를 받는다 */
 const IS_MAC =
@@ -39,6 +42,61 @@ function readActiveTools(editor) {
 /** 서버와 같은 방식으로 센 글자: 서식·줄바꿈을 빼고 공백은 하나로 */
 const plainText = (element) => (element?.innerText ?? '').replace(/\s+/g, ' ').trim();
 
+/** 공백뿐인 글 조각을 뺀 자식 수 */
+const visibleChildren = (element) =>
+  [...element.childNodes].filter((node) => node.nodeType !== Node.TEXT_NODE || node.textContent.trim() !== '').length;
+
+/**
+ * 줄 수: 안에 다른 문단이 없는 문단(p · div) · 목록 항목(li)마다 1줄, 문단 안의 줄바꿈(br)마다 1줄 더
+ * (빈 문단을 채우는 br 하나는 빼고), 문단 밖에 바로 쓴 글이 있으면 1줄
+ */
+function countLines(root) {
+  if (!root) return 0;
+  let lines = 0;
+  root.querySelectorAll('p, div, li').forEach((block) => {
+    if (!block.querySelector('p, div, li')) lines += 1;
+  });
+  root.querySelectorAll('br').forEach((br) => {
+    const parent = br.parentElement;
+    if (!(parent && parent !== root && visibleChildren(parent) === 1)) lines += 1;
+  });
+  const looseText = [...root.childNodes].some((node) =>
+    node.nodeType === Node.TEXT_NODE
+      ? node.textContent.trim() !== ''
+      : !['P', 'DIV', 'UL', 'OL', 'BR'].includes(node.nodeName),
+  );
+  return lines + (looseText ? 1 : 0);
+}
+
+/**
+ * 저장 전에 줄 나눔을 문단(p)으로 맞춘다: 브라우저가 줄을 div로 나누거나 첫 줄을 문단 밖에 두면
+ * 서버가 div를 지울 때 줄이 붙어 버리기 때문
+ */
+function normalizeHtml(html) {
+  const box = document.createElement('div');
+  box.innerHTML = html;
+  box.querySelectorAll('div').forEach((div) => {
+    const p = document.createElement('p');
+    p.append(...div.childNodes);
+    div.replaceWith(p);
+  });
+  // 문단 밖에 바로 쓴 글(첫 줄 등)은 이어진 것끼리 문단 하나로 묶는다
+  let loose = null;
+  [...box.childNodes].forEach((node) => {
+    const isBlock = node.nodeType === Node.ELEMENT_NODE && ['P', 'UL', 'OL'].includes(node.nodeName);
+    if (isBlock) {
+      loose = null;
+      return;
+    }
+    if (!loose) {
+      loose = document.createElement('p');
+      node.before(loose);
+    }
+    loose.append(node);
+  });
+  return box.innerHTML;
+}
+
 /** 메모를 서버에 반영 (비어 있으면 삭제). 저장된 메모를 돌려준다 */
 async function persist(targetExamId, memo, text, html) {
   if (!text) {
@@ -47,7 +105,7 @@ async function persist(targetExamId, memo, text, html) {
   }
   return saveMemo(targetExamId, {
     content_text: text,
-    content_html: html,
+    content_html: normalizeHtml(html),
     version: memo.id ? memo.version : null,
   });
 }
@@ -63,7 +121,8 @@ const pendingSaves = new Map();
  * 보기 중: 분홍 제목 줄 오른쪽 끝에 수정 버튼, 그 아래 바로 메모 내용.
  * 수정 중: 제목 줄의 수정 버튼은 숨기고, 제목 줄과 입력 칸 사이에 줄이 생긴다 (왼쪽 서식 도구, 오른쪽 끝 글자 수 · 취소 · 완료).
  * 수정 줄이 생긴 만큼 입력 칸이 줄어서 메모 전체 높이는 그대로다.
- * 500자를 넘게는 쓸 수 없고, 비우고 저장하면 메모를 삭제한다.
+ * 500자 · 30줄을 넘게는 쓸 수 없고(넘치는 줄은 칸 안에서 스크롤), 비우고 저장하면 메모를 삭제한다.
+ * 아이폰 메모처럼 마지막으로 쓴 내용을 저장한다: 완료 · 취소를 눌러도, 자격증을 바꾸거나 플래너를 떠나도 저장된다.
  * 서식 단축키: 맥 ⌘B · ⌘I · ⌘U · ⌘⇧8(글머리 기호) · ⌘⇧7(번호), 윈도우는 ⌘ 대신 Ctrl.
  * 서식 버튼에 마우스를 올리면(키보드로 옮겨도) 이름과 단축키가 말풍선으로 뜬다.
  * 커서가 있는 글자에 적용된 서식(굵게 · 목록 등)은 그 버튼이 진하게 표시된다.
@@ -77,8 +136,10 @@ export default function MemoPanel({ targetExamId, name }) {
   // 커서 위치 글자에 적용된 서식 (버튼 진하게 표시)
   const [activeTools, setActiveTools] = useState([]);
   const editorRef = useRef(null);
-  // 500자 안쪽이었던 마지막 내용 (넘치면 이걸로 되돌린다)
+  // 500자 · 30줄 안쪽이었던 마지막 내용 (넘치면 이걸로 되돌린다)
   const lastValidHtml = useRef('');
+  // 수정을 시작할 때 내용 (그대로면 저장하지 않고 닫는다)
+  const startHtml = useRef('');
   // 자동 저장에 쓰는 최신 상태 (화면이 사라질 때는 editorRef가 이미 비어 있어서 따로 들고 있는다)
   const latest = useRef({ editing: false, memo: null, html: '', targetExamId });
 
@@ -126,7 +187,10 @@ export default function MemoPanel({ targetExamId, name }) {
     editor.innerHTML = memo?.content_html ?? '';
     lastValidHtml.current = editor.innerHTML;
     latest.current.html = editor.innerHTML;
+    startHtml.current = editor.innerHTML;
     editor.focus();
+    // 엔터로 새 줄을 만들 때 div 대신 문단(p)으로 (서버가 허용하는 태그)
+    document.execCommand('defaultParagraphSeparator', false, 'p');
 
     // 500자가 찼으면 더 입력되지 않게 막는다 (한글 조합 중에는 막지 않고, 조합이 끝난 뒤에 넘친 부분을 되돌린다)
     const blockOverflow = (event) => {
@@ -134,6 +198,12 @@ export default function MemoPanel({ targetExamId, name }) {
       const selection = window.getSelection();
       const selected = selection && !selection.isCollapsed ? selection.toString().length : 0;
       if (plainText(editor).length - selected >= MAX_LENGTH) event.preventDefault();
+      // 30줄이 찼으면 엔터(새 줄)를 막는다
+      const newLine = event.inputType === 'insertParagraph' || event.inputType === 'insertLineBreak';
+      if (newLine && countLines(editor) >= MAX_LINES) {
+        event.preventDefault();
+        setMessage(LINE_MESSAGE);
+      }
     };
     editor.addEventListener('beforeinput', blockOverflow);
 
@@ -149,11 +219,14 @@ export default function MemoPanel({ targetExamId, name }) {
     };
   }, [editing, memo]);
 
-  /** 입력할 때마다: 500자를 넘으면 직전 내용으로 되돌리고 커서를 끝으로 */
+  /** 입력할 때마다: 500자나 30줄을 넘으면 직전 내용으로 되돌리고 커서를 끝으로 */
   const keepWithinLimit = (event) => {
     const editor = editorRef.current;
     if (!editor || event.nativeEvent?.isComposing) return;
-    if (plainText(editor).length > MAX_LENGTH) {
+    const tooManyLines = countLines(editor) > MAX_LINES;
+    if (tooManyLines) setMessage(LINE_MESSAGE);
+    else setMessage((prev) => (prev === LINE_MESSAGE ? '' : prev));
+    if (plainText(editor).length > MAX_LENGTH || tooManyLines) {
       editor.innerHTML = lastValidHtml.current;
       const range = document.createRange();
       range.selectNodeContents(editor);
@@ -173,12 +246,13 @@ export default function MemoPanel({ targetExamId, name }) {
     setEditing(true);
   };
 
-  const cancelEdit = () => {
-    setMessage('');
-    setEditing(false);
-  };
-
+  /** 완료 · 취소 모두: 바뀐 내용이 있으면 저장하고 닫는다 (마지막으로 쓴 내용이 남도록) */
   const save = async () => {
+    if (editorRef.current.innerHTML === startHtml.current) {
+      setMessage('');
+      setEditing(false);
+      return;
+    }
     setSaving(true);
     try {
       const saved = await persist(
@@ -222,7 +296,9 @@ export default function MemoPanel({ targetExamId, name }) {
     const selection = window.getSelection();
     const selected = selection && !selection.isCollapsed ? selection.toString().length : 0;
     const room = Math.max(0, MAX_LENGTH - plainText(editorRef.current).length + selected);
-    const text = event.clipboardData.getData('text/plain').slice(0, room);
+    // 남은 줄 수만큼만 (넘치는 줄은 버린다)
+    const lineRoom = Math.max(1, MAX_LINES - countLines(editorRef.current) + 1);
+    const text = event.clipboardData.getData('text/plain').slice(0, room).split(/\r?\n/).slice(0, lineRoom).join('\n');
     if (text) document.execCommand('insertText', false, text);
   };
 
@@ -268,7 +344,7 @@ export default function MemoPanel({ targetExamId, name }) {
             <span className={`planner-memo__count${length >= MAX_LENGTH ? ' is-full' : ''}`}>
               {length} / {MAX_LENGTH}자
             </span>
-            <button type="button" className="planner-memo__button" onClick={cancelEdit} disabled={saving}>
+            <button type="button" className="planner-memo__button" onClick={save} disabled={saving}>
               취소
             </button>
             <button
@@ -301,7 +377,7 @@ export default function MemoPanel({ targetExamId, name }) {
             suppressContentEditableWarning
             role="textbox"
             aria-multiline="true"
-            aria-label={`${name} 메모 내용 (최대 ${MAX_LENGTH}자)`}
+            aria-label={`${name} 메모 내용 (최대 ${MAX_LENGTH}자, ${MAX_LINES}줄)`}
             onInput={keepWithinLimit}
             onKeyDown={handleShortcut}
             onCompositionEnd={keepWithinLimit}

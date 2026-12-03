@@ -129,4 +129,22 @@ class MemoServiceTest {
         assertThrows(BusinessException.class, () -> service.saveMemo(1L, 10L, request("<p>메모</p>", null)));
         verify(memoRepo, never()).save(any());
     }
+
+    @Test
+    void 메모는_30줄까지_31줄이면_400() {
+        MemoResponse ok = service.saveMemo(1L, 10L, request("<p>줄</p>".repeat(30), null));
+        assertEquals(10L, ok.targetExamId());
+
+        BusinessException tooMany = assertThrows(BusinessException.class,
+                () -> service.saveMemo(1L, 10L, request("<p>줄</p>".repeat(31), null)));
+        assertEquals(ErrorCode.VALIDATION_ERROR, tooMany.getErrorCode());
+    }
+
+    @Test
+    void 줄_수는_빈_줄_목록_항목_문단_안_줄바꿈을_모두_센다() {
+        assertEquals(1, MemoService.countLines("메모"));
+        assertEquals(2, MemoService.countLines("<p>첫 줄</p><p><br></p>"));
+        assertEquals(3, MemoService.countLines("<ul><li>하나</li><li>둘</li></ul><p>셋</p>"));
+        assertEquals(2, MemoService.countLines("<p>위<br>아래</p>"));
+    }
 }

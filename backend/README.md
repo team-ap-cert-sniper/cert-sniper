@@ -257,7 +257,7 @@
 
 📁 memo/  [박준성]                         자격증별 메모                                   CF-04-01·08·17
 ├─ 📁 controller/  📄 MemoController.java           /api/v1/target-exams/{id}/memo
-├─ 📁 service/     📄 MemoService.java              500자·서식 검증
+├─ 📁 service/     📄 MemoService.java              500자·30줄·서식 검증
 ├─ 📁 repository/  📄 MemoRepository.java
 ├─ 📁 entity/      📄 Memo.java                     memos (목표당 1개)
 └─ 📁 dto/
@@ -393,7 +393,7 @@
 │  ├─ 📄 PlannerServiceTest.java           일정바·세부 일정·개인 일정, AI 플랜 저장(전체 교체), 그날의 일정(일정바별 세부 일정·휴식 제외·시험일)
 │  └─ 📄 ScheduleLimitValidatorTest.java   목표 자격증 5개·개인 일정 1개 제한
 ├─ 📁 memo/  [박준성]
-│  └─ 📄 MemoServiceTest.java              500자·서식 정리·버전 충돌·삭제 후 다시 쓰기·권한
+│  └─ 📄 MemoServiceTest.java              500자·30줄·서식 정리·버전 충돌·삭제 후 다시 쓰기·권한
 ├─ 📁 aiplanner/service/  [박준성]
 │  ├─ 📄 AiPlannerServiceTest.java         생성·저장, AI 실패 시 저장 안 함, 중복 요청 429
 │  ├─ 📄 AiPlanValidatorTest.java          설문 날짜·요일, 초안 다듬기(최대 5과목), 플랜 연속성
