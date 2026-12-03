@@ -5,8 +5,8 @@ import { getMyProfile } from '@/api/userApi';
 import AlertModal from '@/components/common/AlertModal';
 import EmailVerifyField from '@/components/common/EmailVerifyField';
 import FieldError from '@/components/common/FieldError';
-import Loading from '@/components/common/Loading';
 import { errorMessage } from '@/components/passstory/utils';
+import { CardSkeleton } from '@/pages/MyPage/components/MyPageSkeleton';
 import { authStore } from '@/store/authStore';
 import { MESSAGES, isValidPassword } from '@/utils/authRules';
 
@@ -50,7 +50,7 @@ export default function PasswordTab() {
     navigate('/login');
   };
 
-  if (!email && !error) return <Loading />;
+  if (!email && !error) return <CardSkeleton lines={2} />;
 
   return (
     <section>

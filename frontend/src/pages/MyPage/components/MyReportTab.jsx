@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getMyReports } from '@/api/reportApi';
 import EmptyState from '@/components/common/EmptyState';
-import Loading from '@/components/common/Loading';
 import Pagination from '@/components/common/Pagination';
 import { REPORT_LABELS, REPORT_STATUS_LABELS } from '@/components/passstory/labels';
 import { errorMessage } from '@/components/passstory/utils';
+import { CardListSkeleton } from '@/pages/MyPage/components/MyPageSkeleton';
 import { formatDate } from '@/utils/date';
 
 const PAGE_SIZE = 5;
@@ -31,7 +31,7 @@ function ReportSection({ title, status, emptyMessage, onTotal }) {
         {title} {data && <span className="ps-chip">{data.total}건</span>}
       </h3>
       {error && <p className="field-error">{error}</p>}
-      {!data && !error && <Loading />}
+      {!data && !error && <CardListSkeleton count={2} />}
       {data?.items.length === 0 && <EmptyState message={emptyMessage} />}
       {data?.items.length > 0 && (
         <>

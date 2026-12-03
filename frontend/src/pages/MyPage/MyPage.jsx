@@ -7,6 +7,7 @@ import FavoriteTab from '@/pages/MyPage/components/FavoriteTab';
 import MyPostTab from '@/pages/MyPage/components/MyPostTab';
 import MyReportTab from '@/pages/MyPage/components/MyReportTab';
 import WithdrawTab from '@/pages/MyPage/components/WithdrawTab';
+import { MeSkeleton } from '@/pages/MyPage/components/MyPageSkeleton';
 import '@/styles/passstory.css';
 import '@/styles/mypage.css';
 
@@ -34,19 +35,20 @@ export default function MyPage() {
   const [params, setParams] = useSearchParams();
   const current = TABS.find((t) => t.key === params.get('tab')) ?? TABS[0];
   const { Component } = current;
-  const [me, setMe] = useState(null);
+  const [me, setMe] = useState(null); // null: 불러오는 중, false: 실패
 
   // 사이드바 표시용. 실패하면 이름 영역만 비움 (각 탭이 오류를 따로 보여 줌)
   useEffect(() => {
     getMyProfile()
       .then(setMe)
-      .catch(() => {});
+      .catch(() => setMe(false));
   }, []);
 
   return (
     <section className="mypage">
       <h1 className="sr-only">마이페이지</h1>
       <aside className="mypage__side">
+        {me === null && <MeSkeleton />}
         {me && (
           <div className="mypage__me">
             <span className="mypage__avatar" aria-hidden="true">
