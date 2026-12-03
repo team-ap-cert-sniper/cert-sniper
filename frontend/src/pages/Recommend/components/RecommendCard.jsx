@@ -1,8 +1,9 @@
+import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import FavoriteButton from '@/components/common/FavoriteButton';
 import CountUp from '@/pages/Recommend/components/CountUp';
 import ScoreReason from '@/pages/Recommend/components/ScoreReason';
-import { formatPercent } from '@/utils/format';
+import { formatNumber, formatPercent } from '@/utils/format';
 
 const REGISTRATION_LABELS = {
   NOT_OPEN: '접수 예정',
@@ -40,8 +41,16 @@ const aboutPercent = (value) => `약 ${formatPercent(value, 0)}`;
 function passRate(latest, countUp) {
   const last = latest?.items.at(-1);
   if (!last || last.pass_rate_pct === null) return { value: '정보 없음' };
+  // 응시자가 적으면 합격률이 극단적으로 보일 수 있어 응시자 수를 옆에 같이 표시
   return {
-    value: <CountUp value={last.pass_rate_pct} run={countUp} format={aboutPercent} />,
+    value: (
+      <>
+        <CountUp value={last.pass_rate_pct} run={countUp} format={aboutPercent} />
+        {last.examinees != null && (
+          <span className="recommend-card__people">응시 {formatNumber(last.examinees)}명</span>
+        )}
+      </>
+    ),
     note: `${latest.year} ${last.exam_stage}`,
   };
 }
@@ -73,14 +82,13 @@ function Tile({ label, value, note }) {
   );
 }
 
-// inert: 커버플로우 양옆 카드 (보이기만 하고 누를 수 없음), countUp: 처음 보일 때 숫자가 올라감
+// countUp: 처음 보일 때 숫자가 올라감 (양옆 카드를 누를 수 없게 하는 inert는 RecommendCarousel이 카드 바깥에 둠)
 // reasonOpen: 추천 근거 펼침 (한 번 열면 양옆·다음 카드도 모두 열린 채로)
-export default function RecommendCard({
+function RecommendCard({
   item,
   rank,
   scoreBasisDate,
   onToggleFavorite,
-  inert = false,
   countUp = false,
   reasonOpen = false,
   onReasonToggle,
@@ -90,7 +98,7 @@ export default function RecommendCard({
   const type = [field && `${field} 분야`, card.qualgbnm].filter(Boolean).join(' | ');
 
   return (
-    <article className="recommend-card" inert={inert}>
+    <article className="recommend-card">
       <header className="recommend-card__head">
         <div>
           <p className="recommend-card__rank">추천 {rank}위</p>
@@ -139,3 +147,6 @@ export default function RecommendCard({
     </article>
   );
 }
+
+// 카드를 넘길 때는 가운데가 바뀐 두 장만 다시 그리게 (나머지 카드는 props가 그대로라 건너뜀)
+export default memo(RecommendCard);

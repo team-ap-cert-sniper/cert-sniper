@@ -212,7 +212,7 @@ export default function ConditionBar({ profile, applied, open, onToggle, onSearc
           aria-label={open ? '조건 검색 접기' : '관심 분야·희망 직무로 찾기'}
           onClick={onToggle}
         >
-          <span className="condition-bar__chevron" aria-hidden="true" />
+          <span className="chevron condition-bar__chevron" aria-hidden="true" />
         </button>
       </div>
 

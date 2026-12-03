@@ -46,7 +46,7 @@ export default function TrendList({ limit = 3, title = '지금 주목받는 자�
           <strong>{item.jmfldnm}</strong>
           <small>{cardSubtitle(item)}</small>
           <span className="trend-card__go" aria-hidden="true">
-            ›
+            <span className="chevron" />
           </span>
         </Link>
       );

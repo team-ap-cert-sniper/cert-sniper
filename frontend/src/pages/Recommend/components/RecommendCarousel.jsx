@@ -15,6 +15,9 @@ const PATH_STEPS = 12;
 
 const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
 
+// 앞뒤 순서: 원 위에서 앞에 있을수록 위에 그림 (가운데 200, 맨 뒤 0)
+const depthOf = (angle) => Math.round(100 + 100 * Math.cos((angle * Math.PI) / 180));
+
 // 원 위 각도(도) → 카드 모양. 가운데↔옆은 평평하게, 옆보다 뒤로 가면 가운데 쪽 모서리를 축으로 책장처럼 접힘
 function poseOf(angle, sideCos, spread) {
   const rad = (angle * Math.PI) / 180;
@@ -56,20 +59,31 @@ export default function RecommendCarousel({ items, scoreBasisDate, onToggleFavor
     items.forEach((item, i) => {
       const el = slides.current.get(item.jmcd);
       if (!el) return;
-      const running = el.getAnimations().find((a) => a.id === 'carousel-turn');
+      const animations = el.getAnimations();
+      const running = animations.find((a) => a.id === 'carousel-turn');
       const progress = running?.effect.getComputedTiming().progress ?? 1;
       const start = running
         ? running.startAngle + (running.endAngle - running.startAngle) * progress
         : (i - from) * step;
-      running?.cancel();
+      animations.forEach((a) => (a.id === 'carousel-turn' || a.id === 'carousel-depth') && a.cancel());
       const end = (i - turn) * step;
-      const frames = Array.from({ length: PATH_STEPS + 1 }, (_, k) =>
-        poseOf(start + ((end - start) * k) / PATH_STEPS, sideCos, spread),
+      const angles = Array.from({ length: PATH_STEPS + 1 }, (_, k) => start + ((end - start) * k) / PATH_STEPS);
+      // 연타·점 이동처럼 여러 칸을 한 번에 돌면 시간을 조금 늘려 뒤쪽 카드가 휙 지나가지 않게 (최대 1.5배)
+      const span = Math.abs(end - start) / step;
+      const timing = { duration: TURN_MS * clamp(Math.sqrt(span), 1, 1.5), easing: TURN_EASING };
+      const anim = el.animate(
+        angles.map((angle) => poseOf(angle, sideCos, spread)),
+        timing,
       );
-      const anim = el.animate(frames, { duration: TURN_MS, easing: TURN_EASING });
       anim.id = 'carousel-turn';
       anim.startAngle = start;
       anim.endAngle = end;
+      // 앞뒤 순서는 위치와 같은 경로로 매 프레임 바뀜 (transform 애니메이션과 따로 둬야 GPU에서 돎)
+      const depth = el.animate(
+        angles.map((angle) => ({ zIndex: depthOf(angle) })),
+        timing,
+      );
+      depth.id = 'carousel-depth';
     });
   }, [turn, items, step, sideCos, spread]);
 
@@ -91,7 +105,7 @@ export default function RecommendCarousel({ items, scoreBasisDate, onToggleFavor
     >
       {multiple && (
         <button type="button" className="recommend-carousel__arrow" aria-label="이전 추천" onClick={() => move(-1)}>
-          ‹
+          <span className="chevron chevron--left" aria-hidden="true" />
         </button>
       )}
       <div className="coverflow">
@@ -106,27 +120,29 @@ export default function RecommendCarousel({ items, scoreBasisDate, onToggleFavor
                 if (el) slides.current.set(item.jmcd, el);
                 else slides.current.delete(item.jmcd);
               }}
-              style={{ ...poseOf(angleOf(i, turn), sideCos, spread), zIndex: count - Math.abs(offset) }}
+              style={{ ...poseOf(angleOf(i, turn), sideCos, spread), zIndex: depthOf(angleOf(i, turn)) }}
               onClick={center ? undefined : () => go(i)}
               aria-hidden={!center}
             >
-              <RecommendCard
-                item={item}
-                rank={i + 1}
-                scoreBasisDate={scoreBasisDate}
-                onToggleFavorite={onToggleFavorite}
-                inert={!center}
-                countUp={center}
-                reasonOpen={reasonOpen}
-                onReasonToggle={setReasonOpen}
-              />
+              {/* 양옆 카드는 누를 수 없게 (카드 자체 props는 그대로라 넘길 때 카드를 다시 그리지 않음) */}
+              <div className="coverflow__card" inert={!center}>
+                <RecommendCard
+                  item={item}
+                  rank={i + 1}
+                  scoreBasisDate={scoreBasisDate}
+                  onToggleFavorite={onToggleFavorite}
+                  countUp={i === 0}
+                  reasonOpen={reasonOpen}
+                  onReasonToggle={setReasonOpen}
+                />
+              </div>
             </div>
           );
         })}
       </div>
       {multiple && (
         <button type="button" className="recommend-carousel__arrow" aria-label="다음 추천" onClick={() => move(1)}>
-          ›
+          <span className="chevron" aria-hidden="true" />
         </button>
       )}
       {multiple && (

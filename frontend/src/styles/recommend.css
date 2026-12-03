@@ -1,4 +1,9 @@
 /* 디자인 값 (추천 화면 안에서만 사용) */
+/* 추천 화면에서는 화면 전체 바탕을 연보라로 */
+body:has(.recommend) {
+  background: var(--color-brand-lavender);
+}
+
 .recommend {
   --color-brand-line: #d5d9ee;
   --color-brand-ink: #1e1b1c;
@@ -299,12 +304,6 @@
 
 /* 접힘: 오른쪽(›), 펼침: 아래(⌄) */
 .condition-bar__chevron {
-  width: 8px;
-  height: 8px;
-  margin-left: -3px;
-  border-top: 1.5px solid currentColor;
-  border-right: 1.5px solid currentColor;
-  transform: rotate(45deg);
   transition:
     transform 0.2s,
     margin 0.2s;
@@ -499,22 +498,25 @@
 /* 추천 카드: 커버플로우 */
 .recommend-carousel {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
   align-items: center;
   gap: 24px;
   overflow: hidden;
 }
 
+/* 화살표 버튼: 현재 선택 조건 접기 버튼과 같은 모양 (둥근 네모 + 선 꺾쇠) */
 .recommend-carousel__arrow {
   position: relative;
   z-index: 10;
-  width: 44px;
-  height: 64px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
   border: 1px solid var(--color-brand-line);
   border-radius: var(--radius-brand);
   background: var(--color-bg);
-  font-size: 22px;
-  font-weight: 700;
+  color: var(--color-brand-ink);
   transition:
     background-color 0.2s,
     border-color 0.2s;
@@ -543,12 +545,15 @@
   justify-self: center;
   width: min(480px, 100%);
   cursor: pointer;
-  /* 위치·크기·투명도는 RecommendCarousel이 원 위 각도로 계산해 넣음. 넘기는 동안은 GPU 레이어에서만 움직임 */
-  will-change: transform, opacity;
+  /* 위치·크기·투명도는 RecommendCarousel이 원 위 각도로 계산해 넣음.
+     will-change를 두면 처음 크기(옆 카드 0.86배)로 그린 그림을 키워 써서 가운데 왔을 때 글자가 번짐 → 두지 않음 */
   /* 책장처럼 90도를 넘게 접히면 뒷면(거울 글자)이 보이지 않게 */
   backface-visibility: hidden;
-  /* 앞뒤 순서(z-index)는 넘기는 중간에 바뀜 → 다음 카드가 출발 전에 앞으로 튀어나오지 않음 */
-  transition: z-index 0s 0.3s;
+}
+
+.coverflow__card {
+  display: flex;
+  flex: 1;
 }
 
 .coverflow__slide.is-center {
@@ -639,6 +644,14 @@
 
 .recommend-card__tile strong {
   font-weight: 500;
+}
+
+.recommend-card__people {
+  margin-left: 6px;
+  white-space: nowrap;
+  color: var(--color-brand-ink-sub);
+  font-size: 12px;
+  font-weight: 400;
 }
 
 .recommend-card__reason summary {
@@ -773,7 +786,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .coverflow__slide,
   .recommend .trend-card,
   .story-preview__item {
     transition: none;
