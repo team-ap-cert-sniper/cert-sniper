@@ -1,10 +1,10 @@
 /*
  * 메인 기능 소개 카드 안 미니 애니메이션 (ShowcaseDemos.jsx, 담당: 유다연)
  * - 카드 크기에 맞춰 커지고 작아지도록 글자 · 간격을 cqw(카드 가로의 1%) 단위로 씀
- * - 장면마다 핵심 화면 하나. 요소들이 차례로 '로딩되듯' 채워짐 (배경 없이 분홍 테두리 흰 카드만 떠 있음)
- * - 흐름은 10초 기준: 요소마다 --d(시작) · --len(길이). 메인에서는 ScrollShowcase가 스크롤 위치에 맞춰
- *   멈춘 채로 이 흐름의 한 지점을 보여 줌 → 스크롤하는 만큼 채워짐
- * - 움직임 줄이기 설정: 애니메이션 없이 다 채워진 화면만 보임 (각 요소의 기본 스타일 = 마지막 모습)
+ * - 한 바퀴: 추천 6초 · 플래너 9초 · 합격 후기 9초. 메인에서는 ScrollShowcase가 스크롤 위치에 맞춰 멈춘 채 진행시킴
+ *   (속도는 .demo의 --rec-loop, --plan-loop, --story-loop 숫자만 바꾸면 전체가 같이 빨라지고 느려짐)
+ * - 장면(.demo-scene)마다 카드로 떠 있음. 플래너 · 합격 후기 장면은 실제 화면처럼 라벤더 바탕 + 흰 카드
+ * - 움직임 줄이기 설정: 애니메이션 없이 대표 장면 한 장만 보여 줌 (각 요소의 기본 스타일)
  */
 
 .demo {
@@ -14,7 +14,9 @@
   --navy: #454b5a;
   --lavender: #f1f3ff;
   --line: #e4e7f5;
-  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --rec-loop: 6s; /* 추천 카드 한 바퀴 (카드 1장당 2초) */
+  --plan-loop: 9s; /* AI 플래너 설문 → 만드는 중 → 플래너 한 바퀴 */
+  --story-loop: 9s; /* 합격 후기 등록 → 등급 알림 → 목록 한 바퀴 */
   position: absolute;
   inset: 0;
   color: #1f2328;
@@ -33,113 +35,127 @@
   color: #6b7280;
 }
 
+/* 공통 부품 */
 .demo-heading {
   font-size: 2.6cqw;
   font-weight: 700;
 }
 
-/* 추천 카드와 같은 '분홍 테두리 흰 카드' */
-.demo-card,
-.demo-rec__card {
+.demo-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3cqw 1.4cqw;
+  border-radius: 999px;
+  background: var(--pink-light);
+  color: #6d3b5e;
+  font-size: 1.5cqw;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.demo-input {
+  display: block;
+  padding: 1.4cqw 2cqw;
+  border: 0.2cqw solid var(--line);
+  border-radius: 1.6cqw;
+  background: #ffffff;
+}
+
+.demo-button {
+  display: inline-flex;
+  justify-content: center;
+  padding: 1.4cqw 3cqw;
+  border-radius: 999px;
+  background: var(--pink);
+  color: #4a2a3b;
+  font-weight: 700;
+}
+
+.demo-chips {
+  display: flex;
+  gap: 1.2cqw;
+}
+
+.demo-chip {
+  padding: 1cqw 2.2cqw;
+  border: 0.2cqw solid var(--line);
+  border-radius: 999px;
+  background: #ffffff;
+}
+
+.demo-chip.is-on {
+  border-color: var(--pink-dark);
+  background: var(--pink-light);
+}
+
+.demo-scene {
+  position: absolute;
+  inset: 5cqw 9cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 2.4cqw;
   box-sizing: border-box;
+  padding: 4cqw 4.4cqw;
+  border-radius: 3cqw;
+  background: #ffffff;
+  box-shadow: 0 1.2cqw 3cqw rgba(69, 75, 90, 0.1);
+}
+
+/* 추천 카드와 같은 '분홍 테두리 흰 카드' (플래너 · 합격 후기 장면의 각 덩어리) */
+.demo-plan .demo-scene,
+.demo-story .demo-scene {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.demo .demo-plan__form,
+.demo .demo-plan__loading,
+.demo .demo-plan__top,
+.demo .demo-plan__timeline,
+.demo .demo-story__form,
+.demo .demo-story__rank,
+.demo .demo-story__item,
+.demo .demo-story__popup {
   border: 0.35cqw solid var(--pink);
   border-radius: 3cqw;
   background: #ffffff;
   box-shadow: 0 1.2cqw 3cqw rgba(69, 75, 90, 0.1);
 }
 
-/* ───────── 차례로 채워지는 움직임 (요소에 --d · --len을 줌) ───────── */
-.reveal-rise {
-  animation: demo-rise var(--len, 1.6s) var(--ease) var(--d, 0s) both;
+/* 커서 */
+.demo-cursor {
+  position: absolute;
+  z-index: 20;
+  width: 3.6cqw;
+  height: 3.6cqw;
+  pointer-events: none;
 }
 
-.reveal-fade {
-  animation: demo-fade var(--len, 1.2s) ease var(--d, 0s) both;
+.demo-cursor svg {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
-.reveal-pop {
-  animation: demo-pop var(--len, 1.2s) cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0s) both;
-}
-
-.reveal-grow {
-  transform-origin: left center;
-  animation: demo-grow var(--len, 2s) var(--ease) var(--d, 0s) both;
-}
-
-/* 글자가 한 글자씩 써지는 것처럼 (--steps = 글자 수) */
-.reveal-type {
-  display: inline-block;
-  animation: demo-type var(--len, 1.4s) steps(var(--steps, 6), end) var(--d, 0s) both;
-}
-
-@keyframes demo-type {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-
-/* 사라지는 쪽: 처음엔 보이다가 --d에 사라짐 (마지막 모습은 안 보임) */
-.reveal-out {
+.demo-cursor__ripple {
+  position: absolute;
+  top: -1.4cqw;
+  left: -1.4cqw;
+  width: 4cqw;
+  height: 4cqw;
+  border-radius: 50%;
+  background: rgba(232, 188, 206, 0.6);
   opacity: 0;
-  animation: demo-out var(--len, 0.8s) ease var(--d, 0s) both;
+  transform: scale(0.2);
 }
 
-@keyframes demo-rise {
-  from {
-    opacity: 0;
-    transform: translateY(3cqw) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes demo-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes demo-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.4);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes demo-grow {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
-@keyframes demo-out {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-/* ───────── ① 맞춤 자격증 추천 ───────── */
+/* ───────── ① 맞춤 자격증 추천 (--rec-loop) ───────── */
 .demo-rec__track {
   position: absolute;
-  top: 11cqw;
+  top: 11cqw; /* 위 '전공 맞춤 추천' 라벨을 없앤 만큼 위로 */
   left: 50%;
   width: 46cqw;
   height: 50cqw;
@@ -152,13 +168,16 @@
   display: flex;
   flex-direction: column;
   gap: 1.6cqw;
+  box-sizing: border-box;
   padding: 3.4cqw;
+  border: 0.35cqw solid var(--pink);
+  border-radius: 3cqw;
+  background: #ffffff;
+  box-shadow: 0 1.2cqw 3cqw rgba(69, 75, 90, 0.1);
+  animation: demo-rec-spin var(--rec-loop) cubic-bezier(0.45, 0, 0.2, 1) infinite;
 }
 
-/*
- * 카드 3장: 동그란 고리 위에 가운데 + 양옆. 스크롤할 때만 한 칸씩 빠르게 돎 (왼쪽 카드는 가운데 뒤로 돌아 오른쪽으로)
- * 위치 · 크기 · 흐림은 ScrollShowcase.jsx(flowRecommend)가 넣어 줌. 아래는 움직임이 없을 때의 기본 배치
- */
+/* 움직임 없을 때 기본 배치: 1번 가운데, 2번 오른쪽, 3번 왼쪽 */
 .demo-rec__card--1 {
   z-index: 3;
 }
@@ -166,13 +185,15 @@
 .demo-rec__card--2 {
   z-index: 1;
   opacity: 0.55;
-  transform: translateX(40%) scale(0.84);
+  transform: translateX(56%) scale(0.84);
+  animation-delay: calc(var(--rec-loop) * -2 / 3);
 }
 
 .demo-rec__card--3 {
   z-index: 1;
   opacity: 0.55;
-  transform: translateX(-40%) scale(0.84);
+  transform: translateX(-56%) scale(0.84);
+  animation-delay: calc(var(--rec-loop) * -1 / 3);
 }
 
 .demo-rec__rank {
@@ -217,9 +238,9 @@
   align-items: center;
   justify-content: space-between;
   margin-top: auto;
-  color: var(--navy);
   font-size: 1.5cqw;
   font-weight: 600;
+  color: var(--navy);
 }
 
 .demo-rec__primary {
@@ -243,40 +264,264 @@
   height: 1.2cqw;
   border-radius: 999px;
   background: var(--line);
-  transition:
-    width 0.4s var(--ease),
-    background 0.4s var(--ease);
+  animation: demo-rec-dot var(--rec-loop) ease infinite;
 }
 
-/* 가운데(맨 앞) 카드의 점: 길게 (ScrollShowcase.jsx가 is-on을 옮겨 줌) */
-.demo-rec__dot.is-on {
+.demo-rec__dot--1 {
   width: 3.2cqw;
   background: var(--pink-dark);
 }
 
-/* ───────── ② 플래너 다이어리 (실제 플래너 화면: 상단 바 + 자격증별 타임라인) ───────── */
+.demo-rec__dot--2 {
+  animation-delay: calc(var(--rec-loop) * -2 / 3);
+}
+
+.demo-rec__dot--3 {
+  animation-delay: calc(var(--rec-loop) * -1 / 3);
+}
+
+/*
+ * 카드 한 장의 한 바퀴: 가운데 → 왼쪽 → (안 보이게) 오른쪽 → 가운데
+ * 한 칸(1/3바퀴)마다 잠깐 멈췄다가 나머지 시간 동안 옆으로 천천히 미끄러짐 (스크롤로 넘길 때 부드럽게)
+ */
+@keyframes demo-rec-spin {
+  0%,
+  8% {
+    z-index: 3;
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    animation-timing-function: ease-in-out;
+  }
+  33%,
+  41% {
+    z-index: 1;
+    opacity: 0.55;
+    transform: translateX(-56%) scale(0.84);
+    animation-timing-function: ease-in;
+  }
+  52% {
+    z-index: 0;
+    opacity: 0;
+    transform: translateX(-70%) scale(0.76);
+  }
+  54% {
+    z-index: 0;
+    opacity: 0;
+    transform: translateX(70%) scale(0.76);
+    animation-timing-function: ease-out;
+  }
+  66%,
+  74% {
+    z-index: 1;
+    opacity: 0.55;
+    transform: translateX(56%) scale(0.84);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    z-index: 3;
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes demo-rec-dot {
+  0%,
+  8%,
+  100% {
+    width: 3.2cqw;
+    background: var(--pink-dark);
+  }
+  33%,
+  74% {
+    width: 1.2cqw;
+    background: var(--line);
+  }
+}
+
+/* ───────── ② 플래너 다이어리 (--plan-loop) ─────────
+ * 실제 AI 학습 플래너 · 플래너 화면 모양 (라벤더 바탕 + 흰 카드 + 분홍 버튼)
+ * 0~35% 설문 입력 · 37~50% 만드는 중 · 52~95% 플래너(일정 바가 차례로 그려짐)
+ */
 .demo-plan {
+  /* 커서가 누르는 자리 (카드 기준 %, 화살표 끝이 닿도록 1%씩 당김): 입력 칸 · 기초 · 토 · 생성 버튼 */
+  --plan-c1-x: 35%;
+  --plan-c1-y: 30%;
+  --plan-c2-x: 27.5%;
+  --plan-c2-y: 41.9%;
+  --plan-c3-x: 70.2%;
+  --plan-c3-y: 62.1%;
+  --plan-c4-x: 60%;
+  --plan-c4-y: 84.4%;
+}
+
+.demo-plan__form {
+  gap: 2.2cqw;
+  padding: 3.6cqw 4cqw !important;
+  opacity: 0;
+  animation: demo-plan-form var(--plan-loop) ease infinite;
+}
+
+.demo-plan__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 2cqw;
+  padding: 0 0 2cqw 1.6cqw;
+  border-bottom: 0.15cqw solid var(--line);
+  border-left: 0.6cqw solid var(--pink);
+}
+
+.demo-plan__head small {
+  display: block;
+  margin-top: 0.4cqw;
+}
+
+.demo-plan__step {
   display: flex;
   flex-direction: column;
-  gap: 2.4cqw;
+  gap: 1.2cqw;
+}
+
+.demo-plan__label {
+  font-weight: 700;
+}
+
+.demo-plan__label b {
+  margin-right: 0.6cqw;
+  color: #775464;
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+}
+
+.demo-plan__input {
+  display: block;
+  overflow: hidden;
+  padding: 1.4cqw 2cqw;
+  border-radius: 1.4cqw;
+  background: var(--lavender);
+  white-space: nowrap;
+}
+
+.demo-plan__typing {
+  display: inline-block;
+  vertical-align: bottom;
+  animation: demo-plan-typing var(--plan-loop) steps(6, end) infinite;
+}
+
+.demo-plan__radios {
+  display: flex;
+  gap: 3cqw;
+}
+
+/* 라디오: 동그라미 + 글자. 커서가 '기초'를 누르면 선택이 옮겨 감 */
+.demo-plan__radio {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9cqw;
+}
+
+.demo-plan__radio::before {
+  content: '';
   box-sizing: border-box;
-  padding: 7cqw 6cqw;
+  width: 2cqw;
+  height: 2cqw;
+  border: 0.2cqw solid #9aa0b4;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.demo-plan__radio--first::before {
+  animation: demo-plan-radio-off var(--plan-loop) ease infinite;
+}
+
+.demo-plan__radio.is-on::before {
+  border: 0.55cqw solid #775464;
+}
+
+.demo-plan__radio--pick::before {
+  border: 0.55cqw solid #775464;
+  animation: demo-plan-radio-on var(--plan-loop) ease infinite;
+}
+
+.demo-plan__days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1cqw;
+}
+
+.demo-plan__day {
+  padding: 1cqw 0;
+  border: 0.15cqw solid transparent;
+  border-radius: 999px;
+  background: var(--lavender);
+  color: #585e72;
+  font-weight: 600;
+  text-align: center;
+}
+
+.demo-plan__day.is-on {
+  border-color: transparent;
+  background: var(--pink);
+  color: #2a1520;
+}
+
+/* 토요일: 커서가 눌러서 켬 (움직임 없을 때는 꺼진 상태) */
+.demo-plan__day--pick {
+  animation: demo-plan-day var(--plan-loop) ease infinite;
+}
+
+.demo-plan__submit {
+  margin-top: auto;
+  padding: 1.8cqw;
+  border-radius: 1.8cqw;
+  background: var(--pink);
+  color: #2a1520;
+  font-size: 2.1cqw;
+  font-weight: 700;
+  text-align: center;
+  animation: demo-plan-press var(--plan-loop) ease infinite;
+}
+
+.demo-plan__loading {
+  inset: 22cqw 18cqw;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6cqw;
+  text-align: center;
+  opacity: 0;
+  animation: demo-plan-loading var(--plan-loop) ease infinite;
+}
+
+.demo-plan__spinner {
+  width: 7cqw;
+  height: 7cqw;
+  margin-bottom: 1.4cqw;
+  box-sizing: border-box;
+  border: 0.7cqw solid #eef1ff;
+  border-top-color: #775464;
+  border-radius: 50%;
+  animation: demo-spin 0.9s linear infinite;
+}
+
+/* 플래너 화면 (움직임 없을 때는 이 장면만 보임) */
+.demo-plan__diary {
+  gap: 2.4cqw;
+  animation: demo-plan-diary var(--plan-loop) ease infinite;
 }
 
 .demo-plan__top {
   display: flex;
   align-items: flex-end;
   gap: 1.6cqw;
-  padding: 2.4cqw 2.8cqw;
+  padding: 2.2cqw 2.6cqw;
 }
 
-.demo-plan__field {
+.demo-plan__top-field {
   display: flex;
   flex-direction: column;
   gap: 0.6cqw;
 }
 
-.demo-plan__field small {
+.demo-plan__top-field small {
   font-size: 1.3cqw;
 }
 
@@ -304,7 +549,6 @@
 }
 
 .demo-plan__pill {
-  display: inline-block;
   padding: 1cqw 1.8cqw;
   border: 0.15cqw solid #cdd5f2;
   border-radius: 1.2cqw;
@@ -313,6 +557,10 @@
   font-family: ui-monospace, 'SF Mono', Menlo, monospace;
   font-size: 1.6cqw;
   white-space: nowrap;
+}
+
+.demo-plan__dday {
+  animation: demo-plan-dday var(--plan-loop) cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
 }
 
 .demo-plan__ai {
@@ -332,14 +580,12 @@
   display: grid;
   flex: 1;
   grid-template-columns: 17cqw repeat(7, 1fr);
-  grid-template-rows: 5.4cqw repeat(5, 1fr) 1fr;
+  grid-template-rows: 6cqw repeat(2, 1fr) 0.8fr;
   overflow: hidden;
 }
 
 .demo-plan__corner {
   display: flex;
-  grid-row: 1;
-  grid-column: 1;
   align-items: center;
   padding-left: 1.8cqw;
   border-bottom: 0.15cqw solid var(--line);
@@ -348,9 +594,9 @@
 
 .demo-plan__date {
   position: relative;
+  grid-row: 1;
   z-index: 1;
   display: flex;
-  grid-row: 1;
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
@@ -363,12 +609,8 @@
   font-size: 1.1cqw;
 }
 
-.demo-plan__date.is-sun {
+.demo-plan__date:nth-child(2) {
   color: #d23f4f;
-}
-
-.demo-plan__date.is-sat {
-  color: #3657d6;
 }
 
 .demo-plan__date.is-today {
@@ -376,11 +618,15 @@
   text-decoration: underline;
 }
 
+.demo-plan__date.is-sat {
+  color: #3657d6;
+}
+
 /* 오늘 칸: 분홍 머리 + 연한 세로 줄 */
 .demo-plan__today-col {
   grid-row: 1 / -1;
   grid-column: 5;
-  background: linear-gradient(var(--pink) 0 5.4cqw, rgba(232, 188, 206, 0.18) 5.4cqw);
+  background: linear-gradient(var(--pink) 0 6cqw, rgba(232, 188, 206, 0.18) 6cqw);
 }
 
 .demo-plan__row {
@@ -397,13 +643,9 @@
   padding-left: 1.8cqw;
   border-right: 0.15cqw solid var(--line);
   border-bottom: 0.15cqw solid var(--line);
-  font-size: 1.35cqw;
+  font-size: 1.6cqw;
   font-weight: 600;
   white-space: nowrap;
-}
-
-.demo-plan__name i {
-  flex: none;
 }
 
 .demo-plan__name.is-selected {
@@ -411,38 +653,10 @@
   background: var(--pink-light);
 }
 
-.demo-plan__bar {
-  position: relative;
-  z-index: 1;
-  grid-row: var(--row);
-  align-self: center;
-  height: 1cqw;
-  margin: 0 0.8cqw;
-  border-radius: 999px;
-  background: var(--bar-color);
-  opacity: 0.7;
-}
-
-/* 세부 일정 ◆ (마름모는 ::before를 돌려서 → 튀어나오는 움직임과 겹치지 않게) */
-.demo-plan__dot {
-  position: absolute;
-  top: 50%;
-  width: 1cqw;
-  height: 1cqw;
-  margin: -0.5cqw 0 0 -0.5cqw;
-}
-
-.demo-plan__dot::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: #9a7f8c;
-  transform: rotate(45deg);
-}
-
+/* 맨 아래 '+' 목표 자격증 추가 칸 */
 .demo-plan__add {
   display: flex;
-  grid-row: 7;
+  grid-row: 4;
   grid-column: 1;
   align-items: center;
   justify-content: center;
@@ -452,22 +666,452 @@
 .demo-plan__add span {
   display: grid;
   place-items: center;
-  width: 3.4cqw;
-  height: 3.4cqw;
+  width: 4cqw;
+  height: 4cqw;
   border: 0.2cqw dashed #cdd5f2;
   border-radius: 1cqw;
   color: #585e72;
   font-weight: 700;
 }
 
-/* ───────── ③ 합격 후기 (등급 대시보드 + 후기 목록) ───────── */
+.demo-plan__bar {
+  position: relative;
+  z-index: 1;
+  grid-row: var(--row);
+  align-self: center;
+  height: 1.8cqw;
+  margin: 0 1cqw;
+  border-radius: 999px;
+  background: var(--bar-color);
+  transform-origin: left center;
+  animation: demo-plan-bar1 var(--plan-loop) cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+.demo-plan__bar--2 {
+  animation-name: demo-plan-bar2;
+}
+
+/* 세부 일정 ◆ */
+.demo-plan__dot {
+  position: absolute;
+  top: 50%;
+  width: 1.2cqw;
+  height: 1.2cqw;
+  margin: -0.6cqw 0 0 -0.6cqw;
+  background: #9a7f8c;
+  transform: rotate(45deg);
+  animation: demo-plan-dot var(--plan-loop) ease infinite;
+}
+
+/* 커서 길: 자격증 칸 → 기초 → 토 → AI 학습 플래너 생성하기 → (만드는 중으로 넘어가며 사라짐) */
+.demo-plan__cursor {
+  top: 30%;
+  left: 70%;
+  opacity: 0;
+  animation: demo-plan-cursor var(--plan-loop) ease-in-out infinite;
+}
+
+.demo-plan__cursor .demo-cursor__ripple {
+  animation: demo-plan-ripple var(--plan-loop) ease-out infinite;
+}
+
+@keyframes demo-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes demo-plan-form {
+  0%,
+  34% {
+    opacity: 1;
+  }
+  37%,
+  97% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes demo-plan-loading {
+  0%,
+  35% {
+    opacity: 0;
+  }
+  38%,
+  49% {
+    opacity: 1;
+  }
+  52%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes demo-plan-diary {
+  0%,
+  50% {
+    opacity: 0;
+  }
+  54%,
+  94% {
+    opacity: 1;
+  }
+  97%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes demo-plan-typing {
+  0%,
+  3% {
+    clip-path: inset(0 100% 0 0);
+  }
+  12%,
+  100% {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes demo-plan-radio-off {
+  0%,
+  17% {
+    border: 0.55cqw solid #775464;
+  }
+  18%,
+  100% {
+    border: 0.2cqw solid #9aa0b4;
+  }
+}
+
+@keyframes demo-plan-radio-on {
+  0%,
+  17% {
+    border: 0.2cqw solid #9aa0b4;
+  }
+  18%,
+  100% {
+    border: 0.55cqw solid #775464;
+  }
+}
+
+@keyframes demo-plan-day {
+  0%,
+  24% {
+    border-color: transparent;
+    background: var(--lavender);
+    color: #585e72;
+  }
+  25%,
+  100% {
+    border-color: transparent;
+    background: var(--pink);
+    color: #2a1520;
+  }
+}
+
+@keyframes demo-plan-press {
+  0%,
+  31% {
+    background: var(--pink);
+    transform: scale(1);
+  }
+  32% {
+    background: var(--pink-dark);
+    transform: scale(0.97);
+  }
+  34%,
+  100% {
+    background: var(--pink-dark);
+    transform: scale(1);
+  }
+}
+
+@keyframes demo-plan-dday {
+  0%,
+  56% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  62%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes demo-plan-bar1 {
+  0%,
+  57% {
+    transform: scaleX(0);
+  }
+  68%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes demo-plan-bar2 {
+  0%,
+  63% {
+    transform: scaleX(0);
+  }
+  74%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes demo-plan-dot {
+  0%,
+  70% {
+    opacity: 0;
+    transform: rotate(45deg) scale(0);
+  }
+  75%,
+  100% {
+    opacity: 1;
+    transform: rotate(45deg) scale(1);
+  }
+}
+
+/* 커서 좌표는 카드(.demo) 기준 % — 누르는 시점: 입력 칸 4% · 기초 17% · 토 24% · 생성 버튼 31% */
+@keyframes demo-plan-cursor {
+  0% {
+    top: 70%;
+    left: 80%;
+    opacity: 0;
+  }
+  2% {
+    opacity: 1;
+  }
+  4%,
+  12% {
+    top: var(--plan-c1-y);
+    left: var(--plan-c1-x);
+  }
+  16%,
+  19% {
+    top: var(--plan-c2-y);
+    left: var(--plan-c2-x);
+  }
+  23%,
+  26% {
+    top: var(--plan-c3-y);
+    left: var(--plan-c3-x);
+  }
+  30%,
+  33% {
+    top: var(--plan-c4-y);
+    left: var(--plan-c4-x);
+    opacity: 1;
+  }
+  37%,
+  100% {
+    top: var(--plan-c4-y);
+    left: var(--plan-c4-x);
+    opacity: 0;
+  }
+}
+
+@keyframes demo-plan-ripple {
+  0%,
+  3.5%,
+  16.5%,
+  23.5%,
+  30.5% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  4%,
+  17%,
+  24%,
+  31% {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  7%,
+  20%,
+  27%,
+  34%,
+  100% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
+/* ───────── ③ 합격 후기 (--story-loop) ─────────
+ * 실제 후기 등록 · 시험 합격 후기 목록 모양 (라벤더 바탕 + 흰 카드, 등급 아이콘)
+ * 0~37% 후기 등록 · 40~95% 목록(다른 사람 후기 4개가 차례로) · 49~66% 등급 상승 알림 · 66~ 대시보드가 명사수로, 새 후기 카드 등장
+ */
 .demo-story {
+  /* 커서가 누르는 자리 (카드 기준 %): 입력 칸 · 기초 지식 있음 · 1회 · 등록하기 · 확인 */
+  --story-c1-x: 35%;
+  --story-c1-y: 24.4%;
+  --story-c2-x: 39.7%;
+  --story-c2-y: 35.6%;
+  --story-c3-x: 21.1%;
+  --story-c3-y: 46.3%;
+  --story-c4-x: 79.4%;
+  --story-c4-y: 85.6%;
+  --story-c5-x: 68.1%;
+  --story-c5-y: 54.2%;
+}
+
+.demo-story__form {
+  gap: 1.4cqw;
+  padding: 3.4cqw 4cqw !important;
+  opacity: 0;
+  animation: demo-story-form var(--story-loop) ease infinite;
+}
+
+.demo-story__crumb {
+  display: block;
+  margin-bottom: 0.6cqw;
+  font-size: 1.3cqw !important;
+}
+
+.demo-story__card {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 1.6cqw;
+  gap: 1cqw;
+}
+
+.demo-story__label {
+  margin-top: 0.6cqw !important;
+  color: #59535e;
+  font-size: 1.5cqw;
+}
+
+.demo-story__label:first-child {
+  margin-top: 0 !important;
+}
+
+.demo-story__label em {
+  color: #c0392b;
+  font-style: normal;
+}
+
+.demo-story__input {
+  display: block;
+  overflow: hidden;
+  padding: 1.2cqw 1.8cqw;
+  border-radius: 1.2cqw;
+  background: var(--lavender);
+  white-space: nowrap;
+}
+
+.demo-story__typing {
+  display: inline-block;
+  vertical-align: bottom;
+  animation: demo-story-typing var(--story-loop) steps(6, end) infinite;
+}
+
+.demo-story__options {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1cqw;
+}
+
+.demo-story__option {
+  padding: 1.1cqw 0;
+  border-radius: 1.2cqw;
+  background: var(--lavender);
+  font-size: 1.5cqw;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* 커서가 눌러서 고르는 칸 (움직임 없을 때는 고른 상태) */
+.demo-story__option--base,
+.demo-story__option--attempt {
+  background: var(--pink);
+  color: #6d3b5e;
+}
+
+.demo-story__option--base {
+  animation: demo-story-base var(--story-loop) ease infinite;
+}
+
+.demo-story__option--attempt {
+  animation: demo-story-attempt var(--story-loop) ease infinite;
+}
+
+.demo-story__textarea {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1cqw;
+  height: 11cqw;
+  padding: 1.6cqw 1.8cqw;
   box-sizing: border-box;
-  padding: 5cqw 4cqw;
+  border-radius: 1.2cqw;
+  background: var(--lavender);
+}
+
+.demo-story__line {
+  height: 1.1cqw;
+  border-radius: 999px;
+  background: #cfd3ea;
+  transform-origin: left center;
+  animation: demo-story-line1 var(--story-loop) ease infinite;
+}
+
+.demo-story__line--1 {
+  width: 92%;
+}
+
+.demo-story__line--2 {
+  width: 80%;
+  animation-name: demo-story-line2;
+}
+
+.demo-story__line--3 {
+  width: 56%;
+  animation-name: demo-story-line3;
+}
+
+.demo-story__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3cqw;
+  margin-top: auto;
+  font-weight: 700;
+}
+
+.demo-story__submit {
+  padding: 1.2cqw 2.4cqw;
+  border-radius: 1.4cqw;
+  background: var(--pink);
+  color: #6d3b5e;
+  box-shadow: 0 0.6cqw 1.6cqw rgba(109, 59, 94, 0.18);
+  animation: demo-press var(--story-loop) ease infinite;
+}
+
+/* 목록 화면 (움직임 없을 때는 이 장면 + 명사수로 오른 대시보드가 보임) */
+.demo-story__list {
+  gap: 1.8cqw;
+  animation: demo-story-list var(--story-loop) ease infinite;
+}
+
+.demo-story__list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.demo-story__write {
+  padding: 1.1cqw 1.8cqw;
+  border-radius: 1.4cqw;
+  background: var(--pink);
+  color: #6d3b5e;
+  font-size: 1.5cqw;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .demo-story__rank {
@@ -508,7 +1152,7 @@
   place-items: center;
   width: 7cqw;
   height: 7cqw;
-  border: 0.15cqw solid var(--pink);
+  border: 0.15cqw solid #e8bcce;
   border-radius: 50%;
   background: #f6dbe6;
 }
@@ -556,130 +1200,22 @@
   font-size: 2.4cqw;
 }
 
-/* ── 등급 업 강조: 카드 테두리가 한 번 빛나고, 아이콘 주변으로 빛 고리 · 반짝이, LEVEL UP 배지 ── */
-.demo-story__rank {
-  animation: demo-story-glow var(--len) ease var(--d) both;
-}
-
-@keyframes demo-story-glow {
-  0% {
-    border-color: var(--pink);
-    box-shadow: 0 1.2cqw 3cqw rgba(69, 75, 90, 0.1);
-  }
-  30% {
-    border-color: #d4719a;
-    box-shadow:
-      0 0 0 1cqw rgba(232, 188, 206, 0.55),
-      0 1.2cqw 4cqw rgba(212, 113, 154, 0.35);
-  }
-  100% {
-    border-color: var(--pink);
-    box-shadow: 0 1.2cqw 3cqw rgba(69, 75, 90, 0.1);
-  }
-}
-
-.demo-story__rank-icon {
-  overflow: visible;
-}
-
-/* 새 아이콘: 크게 튀어나왔다가 제자리 */
-.demo-story__icon-up {
-  animation: demo-story-icon-up var(--len) cubic-bezier(0.34, 1.56, 0.64, 1) var(--d) both;
-}
-
-@keyframes demo-story-icon-up {
-  0% {
-    opacity: 0;
-    transform: scale(0.3) rotate(-20deg);
-  }
-  45% {
-    opacity: 1;
-    transform: scale(1.6) rotate(8deg);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) rotate(0);
-  }
-}
-
-/* 빛 고리: 아이콘에서 퍼지며 사라짐 (끝나면 안 보임) */
-.demo-story__burst {
-  position: absolute;
-  inset: -0.2cqw;
-  border: 0.5cqw solid #d4719a;
-  border-radius: 50%;
+.demo-story__old,
+.demo-story__icon-old {
   opacity: 0;
-  pointer-events: none;
-  animation: demo-story-burst var(--len) ease-out var(--d) both;
+  animation: demo-story-old var(--story-loop) ease infinite;
 }
 
-.demo-story__burst--2 {
-  border-color: var(--pink);
+.demo-story__new,
+.demo-story__icon-new {
+  animation: demo-story-new var(--story-loop) ease infinite;
 }
 
-@keyframes demo-story-burst {
-  0% {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-  8% {
-    opacity: 0.95;
-    transform: scale(0.75);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(2.6);
-  }
+.demo-story__icon-new {
+  animation-name: demo-story-icon-new;
 }
 
-/* 반짝이: 6방향으로 튀어나가며 사라짐 */
-.demo-story__spark {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 1.2cqw;
-  height: 1.2cqw;
-  margin: -0.6cqw 0 0 -0.6cqw;
-  background: #d4719a;
-  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
-  opacity: 0;
-  pointer-events: none;
-  animation: demo-story-spark var(--len) ease-out var(--d) both;
-}
-
-@keyframes demo-story-spark {
-  0% {
-    opacity: 0;
-    transform: rotate(var(--angle)) translateY(0) scale(0.4);
-  }
-  10% {
-    opacity: 1;
-    transform: rotate(var(--angle)) translateY(-1.5cqw) scale(0.7);
-  }
-  60% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: rotate(var(--angle)) translateY(-7cqw) scale(1.1);
-  }
-}
-
-.demo-story__levelup {
-  padding: 0.3cqw 1.1cqw;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #d4719a, #e8a3bf);
-  color: #ffffff;
-  font-size: 1.2cqw;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  box-shadow: 0 0.6cqw 1.4cqw rgba(212, 113, 154, 0.35);
-  white-space: nowrap;
-}
-
-/* 게이지: 견습 게이지가 끝까지 차고 사라진 뒤, 명사수 게이지가 처음부터 조금 */
 .demo-story__progress {
-  position: relative;
   display: block;
   height: 0.9cqw;
   overflow: hidden;
@@ -687,148 +1223,519 @@
   background: #ffffff;
 }
 
-.demo-story__fill {
-  position: absolute;
-  inset: 0 auto 0 0;
+.demo-story__progress span {
+  display: block;
+  width: 60%;
+  height: 100%;
   border-radius: inherit;
   background: var(--pink);
   transform-origin: left center;
+  animation: demo-story-progress var(--story-loop) ease infinite;
 }
 
-.demo-story__fill--old {
-  width: 100%;
-  opacity: 0;
-  animation: demo-story-fill-old var(--len) var(--ease) var(--d) both;
-}
-
-.demo-story__fill--new {
-  width: 34%;
-}
-
-@keyframes demo-story-fill-old {
-  0% {
-    opacity: 1;
-    transform: scaleX(0.4);
-  }
-  85% {
-    opacity: 1;
-    transform: scaleX(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scaleX(1);
-  }
-}
-
-/* 검색 줄: 검색칸 + 버튼 3개 (실제 목록 화면 모양) */
-.demo-story__filter {
-  display: flex;
-  align-items: center;
-  gap: 1cqw;
-  padding: 1.4cqw 1.8cqw;
-  border-radius: 2.2cqw;
-}
-
-.demo-story__search {
-  flex: 1;
-  overflow: hidden;
-  padding: 1cqw 1.6cqw;
-  border-radius: 1.2cqw;
-  background: var(--lavender);
-  color: #8b8f9c;
-  font-size: 1.25cqw;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.demo-story__btn {
-  padding: 1cqw 1.4cqw;
-  border-radius: 1.2cqw;
-  background: var(--lavender);
-  font-size: 1.25cqw;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.demo-story__btn.is-on {
-  background: var(--pink);
-  color: #6d3b5e;
-}
-
-.demo-story__btn.is-line {
-  border: 0.15cqw solid var(--line);
-  background: #ffffff;
-}
-
-/* 다른 사람들의 후기: 2줄 × 3칸 */
-.demo-story__list {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.2cqw;
-}
-
-.demo .demo-story__item {
+.demo-story__item {
   display: flex;
   flex-direction: column;
-  gap: 0.4cqw;
-  padding: 1.4cqw 1.6cqw;
-  border-radius: 2.2cqw;
-}
-
-.demo-story__meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 0.6cqw;
-  margin-top: 0.4cqw;
+  padding: 1.8cqw 2.6cqw;
 }
 
-.demo-story__meta small {
-  font-size: 1.05cqw !important;
+/* 새 후기 카드: 처음엔 높이 0으로 접혀 있다가(빈자리 없음) 알림을 닫으면 맨 위에 펼쳐짐 */
+.demo-story__item--new {
+  overflow: hidden;
+  max-height: 20cqw;
+  animation: demo-story-item var(--story-loop) cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
 }
 
-.demo-story__chips {
-  display: flex;
-  gap: 0.5cqw;
+/* 다른 사람들의 후기: 2줄 × 2칸, 목록이 뜰 때 하나씩 차례로 올라옴 */
+.demo-story__others {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.4cqw;
 }
 
-.demo-story__chips span {
-  padding: 0.2cqw 0.8cqw;
-  border-radius: 999px;
-  background: var(--lavender);
-  color: #59535e;
-  font-size: 1.05cqw;
+.demo-story__other {
+  gap: 0.4cqw;
+  padding: 1.5cqw 2cqw;
+  animation: demo-story-other var(--story-loop) cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+}
+
+.demo-story__other .demo-story__item-title {
+  font-size: 1.7cqw;
+}
+
+.demo-story__preview {
+  overflow: hidden;
+  font-size: 1.3cqw !important;
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.demo-story__other--2 {
+  animation-name: demo-story-other2;
+}
+
+.demo-story__other--3 {
+  animation-name: demo-story-other3;
+}
+
+.demo-story__other--4 {
+  animation-name: demo-story-other4;
 }
 
 .demo-story__author {
   display: flex;
   align-items: center;
-  gap: 0.6cqw;
-  font-size: 1.15cqw !important;
+  gap: 0.8cqw;
+  font-size: 1.3cqw !important;
 }
 
 .demo-story__author img {
-  width: 1.8cqw;
-  height: 1.8cqw;
+  width: 2cqw;
+  height: 2cqw;
 }
 
 .demo-story__item-title {
-  font-size: 1.55cqw;
+  font-size: 2cqw;
   font-weight: 700;
 }
 
-/* 후기 본문: 두 줄까지 보이고 넘치면 … */
-.demo-story__preview {
-  display: -webkit-box;
-  overflow: hidden;
-  font-size: 1.15cqw !important;
-  line-height: 1.5;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+.demo-story__chips {
+  display: flex;
+  gap: 0.8cqw;
+  margin-top: 0.4cqw;
 }
 
-/* 움직임 줄이기: 애니메이션 끄고 다 채워진 화면만 */
+.demo-story__chips span {
+  padding: 0.3cqw 1.2cqw;
+  border-radius: 999px;
+  background: var(--lavender);
+  color: #59535e;
+  font-size: 1.2cqw;
+}
+
+/* 등급 상승 알림 (실제 화면의 확인 팝업 모양) */
+.demo-story__modal {
+  position: absolute;
+  z-index: 10;
+  inset: 5cqw 9cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  animation: demo-story-dim var(--story-loop) ease infinite;
+}
+
+.demo-story__popup {
+  display: flex;
+  flex-direction: column;
+  gap: 3cqw;
+  width: 54cqw;
+  padding: 3.6cqw;
+  box-sizing: border-box;
+  box-shadow: 0 2cqw 5cqw rgba(69, 75, 90, 0.22);
+  animation: demo-story-pop var(--story-loop) cubic-bezier(0.34, 1.56, 0.64, 1) infinite;
+}
+
+.demo-story__popup p {
+  font-size: 1.9cqw;
+  line-height: 1.5;
+}
+
+.demo-story__ok {
+  align-self: flex-end;
+  padding: 1cqw 2.4cqw;
+  border-radius: 999px;
+  background: var(--pink);
+  color: #4a2a3b;
+  font-weight: 700;
+  animation: demo-story-ok var(--story-loop) ease infinite;
+}
+
+/* 커서 길: 자격증 칸 → 기초 지식 있음 → 1회 → 등록하기 → 알림의 확인 */
+.demo-story__cursor {
+  top: 30%;
+  left: 70%;
+  opacity: 0;
+  animation: demo-story-cursor var(--story-loop) ease-in-out infinite;
+}
+
+.demo-story__cursor .demo-cursor__ripple {
+  animation: demo-story-ripple var(--story-loop) ease-out infinite;
+}
+
+@keyframes demo-press {
+  0%,
+  33% {
+    transform: scale(1);
+  }
+  34% {
+    transform: scale(0.95);
+  }
+  36%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes demo-story-form {
+  0%,
+  36% {
+    opacity: 1;
+  }
+  39%,
+  97% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes demo-story-list {
+  0%,
+  37% {
+    opacity: 0;
+  }
+  41%,
+  94% {
+    opacity: 1;
+  }
+  97%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes demo-story-typing {
+  0%,
+  3% {
+    clip-path: inset(0 100% 0 0);
+  }
+  11%,
+  100% {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes demo-story-base {
+  0%,
+  15% {
+    background: var(--lavender);
+    color: #1f2328;
+  }
+  16%,
+  100% {
+    background: var(--pink);
+    color: #6d3b5e;
+  }
+}
+
+@keyframes demo-story-attempt {
+  0%,
+  21% {
+    background: var(--lavender);
+    color: #1f2328;
+  }
+  22%,
+  100% {
+    background: var(--pink);
+    color: #6d3b5e;
+  }
+}
+
+@keyframes demo-story-line1 {
+  0%,
+  24% {
+    transform: scaleX(0);
+  }
+  27%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes demo-story-line2 {
+  0%,
+  27% {
+    transform: scaleX(0);
+  }
+  30%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes demo-story-line3 {
+  0%,
+  30% {
+    transform: scaleX(0);
+  }
+  32%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes demo-story-dim {
+  0%,
+  49% {
+    opacity: 0;
+    visibility: hidden;
+  }
+  51%,
+  64% {
+    opacity: 1;
+    visibility: visible;
+  }
+  67%,
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes demo-story-pop {
+  0%,
+  49% {
+    transform: scale(0.85);
+  }
+  53%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes demo-story-ok {
+  0%,
+  61% {
+    transform: scale(1);
+  }
+  62% {
+    transform: scale(0.93);
+  }
+  64%,
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* 알림을 닫으면 대시보드가 견습 스나이퍼 → 명사수로 바뀜 */
+@keyframes demo-story-old {
+  0%,
+  66% {
+    opacity: 1;
+  }
+  69%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes demo-story-new {
+  0%,
+  66% {
+    opacity: 0;
+  }
+  69%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes demo-story-icon-new {
+  0%,
+  66% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+  73%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes demo-story-progress {
+  0%,
+  66% {
+    transform: scaleX(1.2);
+  }
+  67% {
+    transform: scaleX(0);
+  }
+  76%,
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes demo-story-item {
+  0%,
+  69% {
+    max-height: 0;
+    margin-bottom: -1.8cqw;
+    padding-top: 0;
+    padding-bottom: 0;
+    opacity: 0;
+  }
+  73% {
+    max-height: 20cqw;
+    margin-bottom: 0;
+    padding-top: 1.8cqw;
+    padding-bottom: 1.8cqw;
+    opacity: 0;
+  }
+  78%,
+  100% {
+    max-height: 20cqw;
+    margin-bottom: 0;
+    padding-top: 1.8cqw;
+    padding-bottom: 1.8cqw;
+    opacity: 1;
+  }
+}
+
+@keyframes demo-story-other {
+  0%,
+  39% {
+    opacity: 0;
+    transform: translateY(2cqw);
+  }
+  43%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes demo-story-other2 {
+  0%,
+  40.5% {
+    opacity: 0;
+    transform: translateY(2cqw);
+  }
+  44.5%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes demo-story-other3 {
+  0%,
+  42% {
+    opacity: 0;
+    transform: translateY(2cqw);
+  }
+  46%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes demo-story-other4 {
+  0%,
+  43.5% {
+    opacity: 0;
+    transform: translateY(2cqw);
+  }
+  47.5%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 커서 좌표는 카드(.demo) 기준 % — 누르는 시점: 입력 칸 4% · 기초 지식 있음 16% · 1회 22% · 등록하기 34% · 확인 62% */
+@keyframes demo-story-cursor {
+  0% {
+    top: 70%;
+    left: 80%;
+    opacity: 0;
+  }
+  2% {
+    opacity: 1;
+  }
+  4%,
+  11% {
+    top: var(--story-c1-y);
+    left: var(--story-c1-x);
+  }
+  14%,
+  17% {
+    top: var(--story-c2-y);
+    left: var(--story-c2-x);
+  }
+  20%,
+  23% {
+    top: var(--story-c3-y);
+    left: var(--story-c3-x);
+  }
+  31%,
+  36% {
+    top: var(--story-c4-y);
+    left: var(--story-c4-x);
+    opacity: 1;
+  }
+  40%,
+  52% {
+    top: var(--story-c4-y);
+    left: var(--story-c4-x);
+    opacity: 0;
+  }
+  55% {
+    opacity: 1;
+  }
+  60%,
+  64% {
+    top: var(--story-c5-y);
+    left: var(--story-c5-x);
+    opacity: 1;
+  }
+  68%,
+  100% {
+    top: var(--story-c5-y);
+    left: var(--story-c5-x);
+    opacity: 0;
+  }
+}
+
+@keyframes demo-story-ripple {
+  0%,
+  3.5%,
+  15.5%,
+  21.5%,
+  33.5%,
+  61.5% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  4%,
+  16%,
+  22%,
+  34%,
+  62% {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  7%,
+  19%,
+  25%,
+  37%,
+  65%,
+  100% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
+/* 움직임 줄이기: 애니메이션 끄고 대표 장면만 */
 @media (prefers-reduced-motion: reduce) {
   .demo,
   .demo * {
