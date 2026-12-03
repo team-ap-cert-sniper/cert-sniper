@@ -231,7 +231,7 @@
 │  ├─ 📄 TodayScheduleController.java     GET /api/v1/planner/today (플래너 사이드바 그날의 일정)
 │  └─ 📄 DailyIdiomController.java        GET /api/v1/daily-idiom (오늘의 사자성어, 로그인 무관)  CF-04-19
 ├─ 📁 service/
-│  ├─ 📄 PlannerService.java              타임라인 조회·일정바·세부 일정·개인 일정 등록·수정·삭제, 그날의 일정(공부하지 않는 날은 과목 이름), AI 플랜 저장(그 자격증 일정 전체 교체)
+│  ├─ 📄 PlannerService.java              타임라인 조회·일정바·세부 일정·개인 일정 등록·수정·삭제, 그날의 일정(일정바 제목 + 그날 세부 일정, 목표 자격증 시험일 표시), AI 플랜 저장(그 자격증 일정 전체 교체)
 │  ├─ 📄 ScheduleLimitValidator.java      목표 자격증 최대 5개 + 개인 일정 1개 (targetexam도 사용)  CF-04-16
 │  └─ 📄 DailyIdiomService.java           오늘의 사자성어 (기준일부터 1~50번 하루 1개씩 순환, etl daily_idiom 이식)  CF-04-19
 ├─ 📁 repository/
@@ -390,7 +390,7 @@
 ├─ 📁 targetexam/  [박준성]
 │  └─ 📄 TargetExamServiceTest.java        추가·수정(시험일·색)·삭제·색 중복·5개 제한·AI 플랜용 자동 추가
 ├─ 📁 planner/  [박준성]
-│  ├─ 📄 PlannerServiceTest.java           일정바·세부 일정·개인 일정, AI 플랜 저장(전체 교체), 그날의 일정
+│  ├─ 📄 PlannerServiceTest.java           일정바·세부 일정·개인 일정, AI 플랜 저장(전체 교체), 그날의 일정(일정바별 세부 일정·휴식 제외·시험일)
 │  └─ 📄 ScheduleLimitValidatorTest.java   목표 자격증 5개·개인 일정 1개 제한
 ├─ 📁 memo/  [박준성]
 │  └─ 📄 MemoServiceTest.java              500자·서식 정리·버전 충돌·삭제 후 다시 쓰기·권한

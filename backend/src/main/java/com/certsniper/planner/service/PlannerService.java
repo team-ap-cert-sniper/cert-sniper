@@ -46,8 +46,10 @@ public class PlannerService {
 
     /** 한 번에 조회할 수 있는 최대 기간 (일) */
     static final long MAX_RANGE_DAYS = 366;
-    /** 일정명·세부 일정 내용 최대 길이 (DB varchar(100)) */
-    static final int MAX_TEXT = 100;
+    /** 일정명 최대 길이 (화면·BarRequest와 같음, DB는 varchar(100)으로 여유) */
+    public static final int MAX_TITLE = 30;
+    /** 세부 일정 내용 최대 길이 (화면·MilestoneRequest와 같음, DB는 varchar(100)으로 여유) */
+    public static final int MAX_MILESTONE = 50;
     static final String SOURCE_AI = "AI";
 
     /** 플래너 조회: 기간과 겹치는 일정바 + 그 기간 안의 세부 일정 + 개인 일정 목록. 플래너가 아직 없으면 MANUAL */
@@ -235,43 +237,55 @@ public class PlannerService {
         }
     }
 
-    /** 그날의 일정: 그날에 걸친 일정바마다 그날 세부 일정 내용(없으면 일정바 제목)을 자격증·개인 일정별로 묶는다 */
+    /**
+     * 그날의 일정: 목표 자격증(먼저)·개인 일정별로 묶는다.
+     * 묶음마다 그날에 걸친 일정바 제목을 항상 넣고, 그 아래에 그날 세부 일정 내용을 단다 (AI 휴식일은 빼서 제목만 남는다).
+     * 그날이 목표 자격증의 시험일이면 일정바가 없어도 그 자격증 묶음을 넣고 시험일 표시를 켠다
+     */
     public TodayScheduleResponse getTodaySchedule(Long userId, LocalDate date) {
         List<PlannerBar> bars = plannerBarRepository.findOverlapping(userId, date, date);
-        if (bars.isEmpty()) {
+        List<TargetExamResponse> exams = targetExamService.getTargetExams(userId);
+        boolean anyExamDay = exams.stream().anyMatch(exam -> date.equals(exam.examDate()));
+        if (bars.isEmpty() && !anyExamDay) {
             return new TodayScheduleResponse(date, List.of());
         }
-        Set<Long> barIds = bars.stream().map(PlannerBar::getId).collect(Collectors.toSet());
-        Map<Long, List<String>> contentsByBar = plannerMilestoneRepository
-                .findAllByBarIdInAndPointDateBetweenOrderByPointDateAscIdAsc(barIds, date, date).stream()
-                // AI 일정의 공부하지 않는 날(휴식)은 할 일이 아니므로 빼고, 그날은 일정바 이름만 보여 준다
+
+        Map<Long, List<String>> milestonesByBar = bars.isEmpty() ? Map.of() : plannerMilestoneRepository
+                .findAllByBarIdInAndPointDateBetweenOrderByPointDateAscIdAsc(
+                        bars.stream().map(PlannerBar::getId).collect(Collectors.toSet()), date, date).stream()
+                // AI 일정의 공부하지 않는 날(휴식)은 할 일이 아니므로 뺀다
                 .filter(m -> !Boolean.TRUE.equals(m.getIsRest()))
                 .collect(Collectors.groupingBy(PlannerMilestone::getBarId,
                         Collectors.mapping(PlannerMilestone::getContent, Collectors.toList())));
 
-        Map<Long, List<String>> itemsByTargetExam = new LinkedHashMap<>();
-        Map<Long, List<String>> itemsByPersonal = new LinkedHashMap<>();
+        Map<Long, List<TodayScheduleResponse.Bar>> barsByTargetExam = new LinkedHashMap<>();
+        Map<Long, List<TodayScheduleResponse.Bar>> barsByPersonal = new LinkedHashMap<>();
         for (PlannerBar bar : bars) {
-            List<String> items = contentsByBar.getOrDefault(bar.getId(), List.of(bar.getTitle()));
+            TodayScheduleResponse.Bar item = new TodayScheduleResponse.Bar(bar.getTitle(),
+                    milestonesByBar.getOrDefault(bar.getId(), List.of()));
             if (bar.getTargetExamId() != null) {
-                itemsByTargetExam.computeIfAbsent(bar.getTargetExamId(), id -> new ArrayList<>()).addAll(items);
+                barsByTargetExam.computeIfAbsent(bar.getTargetExamId(), id -> new ArrayList<>()).add(item);
             } else {
-                itemsByPersonal.computeIfAbsent(bar.getPersonalScheduleId(), id -> new ArrayList<>()).addAll(items);
+                barsByPersonal.computeIfAbsent(bar.getPersonalScheduleId(), id -> new ArrayList<>()).add(item);
             }
         }
 
         List<TodayScheduleResponse.Group> groups = new ArrayList<>();
-        for (TargetExamResponse exam : targetExamService.getTargetExams(userId)) {
-            List<String> items = itemsByTargetExam.get(exam.id());
-            if (items != null) {
-                groups.add(new TodayScheduleResponse.Group(exam.id(), null, exam.jmfldnm(), exam.displayColor(), items));
+        for (TargetExamResponse exam : exams) {
+            List<TodayScheduleResponse.Bar> examBars = barsByTargetExam.getOrDefault(exam.id(), List.of());
+            boolean examDay = date.equals(exam.examDate());
+            if (!examBars.isEmpty() || examDay) {
+                groups.add(new TodayScheduleResponse.Group(exam.id(), null, exam.jmfldnm(), exam.displayColor(),
+                        examDay, examBars));
             }
         }
-        for (PersonalSchedule schedule : personalScheduleRepository.findAllByUserIdOrderByIdAsc(userId)) {
-            List<String> items = itemsByPersonal.get(schedule.getId());
-            if (items != null) {
-                groups.add(new TodayScheduleResponse.Group(null, schedule.getId(), schedule.getName(),
-                        schedule.getDisplayColor(), items));
+        if (!barsByPersonal.isEmpty()) {
+            for (PersonalSchedule schedule : personalScheduleRepository.findAllByUserIdOrderByIdAsc(userId)) {
+                List<TodayScheduleResponse.Bar> personalBars = barsByPersonal.get(schedule.getId());
+                if (personalBars != null) {
+                    groups.add(new TodayScheduleResponse.Group(null, schedule.getId(), schedule.getName(),
+                            schedule.getDisplayColor(), false, personalBars));
+                }
             }
         }
         return new TodayScheduleResponse(date, groups);
@@ -294,7 +308,7 @@ public class PlannerService {
             if (t.startDate() == null || t.endDate() == null || t.endDate().isBefore(t.startDate())) {
                 throw new BusinessException(ErrorCode.VALIDATION_ERROR, "AI 플랜의 일정바 날짜가 올바르지 않습니다.");
             }
-            bars.add(PlannerBar.create(userId, targetExamId, null, cut(t.title()),
+            bars.add(PlannerBar.create(userId, targetExamId, null, cut(t.title(), MAX_TITLE),
                     t.startDate(), t.endDate(), false, SOURCE_AI));
         }
         bars = plannerBarRepository.saveAll(bars);
@@ -308,7 +322,7 @@ public class PlannerService {
                     .orElseThrow(() -> new BusinessException(ErrorCode.VALIDATION_ERROR,
                             "AI 플랜의 일일 항목 날짜가 일정바 기간 밖입니다."));
             milestones.add(PlannerMilestone.create(bar.getId(), userId, point.pointDate(),
-                    point.isRest() ? "휴식" : cut(point.content()), point.isRest(), SOURCE_AI));
+                    point.isRest() ? "휴식" : cut(point.content(), MAX_MILESTONE), point.isRest(), SOURCE_AI));
         }
         plannerMilestoneRepository.saveAll(milestones);
         changeMode(userId, Planner.AI_RENDER);
@@ -326,12 +340,12 @@ public class PlannerService {
         return new PlannerResponse.Milestone(m.getId(), m.getPointDate(), m.getContent(), m.getIsRest(), m.getSource());
     }
 
-    /** 비어 있으면 "학습", 100자가 넘으면 자른다 (DB 길이 초과로 저장이 깨지지 않게) */
-    private static String cut(String text) {
+    /** AI가 만든 글: 비어 있으면 "학습", max자가 넘으면 자른다 (사용자가 고칠 때 글자 수 검사에 걸리지 않게 같은 길이로) */
+    private static String cut(String text, int max) {
         if (text == null || text.isBlank()) {
             return "학습";
         }
         String trimmed = text.strip();
-        return trimmed.length() > MAX_TEXT ? trimmed.substring(0, MAX_TEXT) : trimmed;
+        return trimmed.length() > max ? trimmed.substring(0, max) : trimmed;
     }
 }

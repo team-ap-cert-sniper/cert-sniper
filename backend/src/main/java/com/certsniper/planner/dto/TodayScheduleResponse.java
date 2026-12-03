@@ -16,7 +16,15 @@ public record TodayScheduleResponse(
             @Schema(description = "개인 일정 ID (목표 자격증이면 null)") Long personalScheduleId,
             @Schema(description = "이름 (자격증명 또는 개인 일정 이름)") String name,
             @Schema(description = "일정 색상") String displayColor,
-            @Schema(description = "그날 할 일 (세부 일정 내용, 없으면 일정바 제목)") List<String> items
+            @Schema(description = "그날이 이 목표 자격증의 시험일인지 (개인 일정은 항상 false)") boolean examDay,
+            @Schema(description = "그날에 걸친 일정바 (시험일만 있으면 빈 목록)") List<Bar> bars
+    ) {
+    }
+
+    @Schema(description = "그날에 걸친 일정바")
+    public record Bar(
+            @Schema(description = "일정바 제목 (항상 표시)") String title,
+            @Schema(description = "그날 세부 일정 내용 (없으면 빈 목록, AI 휴식일 제외)") List<String> milestones
     ) {
     }
 }

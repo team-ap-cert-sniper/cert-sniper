@@ -193,18 +193,24 @@ class PlannerServiceTest {
     }
 
     @Test
-    void 일정명이_100자를_넘으면_잘라서_저장() {
+    void AI_일정명은_30자_세부_일정은_50자를_넘으면_잘라서_저장() {
         when(plannerRepo.findById(1L)).thenReturn(Optional.empty());
         String longTitle = "가".repeat(150);
+        String longContent = "나".repeat(150);
         AiPlanResponse p = new AiPlanResponse(null,
-                List.of(new AiPlanResponse.TimelineBar(longTitle, D1, D1.plusDays(1))), List.of());
+                List.of(new AiPlanResponse.TimelineBar(longTitle, D1, D1.plusDays(1))),
+                List.of(new AiPlanResponse.DailyPoint(D1, longContent, false)));
         service.replaceAiSchedule(1L, 10L, p);
 
         @SuppressWarnings("unchecked")
         ArgumentCaptor<List<PlannerBar>> saved = ArgumentCaptor.forClass(List.class);
         verify(barRepo).saveAll(saved.capture());
-        assertEquals(100, saved.getValue().get(0).getTitle().length());
+        assertEquals(PlannerService.MAX_TITLE, saved.getValue().get(0).getTitle().length());
         assertEquals("AI", saved.getValue().get(0).getSource());
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<PlannerMilestone>> milestones = ArgumentCaptor.forClass(List.class);
+        verify(milestoneRepo).saveAll(milestones.capture());
+        assertEquals(PlannerService.MAX_MILESTONE, milestones.getValue().get(0).getContent().length());
     }
 
     // ===== 탈퇴 =====
@@ -426,7 +432,7 @@ class PlannerServiceTest {
     // ===== 그날의 일정 =====
 
     @Test
-    void 그날_일정은_자격증과_개인_일정별로_묶인다() {
+    void 그날_일정은_자격증과_개인_일정별로_묶이고_일정바_제목_아래에_세부_일정이_달린다() {
         PlannerBar study = bar(1L, D1, D1.plusDays(5)); // 목표 자격증 10번, 그날 세부 일정 있음
         PlannerBar work = PlannerBar.create(1L, null, 5L, "저녁 알바", D1, D1, true, "MANUAL"); // 세부 일정 없음
         ReflectionTestUtils.setField(work, "id", 2L);
@@ -442,14 +448,17 @@ class PlannerServiceTest {
         TodayScheduleResponse res = service.getTodaySchedule(1L, D1);
 
         assertEquals(2, res.groups().size());
-        assertEquals("정보처리기사", res.groups().get(0).name());
-        assertEquals(List.of("1장 데이터 모델링"), res.groups().get(0).items());
-        assertEquals("알바", res.groups().get(1).name());
-        assertEquals(List.of("저녁 알바"), res.groups().get(1).items());
+        TodayScheduleResponse.Group exam = res.groups().get(0);
+        assertEquals("정보처리기사", exam.name());
+        assertEquals(List.of(new TodayScheduleResponse.Bar("이론", List.of("1장 데이터 모델링"))), exam.bars());
+        assertEquals(false, exam.examDay());
+        TodayScheduleResponse.Group alba = res.groups().get(1);
+        assertEquals("알바", alba.name());
+        assertEquals(List.of(new TodayScheduleResponse.Bar("저녁 알바", List.of())), alba.bars());
     }
 
     @Test
-    void 공부하지_않는_날은_휴식_대신_일정바_이름() {
+    void 공부하지_않는_날은_휴식을_빼고_일정바_제목만() {
         PlannerBar study = bar(1L, D1, D1.plusDays(5));
         when(barRepo.findOverlapping(1L, D1, D1)).thenReturn(List.of(study));
         when(milestoneRepo.findAllByBarIdInAndPointDateBetweenOrderByPointDateAscIdAsc(any(), any(), any()))
@@ -460,16 +469,34 @@ class PlannerServiceTest {
 
         TodayScheduleResponse res = service.getTodaySchedule(1L, D1);
 
-        assertEquals(List.of(study.getTitle()), res.groups().get(0).items());
+        assertEquals(List.of(new TodayScheduleResponse.Bar(study.getTitle(), List.of())), res.groups().get(0).bars());
     }
 
     @Test
-    void 그날_일정이_없으면_빈_목록() {
+    void 시험일이면_일정바가_없어도_그_자격증이_시험일로_담긴다() {
         when(barRepo.findOverlapping(1L, D1, D1)).thenReturn(List.of());
+        when(targetExamService.getTargetExams(1L)).thenReturn(List.of(
+                new TargetExamResponse(10L, "1320", "정보처리기사", 7L, D1, "D-Day", "#E5484D"),
+                new TargetExamResponse(11L, "7910", "한식조리기능사", 8L, D1.plusDays(9), "D-9", "#0091FF")));
+
+        TodayScheduleResponse res = service.getTodaySchedule(1L, D1);
+
+        assertEquals(1, res.groups().size());
+        assertEquals("정보처리기사", res.groups().get(0).name());
+        assertTrue(res.groups().get(0).examDay());
+        assertTrue(res.groups().get(0).bars().isEmpty());
+        verify(milestoneRepo, never()).findAllByBarIdInAndPointDateBetweenOrderByPointDateAscIdAsc(any(), any(), any());
+    }
+
+    @Test
+    void 그날_일정도_시험일도_없으면_빈_목록() {
+        when(barRepo.findOverlapping(1L, D1, D1)).thenReturn(List.of());
+        when(targetExamService.getTargetExams(1L)).thenReturn(List.of(
+                new TargetExamResponse(10L, "1320", "정보처리기사", 7L, D1.plusDays(30), "D-30", "#E5484D")));
 
         TodayScheduleResponse res = service.getTodaySchedule(1L, D1);
 
         assertTrue(res.groups().isEmpty());
-        verify(targetExamService, never()).getTargetExams(any());
+        verify(personalRepo, never()).findAllByUserIdOrderByIdAsc(any());
     }
 }
