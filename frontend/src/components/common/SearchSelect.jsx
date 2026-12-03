@@ -16,6 +16,7 @@ export default function SearchSelect({
   onSelect,
   disabled,
   showSkeleton = false,
+  clearOnSelect = false, // true면 고른 뒤 입력칸을 비움 (여러 개 추가하는 칸용)
 }) {
   const [query, setQuery] = useState('');
   // 어떤 검색어로 받은 결과인지 함께 기억 → 지금 검색어와 다르면 아직 불러오는 중
@@ -42,7 +43,7 @@ export default function SearchSelect({
   const loading = open && !disabled && result.query !== debouncedQuery;
 
   const select = (item) => {
-    setQuery(getLabel(item));
+    setQuery(clearOnSelect ? '' : getLabel(item));
     setOpen(false);
     onSelect(item);
   };

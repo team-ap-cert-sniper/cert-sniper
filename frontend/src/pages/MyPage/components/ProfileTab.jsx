@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useBlocker } from 'react-router-dom';
+import { checkNickname } from '@/api/authApi';
 import { getOptions } from '@/api/optionApi';
 import { getMyProfile, updateMyProfile } from '@/api/userApi';
 import FieldError from '@/components/common/FieldError';
@@ -8,6 +9,8 @@ import RankBadge from '@/components/passstory/RankBadge';
 import { errorMessage } from '@/components/passstory/utils';
 import { GRADES } from '@/constants/grades';
 import { CardSkeleton } from '@/pages/MyPage/components/MyPageSkeleton';
+import LeaveModal from '@/pages/PassStory/components/LeaveModal';
+import { MESSAGES, nicknameError } from '@/utils/authRules';
 
 const gradeLabel = (value) => GRADES.find((g) => g.value === value)?.label ?? '';
 const optionLabel = (item) => item.label ?? item.name;
@@ -47,12 +50,49 @@ export default function ProfileTab() {
   const [form, setForm] = useState(null); // null이면 보기 모드
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [nickMsg, setNickMsg] = useState(null); // { ok, text }
+  const [checkedNickname, setCheckedNickname] = useState(null); // 중복 확인을 통과한 닉네임
+  const [confirmCancel, setConfirmCancel] = useState(false); // 취소 버튼 확인 팝업
 
   useEffect(() => {
     getMyProfile()
       .then(setProfile)
       .catch((e) => setError(errorMessage(e)));
   }, []);
+
+  // 수정 중 바뀐 내용이 있으면 뒤로가기·다른 탭/메뉴 이동을 막고 확인 팝업
+  const dirty = !!form && JSON.stringify(form) !== JSON.stringify(toForm(profile));
+  const blocker = useBlocker(() => dirty);
+
+  // 새로고침·탭 닫기는 브라우저 기본 확인창
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const warn = (e) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  const nicknameChanged = form && form.nickname.trim() !== profile.nickname;
+
+  const handleCheckNickname = async () => {
+    const value = form.nickname.trim();
+    const ruleError = nicknameError(value);
+    if (ruleError) {
+      setNickMsg({ ok: false, text: ruleError });
+      return;
+    }
+    if (!nicknameChanged) {
+      setNickMsg({ ok: true, text: '현재 사용 중인 닉네임입니다.' });
+      return;
+    }
+    try {
+      const { available } = await checkNickname(value);
+      setCheckedNickname(available ? value : null);
+      setNickMsg({ ok: available, text: available ? MESSAGES.nicknameAvailable : MESSAGES.nicknameTaken });
+    } catch (e) {
+      setNickMsg({ ok: false, text: errorMessage(e) });
+    }
+  };
 
   const universityId = form?.university_id;
   const fetchMajors = useCallback(
@@ -72,6 +112,10 @@ export default function ProfileTab() {
     const message = validate(form);
     if (message) {
       setError(message);
+      return;
+    }
+    if (nicknameChanged && checkedNickname !== form.nickname.trim()) {
+      setError(MESSAGES.nicknameNotChecked);
       return;
     }
     const request = {
@@ -151,6 +195,8 @@ export default function ProfileTab() {
               setForm(toForm(profile));
               setNotice('');
               setError('');
+              setNickMsg(null);
+              setCheckedNickname(null);
             }}
           >
             ✎ 정보 수정
@@ -173,12 +219,25 @@ export default function ProfileTab() {
             <label htmlFor="profile-nickname" className="mypage-label ps-required">
               닉네임
             </label>
-            <input
-              id="profile-nickname"
-              maxLength={10}
-              value={form.nickname}
-              onChange={(e) => update({ nickname: e.target.value })}
-            />
+            <span className="mypage-inline">
+              <input
+                id="profile-nickname"
+                maxLength={10}
+                value={form.nickname}
+                onChange={(e) => {
+                  update({ nickname: e.target.value });
+                  setNickMsg(null);
+                }}
+              />
+              <button type="button" className="btn" onClick={handleCheckNickname}>
+                중복 확인
+              </button>
+            </span>
+            {nickMsg && (
+              <span role="status" className={nickMsg.ok ? 'mypage-ok' : 'field-error'}>
+                {nickMsg.text}
+              </span>
+            )}
           </p>
         </div>
 
@@ -264,13 +323,14 @@ export default function ProfileTab() {
               fetchOptions={fetchQualifications}
               getLabel={(item) => item.jmfldnm}
               onSelect={(item) => addOwned({ jmcd: item.jmcd, name: item.jmfldnm })}
+              clearOnSelect
             />
           </div>
         </fieldset>
 
         <FieldError message={error} />
         <div className="mypage-actions">
-          <button type="button" className="btn" onClick={() => setForm(null)}>
+          <button type="button" className="btn" onClick={() => (dirty ? setConfirmCancel(true) : setForm(null))}>
             취소
           </button>
           <button type="submit" className="btn btn--primary">
@@ -278,6 +338,22 @@ export default function ProfileTab() {
           </button>
         </div>
       </form>
+      {(blocker.state === 'blocked' || confirmCancel) && (
+        <LeaveModal
+          title="수정 중인 회원정보가 있어요"
+          message="지금 나가면 수정한 내용이 저장되지 않습니다. 정말 나가시겠습니까?"
+          stayLabel="✎ 계속 수정하기"
+          onLeave={() => {
+            setConfirmCancel(false);
+            if (blocker.state === 'blocked') blocker.proceed();
+            else setForm(null);
+          }}
+          onStay={() => {
+            setConfirmCancel(false);
+            if (blocker.state === 'blocked') blocker.reset();
+          }}
+        />
+      )}
     </section>
   );
 }
