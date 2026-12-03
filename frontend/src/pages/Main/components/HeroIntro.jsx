@@ -4,14 +4,39 @@ import '@/styles/hero-intro.css';
 
 /*
  * 메인 히어로 인트로 (담당: 유다연) - 스파이 영화 오프닝 느낌
- * ① 가로 · 세로 조준선이 히어로를 가로지름 → ② 교차점이 휙휙 옮겨 다니며 추적
- * → ③ 교차점에 렌즈 원이 그려지고 조여지며 조준 완료 → ④ 흰 화면이 확 퍼져 히어로를 덮음
+ * ① 흰 소용돌이(총열 안쪽 나선 홈 느낌)가 빙글 돌며 조여 들어옴 → ② 소용돌이 가운데 빈 구멍에
+ * → ③ 과녁(렌즈 원)이 그려지고 조여지며 조준 완료 → ④ 흰 화면이 확 퍼져 히어로를 덮음
  * → ⑤ 흰 화면이 6줄 블라인드로 좌우 엇갈려 빠짐 → ⑥ Target. Track. Triumph.가 한 줄씩 올라옴
  * 흰색만 쓰는 장식용 애니메이션. 사이트에 처음 들어온 한 번만 재생하고 (다른 페이지에 갔다 돌아오면 생략), 움직임은 전부 hero-intro.css가 담당.
  * 덮개(.hero-intro)는 히어로(첫 화면, Recommend 위까지) 안에만 그린다. 끝나면 지운다.
  * 재생하는 동안은 페이지 스크롤을 막고, 끝나면 다시 스크롤할 수 있다.
  */
 const BAR_COUNT = 6;
+
+/*
+ * 소용돌이 날개 SWIRL_ARMS개: 가운데 빈 구멍(반지름 SWIRL_HOLE)에서 바깥으로 휘어 나가며 점점 굵어지는 흰 띠
+ * 좌표는 가운데가 (0,0)인 viewBox 기준. 띠 하나 = 바깥쪽 가장자리 나선 + 안쪽 가장자리 나선을 이은 모양
+ */
+const SWIRL_ARMS = 6;
+const SWIRL_HOLE = 14;
+const SWIRL_OUTER = 150;
+const SWIRL_SWEEP = 3.4; // 날개 하나가 휘어지는 정도 (라디안)
+
+function swirlArm(index) {
+  const start = (index / SWIRL_ARMS) * Math.PI * 2;
+  const edge = (t, widthSide) => {
+    const r = SWIRL_HOLE + (SWIRL_OUTER - SWIRL_HOLE) * t ** 1.3;
+    const width = 1 + 20 * t ** 1.1; // 바깥으로 갈수록 굵게
+    const a = start + t * SWIRL_SWEEP + (widthSide * width) / r;
+    return `${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`;
+  };
+  const steps = 24;
+  const outer = Array.from({ length: steps + 1 }, (_, i) => edge(i / steps, 0));
+  const inner = Array.from({ length: steps + 1 }, (_, i) => edge(1 - i / steps, 1));
+  return `M${outer.join(' L')} L${inner.join(' L')} Z`;
+}
+
+const SWIRL_PATHS = Array.from({ length: SWIRL_ARMS }, (_, i) => swirlArm(i));
 const LAST_ANIMATION = `hero-intro-bar${BAR_COUNT}`;
 // 애니메이션 끝 신호를 못 받았을 때(탭을 다른 데 두었다 오는 등)도 스크롤이 풀리도록 하는 안전 시간 (5.6초 + 여유)
 const SAFETY_UNLOCK_MS = 6500;
@@ -66,8 +91,11 @@ export default function HeroIntro() {
   return createPortal(
     <div className="hero-intro" aria-hidden="true" onAnimationEnd={handleAnimationEnd}>
       <div className="hero-intro__aim">
-        <span className="hero-intro__line hero-intro__line--h" />
-        <span className="hero-intro__line hero-intro__line--v" />
+        <svg className="hero-intro__swirl" viewBox="-150 -150 300 300">
+          {SWIRL_PATHS.map((d) => (
+            <path key={d} d={d} fill="#ffffff" />
+          ))}
+        </svg>
         <svg className="hero-intro__lens" viewBox="0 0 180 180">
           <circle
             className="hero-intro__lens-ring"

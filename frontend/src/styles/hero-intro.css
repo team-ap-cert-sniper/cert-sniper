@@ -1,7 +1,7 @@
 /*
  * 메인 히어로 인트로 (HeroIntro.jsx, 담당: 유다연) - 스파이 영화 오프닝 느낌
  * - 색은 흰색 하나. 탭을 연 뒤 메인에 처음 들어올 때 한 번만 재생 (--intro-time)
- * - 조준선 → 교차점 추적 → 렌즈 원 → 조준 완료 → 흰 화면 → 블라인드로 빠짐 → 문구 등장
+ * - 소용돌이가 돌며 조여 듦 → 가운데 구멍에 과녁(렌즈 원) → 조준 완료 → 흰 화면 → 블라인드로 빠짐 → 문구 등장
  * - 조준 완료 위치: 화면 가로 62% · 세로 45% (hero-intro-aim, hero-intro-flash의 62cqw 45cqh)
  * - 움직임 줄이기 설정: 인트로 없이 문구만 바로 보임
  */
@@ -36,29 +36,17 @@
   animation: hero-intro-aim var(--intro-time) cubic-bezier(0.7, 0, 0.25, 1) 1 both;
 }
 
-.hero-intro__line {
+/* 소용돌이: 조준 자리(가운데 빈 구멍)를 중심으로 빙글 돌며 화면 밖에서 조여 들어옴 */
+.hero-intro__swirl {
+  --swirl-size: 260cqmax;
   position: absolute;
-  background: #ffffff;
-  animation: hero-intro-line-h var(--intro-time) cubic-bezier(0.6, 0, 0.2, 1) 1 both;
-}
-
-/* 가로 조준선: 왼쪽 끝에서 오른쪽 끝까지 그어짐 */
-.hero-intro__line--h {
-  top: -1.5px;
-  left: -150cqw;
-  width: 300cqw;
-  height: 3px;
-  transform-origin: 0 50%;
-}
-
-/* 세로 조준선: 위에서 떨어짐 */
-.hero-intro__line--v {
-  top: -150cqh;
-  left: -1.5px;
-  width: 3px;
-  height: 300cqh;
-  transform-origin: 50% 0;
-  animation-name: hero-intro-line-v;
+  top: calc(var(--swirl-size) / -2);
+  left: calc(var(--swirl-size) / -2);
+  width: var(--swirl-size);
+  height: var(--swirl-size);
+  overflow: visible;
+  opacity: 0;
+  animation: hero-intro-swirl var(--intro-time) cubic-bezier(0.45, 0, 0.25, 1) 1 both;
 }
 
 /* 렌즈 원 */
@@ -151,61 +139,43 @@ body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
 
 @keyframes hero-intro-aim {
   0%,
-  14% {
-    transform: translate(30cqw, 62cqh);
-  }
-  24% {
-    transform: translate(74cqw, 28cqh);
-  }
-  32% {
-    transform: translate(52cqw, 52cqh);
-  }
-  38%,
   100% {
     transform: translate(62cqw, 45cqh);
   }
 }
 
-@keyframes hero-intro-line-h {
+/* 소용돌이: 나타나서 → 돌며 조여 들어오고(크게 → 제 크기) → 과녁이 잠기면 흩어지며 사라짐 */
+@keyframes hero-intro-swirl {
   0% {
-    opacity: 1;
-    transform: scaleX(0);
-  }
-  8%,
-  46% {
-    opacity: 1;
-    transform: scaleX(1);
-  }
-  50%,
-  100% {
     opacity: 0;
-    transform: scaleX(1);
+    transform: rotate(-160deg) scale(1.9);
   }
-}
-
-@keyframes hero-intro-line-v {
-  0%,
   6% {
     opacity: 1;
-    transform: scaleY(0);
   }
-  14%,
-  46% {
+  44% {
     opacity: 1;
-    transform: scaleY(1);
+    transform: rotate(30deg) scale(1);
   }
-  50%,
+  50% {
+    opacity: 0;
+    transform: rotate(60deg) scale(1.15);
+  }
   100% {
     opacity: 0;
-    transform: scaleY(1);
+    transform: rotate(60deg) scale(1.15);
   }
 }
 
 @keyframes hero-intro-lens {
   0%,
-  36% {
+  26% {
     opacity: 0;
     transform: scale(1.4);
+  }
+  34% {
+    opacity: 1;
+    transform: scale(1);
   }
   40%,
   44% {
@@ -226,7 +196,7 @@ body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
 
 @keyframes hero-intro-lens-draw {
   0%,
-  37% {
+  27% {
     stroke-dashoffset: 540;
   }
   44%,
@@ -237,7 +207,7 @@ body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
 
 @keyframes hero-intro-lens-spin {
   0%,
-  36% {
+  26% {
     transform: rotate(-90deg);
   }
   48%,
