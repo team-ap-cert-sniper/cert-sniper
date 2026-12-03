@@ -1,9 +1,10 @@
-import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useBlocker, useSearchParams } from 'react-router-dom';
 import { createInquiry } from '@/api/supportApi';
 import AlertModal from '@/components/common/AlertModal';
 import FieldError from '@/components/common/FieldError';
 import { INQUIRY_TYPES } from '@/constants/inquiry';
+import LeaveConfirmModal from '@/pages/Support/components/LeaveConfirmModal';
 import { PageHead } from '@/pages/Support/components/SupportParts';
 import SupportSelect from '@/pages/Support/components/SupportSelect';
 import { errorMessage } from '@/pages/Support/supportShared';
@@ -48,6 +49,21 @@ export default function InquiryFormSection() {
     setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
   const change = (e) => setField(e.target.name, e.target.value);
+
+  // 하나라도 입력했으면 다른 메뉴·페이지로 이동할 때 확인 팝업 (접수 후에는 폼이 비워져서 안 뜸)
+  const dirty = Boolean(form.inquiryType || form.title.trim() || form.content.trim());
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      dirty && (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search),
+  );
+
+  // 새로고침·탭 닫기는 브라우저 기본 확인창 (문구는 브라우저가 정함)
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const warn = (e) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -158,6 +174,9 @@ export default function InquiryFormSection() {
         </form>
       </div>
 
+      {blocker.state === 'blocked' && (
+        <LeaveConfirmModal onLeave={() => blocker.proceed()} onStay={() => blocker.reset()} />
+      )}
       {done && (
         <AlertModal
           message="문의가 접수되었습니다. 답변은 나의 문의 내역에서 확인할 수 있습니다."

@@ -28,6 +28,9 @@
   padding: 0.15em 0; /* 글자 윗부분 · 아랫부분이 mask 밖으로 잘리지 않게 여유 */
   font-size: clamp(40px, 14vw, 200px); /* 최소 80 → 40: 폰에서 단어가 잘리지 않게 */
   font-weight: 700;
+  /* 위 Target. Track. Triumph.와 같은 글꼴 (빗썸 고딕 Original, 굵게 + 기울임, main.css에서 불러옴) */
+  font-family: 'BithumbGothicOriginal', var(--font-family-plain);
+  font-style: italic;
   line-height: 1;
   letter-spacing: -0.02em;
   color: #1f2328;

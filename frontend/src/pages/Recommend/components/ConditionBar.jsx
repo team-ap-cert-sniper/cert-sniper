@@ -186,7 +186,13 @@ export default function ConditionBar({ profile, applied, open, onToggle, onSearc
 
   return (
     <section className="recommend-box condition-bar" data-reveal>
-      <div className="condition-bar__summary">
+      {/* 줄 아무 데나 눌러도 펼치고 접힘 (키보드는 오른쪽 버튼으로) */}
+      <div
+        className="condition-bar__summary"
+        onClick={(e) => {
+          if (!e.target.closest('button')) onToggle();
+        }}
+      >
         <div className="condition-bar__current">
           <span className="recommend-pill recommend-pill--pink">현재 선택 조건</span>
           <strong>{school}</strong>

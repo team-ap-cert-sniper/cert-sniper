@@ -175,7 +175,9 @@ export default function QualificationSearchModal({ initialQuery = '', onSelect, 
         <header className="qualification-search-modal__head">
           <h2 id="qualification-search-title">종목검색</h2>
           <button type="button" aria-label="닫기" onClick={onClose}>
-            ✕
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M3 3l10 10M13 3L3 13" />
+            </svg>
           </button>
         </header>
         <form className="qualification-search-modal__form" onSubmit={submit}>

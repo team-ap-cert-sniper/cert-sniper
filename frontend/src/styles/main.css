@@ -50,6 +50,7 @@ main:has(> .main-page) {
 .main-hero {
   --enter: 0;
   --exit: 0;
+  position: relative; /* 아래 하얀 선(::after) 기준 */
   display: grid;
   grid-template-columns: minmax(0, 1fr); /* 배너 한 칸이 화면 전체 (캘린더 · 오늘의 일정 사이드바 없음) */
   box-sizing: border-box;
@@ -58,6 +59,18 @@ main:has(> .main-page) {
   /* 다음 장면이 올라올 때 흐릿하게 사라짐 */
   opacity: calc(1 - var(--exit) * 0.9);
   transform: translateY(calc(var(--exit) * -40px));
+}
+
+/* 히어로 아래쪽 하얀 가로선 (화면 좌우 여백만큼 안쪽, 화면 아래에서 19% 위) */
+.main-hero::after {
+  content: '';
+  position: absolute;
+  right: var(--side-left);
+  bottom: 19vh;
+  left: var(--side-left);
+  height: 3px;
+  background: #ffffff;
+  /* 인트로가 나올 때는 Target. Track. Triumph.와 함께 왼쪽에서 오른쪽으로 그어짐 (hero-intro.css) */
 }
 
 .main-hero__banner {
@@ -95,6 +108,11 @@ main:has(> .main-page) {
   padding: 96px var(--side-left);
   opacity: calc(0.2 + var(--enter) * 0.8);
   transform: translateY(calc((1 - var(--enter)) * 80px));
+}
+
+/* 인기 자격증 제목 왼쪽 세로 막대는 메인에서만 숨김 (이은아님 trend.css는 그대로 두고 메인에서만 덮어씀) */
+.main-popular .trend-list__head h2::before {
+  display: none;
 }
 
 /*

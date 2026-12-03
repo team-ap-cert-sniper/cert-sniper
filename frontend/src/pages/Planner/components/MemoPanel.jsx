@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { deleteMemo, getMemo, saveMemo } from '@/api/memoApi';
 import { Skeleton, SkeletonGroup } from '@/components/common/Skeleton';
+import { TOOLS, readActiveTools, shortcutAria, shortcutText, shortcutTool } from '@/components/common/richTextTools';
 
 /** 메모 최대 글자 수 (서식을 뺀 글자 기준, 서버와 같음) */
 const MAX_LENGTH = 500;
@@ -8,37 +9,6 @@ const MAX_LENGTH = 500;
 const MAX_LINES = 30;
 const LINE_MESSAGE = `메모는 ${MAX_LINES}줄까지 쓸 수 있어요.`;
 const EMPTY_MEMO = { id: null, content_text: '', content_html: '', version: 0 };
-/** 맥이면 ⌘, 윈도우·그 밖이면 Ctrl 로 단축키를 받는다 */
-const IS_MAC =
-  typeof navigator !== 'undefined' &&
-  /mac|iphone|ipad/i.test(navigator.userAgentData?.platform ?? navigator.platform ?? '');
-
-/**
- * 서식 도구. code·shift: 단축키 (맥 ⌘ / 윈도우 Ctrl + 키, 목록은 Shift도 같이 — 구글 문서와 같은 키).
- * 한글 입력 중에도 되도록 글자가 아니라 키 자리(event.code)로 받는다
- */
-const TOOLS = [
-  { command: 'bold', label: 'B', title: '굵게', code: 'KeyB', key: 'B', shift: false },
-  { command: 'italic', label: 'I', title: '기울임', code: 'KeyI', key: 'I', shift: false },
-  { command: 'underline', label: 'U', title: '밑줄', code: 'KeyU', key: 'U', shift: false },
-  { command: 'insertUnorderedList', label: '•', title: '글머리 기호', code: 'Digit8', key: '8', shift: true },
-  { command: 'insertOrderedList', label: '1.', title: '번호 매기기', code: 'Digit7', key: '7', shift: true },
-];
-
-/** 말풍선에 보여 줄 단축키 글자 (맥 '⌘⇧8', 윈도우 'Ctrl+Shift+8') */
-const shortcutText = (tool) =>
-  IS_MAC ? `⌘${tool.shift ? '⇧' : ''}${tool.key}` : `Ctrl+${tool.shift ? 'Shift+' : ''}${tool.key}`;
-
-/** 스크린 리더용 단축키 표기 (aria-keyshortcuts) */
-const shortcutAria = (tool) => `${IS_MAC ? 'Meta' : 'Control'}+${tool.shift ? 'Shift+' : ''}${tool.key}`;
-
-/** 커서(선택한 글자)에 지금 적용된 서식 목록. 커서가 메모 칸 밖이면 null (표시를 그대로 둔다) */
-function readActiveTools(editor) {
-  const selection = window.getSelection();
-  if (!editor || !selection?.rangeCount || !editor.contains(selection.anchorNode)) return null;
-  return TOOLS.filter((tool) => document.queryCommandState(tool.command)).map((tool) => tool.command);
-}
-
 /** 서버와 같은 방식으로 센 글자: 서식·줄바꿈을 빼고 공백은 하나로 */
 const plainText = (element) => (element?.innerText ?? '').replace(/\s+/g, ' ').trim();
 
@@ -281,9 +251,7 @@ export default function MemoPanel({ targetExamId, name }) {
 
   /** 서식 단축키: 맥은 ⌘, 윈도우는 Ctrl (다른 쪽 키나 Alt가 같이 눌리면 무시) */
   const handleShortcut = (event) => {
-    const mod = IS_MAC ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
-    if (!mod || event.altKey) return;
-    const tool = TOOLS.find((t) => t.code === event.code && t.shift === event.shiftKey);
+    const tool = shortcutTool(event);
     if (!tool) return;
     // 브라우저 기본 동작(굵게 등)과 겹쳐서 두 번 바뀌지 않게 막고 직접 적용
     event.preventDefault();

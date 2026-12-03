@@ -174,7 +174,7 @@ export default function PassStoryDetailPage() {
                     </Link>
                   )}
                   <button type="button" className="btn btn--danger" onClick={() => setModal('delete')}>
-                    삭제
+                    🗑 삭제
                   </button>
                 </>
               )}

@@ -7,7 +7,7 @@
  */
 
 .hero-intro,
-.main-hero__words {
+.main-hero {
   --intro-time: 5.6s;
 }
 
@@ -371,6 +371,26 @@ body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
   }
 }
 
+/* 히어로 아래 흰 선: Triumph.까지 다 올라온 뒤(84%), 로딩 바처럼 왼쪽에서 오른쪽으로 그어짐 (약 0.9초) */
+body:has(> .hero-intro) .main-hero::after {
+  animation: hero-intro-underline var(--intro-time) cubic-bezier(0.45, 0, 0.25, 1) 1 both;
+}
+
+@keyframes hero-intro-underline {
+  0%,
+  84% {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
 @keyframes hero-intro-word1 {
   0%,
   66% {
@@ -421,7 +441,8 @@ body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
     display: none;
   }
 
-  body:has(> .hero-intro) .main-hero__words span {
+  body:has(> .hero-intro) .main-hero__words span,
+  body:has(> .hero-intro) .main-hero::after {
     animation: none;
   }
 }

@@ -19,9 +19,9 @@ import {
 import { formatDate } from '@/utils/date';
 import iconArrowSmall from '@/pages/Support/assets/arrow-small.svg';
 import iconBack from '@/pages/Support/assets/back.svg';
-import iconCheckWhite from '@/pages/Support/assets/check-white.svg';
+import iconCheck from '@/pages/Support/assets/check-ink.svg';
 import iconCompose from '@/pages/Support/assets/compose.svg';
-import iconComposeWhite from '@/pages/Support/assets/compose-white.svg';
+import iconComposeInk from '@/pages/Support/assets/compose-ink.svg';
 import iconFaqBook from '@/pages/Support/assets/faq-book.svg';
 import iconHelpChat from '@/pages/Support/assets/help-chat.svg';
 import iconAnswer from '@/pages/Support/assets/inquiry-answer.svg';
@@ -259,7 +259,7 @@ function InquiryDetail({ inquiryId, onBack, onWrite }) {
                   answered ? 'support-status support-status--answered' : 'support-status support-status--waiting'
                 }
               >
-                {answered ? <img src={iconCheckWhite} alt="" /> : <span className="support-pill__dot" />}
+                {answered ? <img src={iconCheck} alt="" /> : <span className="support-pill__dot" />}
                 {INQUIRY_STATUS[inquiry.status] ?? inquiry.status}
               </span>
             </div>
@@ -303,8 +303,8 @@ function InquiryDetail({ inquiryId, onBack, onWrite }) {
           <img src={iconListDark} alt="" />
           목록으로 돌아가기
         </button>
-        <button type="button" className="support-btn support-btn--plum" onClick={onWrite}>
-          <img src={iconComposeWhite} alt="" />
+        <button type="button" className="support-btn support-btn--primary" onClick={onWrite}>
+          <img src={iconComposeInk} alt="" />
           추가 문의 작성하기
         </button>
       </div>

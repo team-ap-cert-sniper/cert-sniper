@@ -127,6 +127,16 @@
   color: var(--ps-danger);
 }
 
+.mypage .withdraw-submit {
+  border: 1px solid var(--ps-danger);
+  font-weight: 700;
+}
+
+.mypage .withdraw-submit:disabled {
+  border-color: var(--ps-ink-sub);
+  color: var(--ps-ink-sub);
+}
+
 .ps .btn:disabled,
 .mypage .btn:disabled {
   opacity: 0.5;
@@ -269,21 +279,52 @@
 }
 
 .ps-toolbar input:not([type='checkbox']) {
-  border-radius: 9999px;
   padding-left: 20px;
 }
 
+/* 검색 칸 · 검색 버튼 · 탭 글자를 같은 크기·굵기로 */
+.ps-toolbar input:not([type='checkbox']),
+.ps-toolbar .btn {
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.ps-toolbar form .btn {
+  padding: 0 24px;
+  background: var(--ps-pink);
+  color: var(--ps-ink);
+}
+
+/* 전체 보기 | 내가 쓴 글 보기: 배경 없이 글자만, 고른 쪽은 분홍 글자 */
 .ps-toolbar__tabs {
   display: flex;
-  gap: 8px;
+  align-items: center;
   margin-left: auto;
 }
 
 .ps-toolbar__tabs .btn {
-  padding: 12px 18px;
-  font-size: 17px;
+  position: relative;
+  padding: 8px 16px;
   background: transparent;
-  border: 1px solid var(--ps-line);
+  color: var(--ps-ink);
+}
+
+/* .ps .btn[aria-pressed]의 분홍 배경을 지움. 연분홍 글자는 흰 배경에서 안 보여 진한 자주로 */
+.ps .ps-toolbar__tabs .btn[aria-pressed='true'] {
+  background: transparent;
+  color: var(--ps-plum);
+  font-weight: 700;
+}
+
+.ps-toolbar__tabs .btn + .btn::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 1px;
+  height: 18px;
+  background: var(--ps-ink);
+  transform: translateY(-50%);
 }
 
 .ps-cards {
@@ -355,11 +396,12 @@
 }
 
 /* 등급 대시보드 */
-.rank-dashboard__title {
+/* .ps h2 { margin: 0 }보다 우선하도록 .ps를 붙임. 아래 간격 = 상자 위 여백(24px) */
+.ps .rank-dashboard__title {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 16px;
+  margin-bottom: 24px;
   font-size: 15px;
   font-weight: 500;
 }
@@ -425,7 +467,7 @@
 }
 
 .rank-dashboard__info p {
-  margin: 6px 0 10px;
+  margin: 12px 0;
   font-size: 14px;
   color: var(--ps-ink-sub);
 }
@@ -448,7 +490,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   padding: 18px 8px;
   border: 2px solid transparent;
   border-radius: var(--ps-radius);
@@ -558,6 +600,54 @@
   line-height: 1.8;
   word-break: keep-all;
   overflow-wrap: anywhere; /* 띄어쓰기 없는 긴 글이 박스를 넘지 않게 */
+}
+
+.pass-story-body p {
+  margin: 0;
+}
+
+.pass-story-body :is(ul, ol) {
+  margin: 0;
+  padding-left: 22px;
+}
+
+/* 작성 화면 본문 서식 입력 칸 (도구 버튼은 플래너 메모와 같은 planner-memo__tool) */
+.ps-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* 플래너 변수(--planner-*)는 .planner 안에만 있어서 여기서 채움 (없으면 버튼 배경·글자가 사라짐) */
+.ps-editor {
+  --planner-pill: #fff;
+  --planner-pill-line: var(--ps-field);
+  --planner-ink: var(--ps-ink);
+}
+
+.ps-editor .planner-memo__tool {
+  border: 1px solid var(--ps-line);
+}
+
+.ps-editor .planner-memo__tool.is-active {
+  border-color: #ebc7d6;
+  background: #ebc7d6;
+  color: var(--ps-ink);
+}
+
+.ps-editor__area {
+  min-height: 280px;
+  padding: 12px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--ps-radius-sm);
+  background: var(--ps-field);
+  color: var(--ps-ink);
+  outline: none;
+}
+
+.ps-editor__area:focus {
+  border-color: var(--ps-pink);
+  background: #fff;
 }
 
 .ps-detail__actions {

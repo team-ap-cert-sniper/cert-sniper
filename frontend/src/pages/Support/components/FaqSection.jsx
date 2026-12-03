@@ -4,7 +4,7 @@ import FAQ_ITEMS from '@/pages/Support/components/faqData';
 import { PageHead } from '@/pages/Support/components/SupportParts';
 import iconArrow from '@/pages/Support/assets/arrow-right.svg';
 import iconChevron from '@/pages/Support/assets/faq-chevron.svg';
-import iconHelp from '@/pages/Support/assets/faq-help.svg';
+import iconHelp from '@/pages/Support/assets/faq-help-ink.svg';
 
 // CS-03 FAQ: 질문을 누르면 답변이 펼쳐지고, 다시 누르면 접힘. ?faq=번호로 들어오면 그 질문을 펼침
 export default function FaqSection() {

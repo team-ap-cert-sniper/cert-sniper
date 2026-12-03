@@ -6,13 +6,14 @@ import { recommend, recommendByCondition } from '@/api/recommendationApi';
 import { getMyProfile } from '@/api/userApi';
 import AlertModal from '@/components/common/AlertModal';
 import EmptyState from '@/components/common/EmptyState';
+import { SkeletonGroup } from '@/components/common/Skeleton';
 import { errorMessage } from '@/components/passstory/utils';
 import useReveal from '@/hooks/useReveal';
 import TrendList from '@/components/qualification/TrendList';
 import ConditionBar from '@/pages/Recommend/components/ConditionBar';
 import PassStoryPreview from '@/pages/Recommend/components/PassStoryPreview';
 import RecommendCarousel from '@/pages/Recommend/components/RecommendCarousel';
-import RecommendSkeleton from '@/pages/Recommend/components/RecommendSkeleton';
+import RecommendSkeleton, { StoryPreviewSkeleton } from '@/pages/Recommend/components/RecommendSkeleton';
 import '@/styles/recommend.css';
 
 const STORY_COUNT = 3;
@@ -40,7 +41,8 @@ export default function RecommendPage() {
   const [majorResult, setMajorResult] = useState(null);
   const [result, setResult] = useState(null);
   const [applied, setApplied] = useState(null);
-  const [stories, setStories] = useState([]);
+  // null: 불러오는 중
+  const [stories, setStories] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [conditionError, setConditionError] = useState('');
   const [searching, setSearching] = useState(false);
@@ -73,7 +75,9 @@ export default function RecommendPage() {
       .then((data) => {
         if (!ignore) setStories(data.items);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!ignore) setStories([]);
+      });
     return () => {
       ignore = true;
     };
@@ -152,23 +156,29 @@ export default function RecommendPage() {
           )}
         </>
       )}
+      {/* 처음 불러오는 동안은 위 스켈레톤이 이 두 칸 자리까지 잡고 있음 */}
+      {(result || loadError) && (
+        <>
+          <div className="recommend-box" data-reveal>
+            <TrendList layout="cards" />
+          </div>
 
-      <div className="recommend-box" data-reveal>
-        <TrendList layout="cards" />
-      </div>
-
-      <section className="recommend-box recommend__section" data-reveal>
-        <div className="recommend__section-head">
-          <h2>합격수기</h2>
-          <Link to="/pass-stories">합격수기 보러 가기</Link>
-        </div>
-        {stories.length === 0 ? (
-          <EmptyState message="아직 등록된 합격수기가 없습니다." />
-        ) : (
-          <PassStoryPreview stories={stories} />
-        )}
-        <p className="recommend__note">자격증 합격 수기 최신순으로 표시 (내용 50자 이하 중략)</p>
-      </section>
+          <section className="recommend-box recommend__section" data-reveal>
+            <div className="recommend__section-head">
+              <h2>합격수기</h2>
+              <Link to="/pass-stories">합격수기 보러 가기</Link>
+            </div>
+            {stories === null && (
+              <SkeletonGroup>
+                <StoryPreviewSkeleton />
+              </SkeletonGroup>
+            )}
+            {stories?.length === 0 && <EmptyState message="아직 등록된 합격수기가 없습니다." />}
+            {stories?.length > 0 && <PassStoryPreview stories={stories} />}
+            <p className="recommend__note">자격증 합격 수기 최신순으로 표시 (내용 50자 이하 중략)</p>
+          </section>
+        </>
+      )}
 
       {alert && <AlertModal message={alert} onClose={() => setAlert('')} />}
     </section>

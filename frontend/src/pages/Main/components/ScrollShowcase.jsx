@@ -14,6 +14,9 @@ const STEPS = [
     demo: 'recommend',
     to: '/recommend',
     align: 'right',
+    // 스크롤하는 동안 카드가 4번 넘어감: 한 바퀴(3번) + 1/3바퀴, 네 번째 카드가 가운데 멈춘 자리에서 끝
+    scrubLoops: 4 / 3 + 0.04,
+    scrubEnd: 0.5,
   },
   {
     word: 'Planner',
@@ -21,7 +24,6 @@ const STEPS = [
     desc: '자유롭게 세우는 나만의 학습 계획',
     card: 'AI에게 플래너를 부탁하고 다이어리 페이지로 넘어가는 애니메이션',
     demo: 'planner',
-    scrub: [0.95, 0.35], // 화면에 들어오면서 시작해 가운데를 지나서까지 넓게 천천히 채워짐
     to: '/planner',
     align: 'left',
   },
@@ -31,7 +33,6 @@ const STEPS = [
     desc: '먼저 합격한 사람들의 이야기',
     card: '합격수기를 작성하고 저격 등급이 올라가는 화면',
     demo: 'story',
-    scrub: [0.95, 0.35], // 화면에 들어오면서 시작해 가운데를 지나서까지 넓게 천천히 채워짐
     to: '/pass-stories',
     align: 'right',
   },
@@ -41,55 +42,26 @@ const MIN_OPACITY = 0.12;
 
 /*
  * 스크롤하는 만큼 애니메이션이 진행됨 (멈추면 멈추고, 위로 올리면 거꾸로)
- * 장면 i의 10초 흐름(ShowcaseDemos)을 진행도 i - 시작에서 시작해 i + 끝에서 다 채움
- * (장면마다 STEPS의 scrub: [시작, 끝], 없으면 SCRUB_START · SCRUB_END)
- * 스크롤 바퀴가 툭툭 끊겨도 부드럽도록, 보여 주는 지점이 스크롤 위치를 SCRUB_FOLLOW 비율씩 따라감
+ * 장면 i는 진행도 i - SCRUB_START에서 시작해 i + SCRUB_END에서 끝 장면에 멈춤
+ * 끝 부분(한 바퀴의 SCRUB_MAX 이후)은 처음으로 돌아가려고 사라지는 구간이라 쓰지 않음
+ * 로딩 스피너처럼 짧게 계속 도는 움직임(SCRUB_MIN_MS 미만)은 그대로 돌게 둠
  */
-const SCRUB_START = 0.65;
-const SCRUB_END = 0.05;
-const SCRUB_FOLLOW = 0.08;
-const TIMELINE_MS = 10000;
+const SCRUB_START = 0.55;
+const SCRUB_END = 0.35;
+const SCRUB_MAX = 0.92;
+const SCRUB_MIN_MS = 2000;
 
-/*
- * 맞춤 자격증 추천: 카드 3장이 동그란 고리 위에 120도씩 놓여 있음 (가운데 + 양옆)
- * 스크롤할 때만 돎 (가만히 있으면 안 움직임). 멈췄다 넘어가지 않고 스크롤하는 만큼 계속 부드럽게 돎:
- * 화면 한 장 내리면 REC_TURNS칸. 왼쪽 카드는 가운데 카드 뒤로 작게 돌아서 오른쪽으로 감 (위로 스크롤하면 거꾸로)
- */
-const REC_TURNS = 1.6;
-const REC_RADIUS = 46; // 고리 반지름 (카드 폭의 %): 양옆 자리가 가운데서 약 40% → 돌 때도 카드끼리 겹쳐 붙어 있음
-
-// 스크롤 진행 → 몇 칸 돌았는지 (화면 맨 위 장면일 때 정보처리기사가 가운데)
-const recStep = (progress) => progress * REC_TURNS;
-
-function flowRecommend(card, step) {
-  const cards = card?.querySelectorAll('.demo-rec__card');
-  if (!cards?.length) return;
-  const slot = 360 / cards.length;
-  let front = 0;
-  let best = -1;
-  cards.forEach((el, i) => {
-    const theta = ((i - step) * slot * Math.PI) / 180; // 0 = 맨 앞, ±120도 = 양옆, 180도 = 가운데 카드 뒤
-    const depth = (Math.cos(theta) + 1) / 2; // 1 = 맨 앞, 0 = 맨 뒤
-    el.style.transform = `translateX(${Math.sin(theta) * REC_RADIUS}%) scale(${0.78 + depth * 0.22})`;
-    el.style.opacity = String(0.3 + 0.7 * depth ** 0.6);
-    el.style.zIndex = String(Math.round(depth * 10));
-    if (depth > best) {
-      best = depth;
-      front = i;
-    }
-  });
-  card.querySelectorAll('.demo-rec__dot').forEach((dot, i) => dot.classList.toggle('is-on', i === front));
-}
-
-// 장면 애니메이션을 멈춘 채로 흐름의 fraction(0~1) 지점을 보여 줌 (계속 도는 움직임은 건드리지 않음)
-function scrubDemo(card, fraction) {
+// 장면 애니메이션을 스크롤 진행(0~1)에 맞춰 멈춘 채로 그 지점을 보여 줌
+// loops: 끝없이 반복되는 장면(추천 카드)은 진행 0~1 동안 몇 바퀴 돌지
+function scrubDemo(card, fraction, loops) {
   card
     ?.querySelector('.demo')
     ?.getAnimations({ subtree: true })
     .forEach((animation) => {
-      if (animation.effect?.getTiming().iterations === Infinity) return;
+      const duration = Number(animation.effect?.getTiming().duration) || 0;
+      if (duration < SCRUB_MIN_MS) return;
       if (animation.playState !== 'paused') animation.pause();
-      animation.currentTime = fraction * TIMELINE_MS;
+      animation.currentTime = fraction * (loops ?? SCRUB_MAX) * duration;
     });
 }
 // 마지막 단어가 사라지는 속도: 마지막 장면을 0.4화면(1 / 2.5) 지나면 완전히 사라짐
@@ -98,8 +70,17 @@ const LAST_FADE_SPEED = 2.5;
 const OVERLAP_VISIBLE = 0.3;
 // 이보다 흐린(거의 사라진) 카드는 반투명 영역에서 뺌
 const MIN_CARD_OPACITY = 0.05;
-// 플래너 · 합격 후기 애니메이션에서 실제로 떠 있는 흰 카드들 (장면 바탕은 투명이라 카드만 반투명 영역으로)
-const FLOATING_CARDS = '.demo-card';
+// 플래너 · 합격 후기 애니메이션에서 실제로 떠 있는 흰 카드들 (장면 바탕은 투명이라 카드만 구멍으로)
+const FLOATING_CARDS = [
+  '.demo-plan__form',
+  '.demo-plan__loading',
+  '.demo-plan__top',
+  '.demo-plan__timeline',
+  '.demo-story__form',
+  '.demo-story__rank',
+  '.demo-story__item',
+  '.demo-story__popup',
+].join(',');
 
 // 부모 장면이 사라지는 중이면 카드도 흐려지므로, 카드부터 애니메이션 카드까지 투명도를 곱해서 봄
 function visibleOpacity(el, root) {
@@ -192,20 +173,17 @@ export default function ScrollShowcase() {
     let frame = 0;
     const lastIndex = STEPS.length - 1;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const shown = []; // 장면마다 지금 보여 주는 지점 (스크롤 위치를 부드럽게 따라감)
-    let recScroll = null; // 회전목마의 스크롤 몫 (부드럽게 따라감)
+    const lastFraction = []; // 장면마다 지난번 진행 (같으면 다시 넣지 않음)
 
     const scrubAll = (progress) => {
       if (reduceMotion) return;
       cardRefs.current.forEach((card, i) => {
-        const [start, end] = STEPS[i].scrub ?? [SCRUB_START, SCRUB_END];
-        const target = Math.min(Math.max((progress - (i - start)) / (start + end), 0), 1);
-        const prev = shown[i];
-        let next = prev === undefined ? target : prev + (target - prev) * SCRUB_FOLLOW;
-        if (Math.abs(target - next) < 0.001) next = target;
-        if (next === prev) return;
-        shown[i] = next;
-        scrubDemo(card, next);
+        const end = STEPS[i].scrubEnd ?? SCRUB_END;
+        const fraction = Math.min(Math.max((progress - (i - SCRUB_START)) / (SCRUB_START + end), 0), 1);
+        const rounded = Math.round(fraction * 1000) / 1000;
+        if (lastFraction[i] === rounded) return;
+        lastFraction[i] = rounded;
+        scrubDemo(card, rounded, STEPS[i].scrubLoops);
       });
     };
 
@@ -215,10 +193,6 @@ export default function ScrollShowcase() {
       const progress = -root.getBoundingClientRect().top / window.innerHeight;
       const current = Math.min(Math.max(Math.round(progress), 0), lastIndex);
       scrubAll(progress);
-      if (!reduceMotion) {
-        recScroll = recScroll === null ? progress : recScroll + (progress - recScroll) * SCRUB_FOLLOW;
-        flowRecommend(cardRefs.current[0], recStep(recScroll));
-      }
       wordRefs.current.forEach((el, i) => {
         if (!el) return;
         const distance = Math.abs(progress - i);

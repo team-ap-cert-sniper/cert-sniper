@@ -1125,13 +1125,23 @@ html.is-planner-page body {
   display: none;
 }
 
+/* 한글 사자성어는 크게(22px), 아래 한자는 작게(13px) */
 .planner-today .daily-quote__idiom {
-  font-size: 15px;
+  font-size: 22px;
   font-weight: 600;
+  line-height: 1.3;
+}
+
+/* 사자성어 글자와 뜻은 히피체 (fonts.css) */
+.daily-quote__idiom,
+.daily-quote__meaning {
+  font-family: 'Hippie', var(--font-family);
 }
 
 .planner-today .daily-quote__idiom span {
   display: block;
+  margin-top: 2px;
+  font-size: 13px;
 }
 
 .planner-today .daily-quote__meaning {

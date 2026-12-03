@@ -1,14 +1,15 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useBlocker, useNavigate, useParams } from 'react-router-dom';
 import { getOptions } from '@/api/optionApi';
 import { createPassStory, getPassStory, updatePassStory } from '@/api/passStoryApi';
-import ConfirmModal from '@/components/common/ConfirmModal';
 import FieldError from '@/components/common/FieldError';
 import Loading from '@/components/common/Loading';
 import SearchSelect from '@/components/common/SearchSelect';
 import HiddenNotice from '@/components/passstory/HiddenNotice';
+import LeaveModal from '@/pages/PassStory/components/LeaveModal';
 import { ATTEMPT_LABELS, EXAMINEE_BASE_LABELS, PREP_PERIOD_LABELS } from '@/components/passstory/labels';
-import { errorMessage, htmlToText, textToHtml } from '@/components/passstory/utils';
+import StoryEditor from '@/components/passstory/StoryEditor';
+import { errorMessage, htmlToText } from '@/components/passstory/utils';
 import { toDateString } from '@/utils/date';
 import '@/styles/passstory.css';
 
@@ -17,7 +18,8 @@ const MAX_SCORE = 1500;
 const EMPTY_FORM = {
   jmcd: '',
   jmfldnm: '',
-  text: '',
+  text: '', // 서식을 뺀 글자 (빈 글 확인용)
+  body: '', // 서식 HTML (서버로 보냄)
   examinee_base: '',
   prep_period: '',
   attempt_band: '',
@@ -82,7 +84,9 @@ export default function PassStoryFormPage() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [savedForm, setSavedForm] = useState(EMPTY_FORM); // 불러온(처음) 내용. 이것과 다르면 나갈 때 확인
+  const saved = useRef(false); // 저장에 성공해 이동할 때는 막지 않음
+  const [initialBody, setInitialBody] = useState(''); // 본문 입력 칸에 처음 채울 HTML
   const [yesterday] = useState(() => toDateString(Date.now() - 86400000));
 
   useEffect(() => {
@@ -97,25 +101,41 @@ export default function PassStoryFormPage() {
           setLoadError('관리자 검토 결과가 나온 뒤에 수정할 수 있습니다.');
           return;
         }
-        setForm({
+        const next = {
           jmcd: s.jmcd,
           jmfldnm: s.jmfldnm,
           text: htmlToText(s.body),
+          body: s.body,
           examinee_base: s.examinee_base ?? '',
           prep_period: s.prep_period ?? '',
           attempt_band: s.attempt_band ?? '',
           textbook_name: s.textbook_name ?? '',
           pass_score: s.pass_score ?? '',
           exam_date: s.exam_date ?? '',
-        });
+        };
+        setForm(next);
+        setSavedForm(next);
+        setInitialBody(s.body);
         setStatus(s.status);
         setLoaded(true);
       })
       .catch((e) => setLoadError(errorMessage(e)));
   }, [id, isEdit]);
 
+  // 바뀐 내용이 있으면 뒤로가기·다른 메뉴 이동을 막고 확인 팝업
+  const dirty = loaded && JSON.stringify(form) !== JSON.stringify(savedForm);
+  const blocker = useBlocker(() => dirty && !saved.current);
+
+  // 새로고침·탭 닫기는 브라우저 기본 확인창 (내용은 브라우저가 정함)
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const warn = (e) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
   const set = (key) => (value) => setForm((f) => ({ ...f, [key]: value }));
-  const bodyHtml = textToHtml(form.text);
+  const bodyHtml = form.text.trim() ? form.body : '';
 
   const submit = async (e) => {
     e.preventDefault();
@@ -152,9 +172,11 @@ export default function PassStoryFormPage() {
     try {
       if (isEdit) {
         await updatePassStory(id, request);
+        saved.current = true;
         navigate(`/pass-stories/${id}`);
       } else {
         const result = await createPassStory(request);
+        saved.current = true;
         navigate('/pass-stories', { state: result.ranked_up ? { rankUp: result } : null });
       }
     } catch (err) {
@@ -283,13 +305,18 @@ export default function PassStoryFormPage() {
             </div>
 
             <div className="ps-field">
-              <label htmlFor="ps-body" className="ps-field__label">
+              <span id="ps-body-label" className="ps-field__label">
                 <span className="ps-required">생생한 합격 후기 내용</span>
+                {/* 서버는 서식 태그까지 포함해 1500자로 저장하므로 HTML 길이로 셈 */}
                 <small>
                   {bodyHtml.length} / {MAX_BODY}자
                 </small>
-              </label>
-              <textarea id="ps-body" rows={10} value={form.text} onChange={(e) => set('text')(e.target.value)} />
+              </span>
+              <StoryEditor
+                initialHtml={initialBody}
+                labelledBy="ps-body-label"
+                onChange={(html, text) => setForm((f) => ({ ...f, body: html, text }))}
+              />
               <FieldError message={fieldErrors.text} />
             </div>
 
@@ -300,23 +327,18 @@ export default function PassStoryFormPage() {
 
           {submitError && <p className="field-error">{submitError}</p>}
           <div className="ps-form__actions">
-            <button type="button" className="btn" onClick={() => setConfirmCancel(true)}>
+            <button type="button" className="btn" onClick={() => navigate(-1)}>
               취소
             </button>
             <button type="submit" className="btn btn--primary" disabled={submitting}>
-              ✓ {!isEdit ? '등록하기' : status === 'HIDDEN' ? '수정완료' : '수정하기'}
+              {!isEdit ? '✓ 등록하기' : status === 'HIDDEN' ? '✎ 수정완료' : '✎ 수정하기'}
             </button>
           </div>
         </form>
       </div>
 
-      {confirmCancel && (
-        <ConfirmModal
-          message="작성 중인 글은 저장되지 않습니다. 나갈까요?"
-          confirmText="나가기"
-          onConfirm={() => navigate(-1)}
-          onCancel={() => setConfirmCancel(false)}
-        />
+      {blocker.state === 'blocked' && (
+        <LeaveModal isEdit={isEdit} onLeave={() => blocker.proceed()} onStay={() => blocker.reset()} />
       )}
     </section>
   );

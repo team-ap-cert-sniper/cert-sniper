@@ -76,7 +76,7 @@ export default function MyPostTab() {
         <PostSection key="hidden" hidden emptyMessage="숨김 처리된 글이 없습니다." />
       ) : (
         <PostSection key="public" hidden={false} emptyMessage="공개 중인 합격수기가 없습니다.">
-          <Link to="/pass-stories/new">합격수기 쓰러 가기</Link>
+          <Link to="/pass-stories/new">✎ 합격수기 쓰러 가기</Link>
         </PostSection>
       )}
     </section>
