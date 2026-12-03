@@ -21,7 +21,7 @@ const STEPS = [
     desc: '자유롭게 세우는 나만의 학습 계획',
     card: 'AI에게 플래너를 부탁하고 다이어리 페이지로 넘어가는 애니메이션',
     demo: 'planner',
-    scrub: [0.85, -0.15], // 화면에 들어오면서 시작해 가운데 오기 조금 전에 다 끝남
+    scrub: [0.95, 0.35], // 화면에 들어오면서 시작해 가운데를 지나서까지 넓게 천천히 채워짐
     to: '/planner',
     align: 'left',
   },
@@ -31,7 +31,7 @@ const STEPS = [
     desc: '먼저 합격한 사람들의 이야기',
     card: '합격수기를 작성하고 저격 등급이 올라가는 화면',
     demo: 'story',
-    scrub: [0.85, -0.15], // 화면에 들어오면서 시작해 가운데 오기 조금 전에 다 끝남
+    scrub: [0.95, 0.35], // 화면에 들어오면서 시작해 가운데를 지나서까지 넓게 천천히 채워짐
     to: '/pass-stories',
     align: 'right',
   },
@@ -47,26 +47,19 @@ const MIN_OPACITY = 0.12;
  */
 const SCRUB_START = 0.65;
 const SCRUB_END = 0.05;
-const SCRUB_FOLLOW = 0.14;
+const SCRUB_FOLLOW = 0.08;
 const TIMELINE_MS = 10000;
 
 /*
  * 맞춤 자격증 추천: 카드 3장이 동그란 고리 위에 120도씩 놓여 있음 (가운데 + 양옆)
- * 스크롤할 때만 돎 (가만히 있으면 안 움직임). 화면을 1/REC_STEPS장 내릴 때마다 한 칸씩:
- * 앞 · 뒤는 제자리에 멈춰 있고 가운데 REC_MOVE 구간에서 빠르게 돎
- * 왼쪽 카드는 바깥으로 빠지지 않고 가운데 카드 뒤로 작게 돌아서 오른쪽으로 감 (위로 스크롤하면 거꾸로)
+ * 스크롤할 때만 돎 (가만히 있으면 안 움직임). 멈췄다 넘어가지 않고 스크롤하는 만큼 계속 부드럽게 돎:
+ * 화면 한 장 내리면 REC_TURNS칸. 왼쪽 카드는 가운데 카드 뒤로 작게 돌아서 오른쪽으로 감 (위로 스크롤하면 거꾸로)
  */
-const REC_STEPS = 3;
-const REC_MOVE = 0.4;
+const REC_TURNS = 1.6;
 const REC_RADIUS = 65; // 고리 반지름 (카드 폭의 %): 양옆 자리가 가운데서 약 56% 떨어짐
 
-// 스크롤 진행 → 몇 칸 돌았는지 (정수 근처에서는 멈춰 있고, 사이에서 빠르게 돎)
-function recStep(progress) {
-  const raw = progress * REC_STEPS;
-  const base = Math.floor(raw);
-  const t = Math.min(Math.max((raw - base - (1 - REC_MOVE) / 2) / REC_MOVE, 0), 1);
-  return base + t * t * (3 - 2 * t);
-}
+// 스크롤 진행 → 몇 칸 돌았는지 (화면 맨 위 장면일 때 정보처리기사가 가운데)
+const recStep = (progress) => progress * REC_TURNS;
 
 function flowRecommend(card, step) {
   const cards = card?.querySelectorAll('.demo-rec__card');

@@ -1,6 +1,6 @@
 /*
  * 메인 페이지 (VIEW-01, 담당: 유다연)
- * 구성: ① 히어로(Target. Track. Triumph. + 조준경 인트로) → ② 스크롤 애니메이션(ScrollShowcase, main-showcase.css) → ③ 인기 자격증
+ * 구성: ① 히어로(Target. Track. Triumph. + 다트 → 과녁 마크 애니메이션) → ② 스크롤 애니메이션(ScrollShowcase, main-showcase.css) → ③ 인기 자격증
  * 히어로는 아래로 내려갈 때 흐려지고, 인기 자격증은 들어올 때 진해진다. (--enter, --exit: useScrollScene이 0 ~ 1로 넣어 줌)
  * 다른 팀원 부품(TrendList)은 파일을 고치지 않고 이 파일 안에서만 모양을 잡는다.
  */

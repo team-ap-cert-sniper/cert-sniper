@@ -1,454 +1,217 @@
 /*
- * 메인 히어로 인트로 (HeroIntro.jsx, 담당: 유다연) - 스파이 영화 오프닝 느낌
- * - 색: 연분홍 바탕 + 가운데 흰 원에서 뻗는 얇은 흰 소용돌이 + 원 안 자줏빛 과녁 → 흰 화면. 탭을 연 뒤 메인에 처음 들어올 때 한 번만 재생 (--intro-time)
- * - 소용돌이가 서서히 나타나 돌며 조여 듦 → 가운데 빛 안에 과녁 → 조준 완료 → 가운데서 하얗게 번짐 → 블라인드로 빠짐 → 문구 등장
- * - 조준 완료 위치: 화면 가로 62% · 세로 45% (hero-intro-aim, hero-intro-flash의 62cqw 45cqh)
- * - 움직임 줄이기 설정: 인트로 없이 문구만 바로 보임
+ * 메인 히어로 애니메이션 (HeroIntro.jsx, 담당: 유다연)
+ * - 헤더 · 스크롤 진행 바는 덮지 않고 첫 화면(히어로 배너) 안에서만 진행. 메인 페이지에 들어올 때마다 재생
+ * - 글자가 한 줄씩 올라옴 → 흰 다트가 떨어짐 → 가로선이 올라오며 다트가 돌며 박혀 들어감 → 위에서 본 과녁 마크로 바뀌어 남음
+ * - 흐름 전체 --hero-time 기준 %로 맞춤. 움직임 줄이기 설정: 애니메이션 없이 마지막 모습(글자 + 과녁 마크)만
+ * - 크기 · 위치는 배너 가로 기준 cqw (배너가 container)
  */
 
-.hero-intro,
-.main-hero__words {
-  --intro-time: 5.6s;
-}
-
-/* 인트로가 히어로(첫 화면, Recommend 위까지) 안에서만 그려지도록 기준을 잡음 */
-/*
- * 덮개: 헤더 + 히어로(첫 화면, Recommend 위까지)를 함께 덮음
- * 헤더(84px) + 히어로(100vh - 84px) = 화면 한 장이라 화면 전체에 고정하면 딱 그 범위.
- * 재생 중에는 스크롤을 막으므로(HeroIntro.jsx) 아래 Recommend 위로 겹치지 않음.
- * container-type: size → 안쪽 위치 · 크기는 cqw(덮개 가로 1%) · cqh(덮개 세로 1%) 기준
- */
-.hero-intro {
-  position: fixed;
-  inset: 0;
-  z-index: 55; /* 헤더(50)보다 위, 스크롤 진행 바(60)보다 아래 → 게이지 바는 가리지 않음. 클릭은 막지 않음 */
+.main-hero__banner {
+  --hero-time: 6s;
+  position: relative;
   overflow: hidden;
-  pointer-events: none;
-  container-type: size;
-}
-/* 조준선 교차점: 이 점이 화면을 옮겨 다님 */
-.hero-intro__aim {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 0;
-  height: 0;
-  animation: hero-intro-aim var(--intro-time) cubic-bezier(0.7, 0, 0.25, 1) 1 both;
+  container-type: inline-size;
 }
 
-/* ① 소용돌이: 화면 전체를 덮는 연분홍 바탕 + 조준 자리를 중심으로 돌며 조여 드는 진분홍 띠 */
-.hero-intro__vortex-bg {
-  position: absolute;
-  inset: 0;
-  background: #e8bcce;
-  opacity: 0;
-  animation: hero-intro-vortex-bg var(--intro-time) ease 1 both;
-}
-
-.hero-intro__vortex {
-  position: absolute;
-  top: 0;
-  left: 0;
-  transform: translate(62cqw, 45cqh);
-}
-
-.hero-intro__swirl {
-  --swirl-size: 230cqmax;
-  position: absolute;
-  top: calc(var(--swirl-size) / -2);
-  left: calc(var(--swirl-size) / -2);
-  width: var(--swirl-size);
-  height: var(--swirl-size);
-  overflow: visible;
-  color: #ffffff; /* 얇은 흰 선 */
-  opacity: 0;
-  animation: hero-intro-swirl var(--intro-time) cubic-bezier(0.45, 0, 0.3, 1) 1 both;
-}
-
-/* ③ 가운데에서 하얀색이 번져 화면 전체가 하얘짐 (블라인드가 이어받을 때까지 하얀 채로) */
-.hero-intro__whiteout {
-  position: absolute;
-  inset: 0;
-  background: #ffffff;
-  clip-path: circle(0 at 62cqw 45cqh);
-  animation: hero-intro-whiteout var(--intro-time) cubic-bezier(0.6, 0, 0.3, 1) 1 both;
-}
-
-/* 렌즈 원 */
-.hero-intro__lens {
-  --lens-size: clamp(200px, 20cqw, 320px);
-  position: absolute;
-  top: calc(var(--lens-size) / -2);
-  left: calc(var(--lens-size) / -2);
-  width: var(--lens-size);
-  height: var(--lens-size);
-  overflow: visible;
-  color: #6d3b5e; /* 가운데 흰 원 위 자줏빛 과녁 */
-  opacity: 0;
-  animation: hero-intro-lens var(--intro-time) cubic-bezier(0.3, 1.4, 0.5, 1) 1 both;
-}
-
-.hero-intro__lens-ring {
-  stroke-dasharray: 540;
-  stroke-dashoffset: 540;
-  animation: hero-intro-lens-draw var(--intro-time) ease-out 1 both;
-}
-
-.hero-intro__lens-ticks {
-  transform-origin: 90px 90px;
-  animation: hero-intro-lens-spin var(--intro-time) linear 1 both;
-}
-
-/* 흰 화면: 조준 완료 자리에서 원이 퍼져 화면 전체를 덮음 */
-.hero-intro__flash {
-  position: absolute;
-  inset: 0;
-  background: #ffffff;
-  clip-path: circle(0 at 62cqw 45cqh);
-  animation: hero-intro-flash var(--intro-time) cubic-bezier(0.7, 0, 0.2, 1) 1 both;
-}
-
-/* 블라인드 6줄: 흰 화면을 이어받아 좌우로 엇갈리며 빠짐 */
-.hero-intro__bar {
-  position: absolute;
-  left: 0;
-  width: 100cqw;
-  height: calc(100cqh / 6 + 1px);
-  background: #ffffff;
-  opacity: 0;
-  animation: hero-intro-bar1 var(--intro-time) cubic-bezier(0.75, 0, 0.2, 1) 1 both;
-}
-
-.hero-intro__bar--1 {
-  top: calc(100cqh / 6 * 0);
-  animation-name: hero-intro-bar1;
-}
-
-.hero-intro__bar--2 {
-  top: calc(100cqh / 6 * 1);
-  animation-name: hero-intro-bar2;
-}
-
-.hero-intro__bar--3 {
-  top: calc(100cqh / 6 * 2);
-  animation-name: hero-intro-bar3;
-}
-
-.hero-intro__bar--4 {
-  top: calc(100cqh / 6 * 3);
-  animation-name: hero-intro-bar4;
-}
-
-.hero-intro__bar--5 {
-  top: calc(100cqh / 6 * 4);
-  animation-name: hero-intro-bar5;
-}
-
-.hero-intro__bar--6 {
-  top: calc(100cqh / 6 * 5);
-  animation-name: hero-intro-bar6;
-}
-
-/* 문구: 블라인드가 빠질 때 한 줄씩 아래에서 올라옴 (인트로가 있을 때만) */
-body:has(> .hero-intro) .main-hero__words span {
+/* 글자: 한 줄씩 아래에서 올라옴 */
+.main-hero__words span {
   display: block;
-  animation: hero-intro-word1 var(--intro-time) cubic-bezier(0.2, 0.8, 0.2, 1) 1 both;
+  animation: hero-word var(--hero-time) cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-body:has(> .hero-intro) .main-hero__words span:nth-child(2) {
-  animation-name: hero-intro-word2;
+.main-hero__words span:nth-child(2) {
+  animation-name: hero-word2;
 }
 
-body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
-  animation-name: hero-intro-word3;
+.main-hero__words span:nth-child(3) {
+  animation-name: hero-word3;
 }
 
-@keyframes hero-intro-aim {
-  0%,
-  100% {
-    transform: translate(62cqw, 45cqh);
-  }
+/* 무대: 글자 오른쪽. 다트 · 선 · 마크가 모두 이 안의 % 좌표로 움직임 */
+.hero-dart {
+  position: absolute;
+  top: 36%;
+  left: 58%;
+  width: 9cqw;
+  height: 20.5cqw;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
-/* 타이밍 (한 바퀴 5.6초 기준 %)
- * 0~16 소용돌이(가운데 흰 원 + 선 4개) 서서히 나타남 · 0~44 돌며 조여 듦 · 22~40 과녁 그려짐 · 40~46 과녁 조여짐
- * 44~54 가운데서 하얗게 번짐 · 59~ 블라인드가 빠지며 메인 등장 */
-@keyframes hero-intro-vortex-bg {
+/* 가로선: 무대 아래(105%)에서 깃 아래(30%)까지 올라옴. 화면 양옆 끝까지 이어짐 */
+.hero-dart__line {
+  position: absolute;
+  top: 105%;
+  left: -300cqw;
+  width: 600cqw;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.9);
+  opacity: 0;
+  animation: hero-line var(--hero-time) cubic-bezier(0.45, 0, 0.35, 1) both;
+}
+
+/* 선 아래로 들어간 다트는 잘림: 아래쪽 잘리는 양 = 100% - 선 높이 (선과 같은 박자) */
+.hero-dart__clip {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(-60% -50% 70% -50%);
+  animation: hero-clip var(--hero-time) cubic-bezier(0.45, 0, 0.35, 1) both;
+}
+
+.hero-dart__body {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  animation: hero-drop var(--hero-time) cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+
+/* 나선 무늬가 위로 흘러감 → 다트가 도는 것처럼 (박혀 들어가는 동안만) */
+.hero-dart__stripes {
+  animation: hero-turn 0.45s linear calc(var(--hero-time) * 0.38) 7 both;
+}
+
+/* 깃: 마지막에 작아지며 사라지고 그 자리에 과녁 마크가 나타남 */
+.hero-dart__flights {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.hero-dart__mark {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  width: 7cqw;
+  height: 7cqw;
+  transform: translate(-50%, -50%);
+  animation: hero-mark var(--hero-time) cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+/* 타이밍 (--hero-time = 6초 기준 %)
+ * 0~16 글자 · 12~28 다트가 떨어짐 · 30~36 선 나타남 · 38~78 선이 올라오며 박혀 들어감 · 78~90 과녁 마크로 바뀜 */
+@keyframes hero-word {
   0% {
     opacity: 0;
+    transform: translateY(40%);
   }
-  5%,
-  52% {
+  12%,
+  100% {
     opacity: 1;
-  }
-  54%,
-  100% {
-    opacity: 0;
+    transform: translateY(0);
   }
 }
 
-@keyframes hero-intro-swirl {
-  0% {
+@keyframes hero-word2 {
+  0%,
+  3% {
     opacity: 0;
-    transform: rotate(-200deg) scale(2.2);
+    transform: translateY(40%);
+  }
+  15%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-word3 {
+  0%,
+  6% {
+    opacity: 0;
+    transform: translateY(40%);
+  }
+  18%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-drop {
+  0%,
+  12% {
+    opacity: 0;
+    transform: translateY(-60%);
   }
   16% {
-    opacity: 0.9;
+    opacity: 1;
   }
-  44% {
-    opacity: 0.9;
-    transform: rotate(0deg) scale(1);
+  28%,
+  80% {
+    opacity: 1;
+    transform: translateY(0);
   }
-  52% {
-    opacity: 0;
-    transform: rotate(20deg) scale(1.1);
-  }
+  86%,
   100% {
     opacity: 0;
-    transform: rotate(20deg) scale(1.1);
+    transform: translateY(0);
   }
 }
 
-/* 가운데에서 하얀색이 번져 화면 가득 → 블라인드가 이어받는 순간(59%) 사라짐 */
-@keyframes hero-intro-whiteout {
+@keyframes hero-line {
   0%,
-  44% {
-    opacity: 1;
-    clip-path: circle(0 at 62cqw 45cqh);
+  30% {
+    opacity: 0;
+    top: 105%;
   }
-  54%,
-  58% {
+  36%,
+  38% {
     opacity: 1;
-    clip-path: circle(150cqmax at 62cqw 45cqh);
+    top: 105%;
   }
-  59%,
+  78% {
+    opacity: 1;
+    top: 30%;
+  }
+  90%,
   100% {
     opacity: 0;
-    clip-path: circle(150cqmax at 62cqw 45cqh);
+    top: 30%;
   }
 }
 
-@keyframes hero-intro-lens {
+@keyframes hero-clip {
   0%,
-  22% {
-    opacity: 0;
-    transform: scale(1.4);
-  }
-  30%,
-  40% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  46%,
-  48% {
-    opacity: 1;
-    transform: scale(0.62);
-  }
-  53%,
-  100% {
-    opacity: 0;
-    transform: scale(0.62);
-  }
-}
-
-@keyframes hero-intro-lens-draw {
-  0%,
-  23% {
-    stroke-dashoffset: 540;
-  }
-  34%,
-  100% {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes hero-intro-lens-spin {
-  0%,
-  22% {
-    transform: rotate(-90deg);
-  }
-  46%,
-  100% {
-    transform: rotate(45deg);
-  }
-}
-
-@keyframes hero-intro-flash {
-  0%,
-  48% {
-    opacity: 1;
-    clip-path: circle(0 at 62cqw 45cqh);
-  }
-  58% {
-    opacity: 1;
-    clip-path: circle(150cqmax at 62cqw 45cqh);
-  }
-  59%,
-  100% {
-    opacity: 0;
-    clip-path: circle(150cqmax at 62cqw 45cqh);
-  }
-}
-
-@keyframes hero-intro-bar1 {
-  0%,
-  57.9% {
-    opacity: 0;
-    transform: translateX(0);
-  }
-  58%,
-  60% {
-    opacity: 1;
-    transform: translateX(0);
-  }
-  72%,
-  100% {
-    opacity: 1;
-    transform: translateX(-101cqw);
-  }
-}
-
-@keyframes hero-intro-bar2 {
-  0%,
-  57.9% {
-    opacity: 0;
-    transform: translateX(0);
-  }
-  58%,
-  61.2% {
-    opacity: 1;
-    transform: translateX(0);
-  }
-  73.2%,
-  100% {
-    opacity: 1;
-    transform: translateX(101cqw);
-  }
-}
-
-@keyframes hero-intro-bar3 {
-  0%,
-  57.9% {
-    opacity: 0;
-    transform: translateX(0);
-  }
-  58%,
-  62.4% {
-    opacity: 1;
-    transform: translateX(0);
-  }
-  74.4%,
-  100% {
-    opacity: 1;
-    transform: translateX(-101cqw);
-  }
-}
-
-@keyframes hero-intro-bar4 {
-  0%,
-  57.9% {
-    opacity: 0;
-    transform: translateX(0);
-  }
-  58%,
-  63.6% {
-    opacity: 1;
-    transform: translateX(0);
-  }
-  75.6%,
-  100% {
-    opacity: 1;
-    transform: translateX(101cqw);
-  }
-}
-
-@keyframes hero-intro-bar5 {
-  0%,
-  57.9% {
-    opacity: 0;
-    transform: translateX(0);
-  }
-  58%,
-  64.8% {
-    opacity: 1;
-    transform: translateX(0);
-  }
-  76.8%,
-  100% {
-    opacity: 1;
-    transform: translateX(-101cqw);
-  }
-}
-
-@keyframes hero-intro-bar6 {
-  0%,
-  57.9% {
-    opacity: 0;
-    transform: translateX(0);
-  }
-  58%,
-  66% {
-    opacity: 1;
-    transform: translateX(0);
+  38% {
+    clip-path: inset(-60% -50% -5% -50%);
   }
   78%,
   100% {
-    opacity: 1;
-    transform: translateX(101cqw);
+    clip-path: inset(-60% -50% 70% -50%);
   }
 }
 
-@keyframes hero-intro-word1 {
-  0%,
-  66% {
-    opacity: 0;
-    clip-path: inset(0 0 100% 0);
-    transform: translateY(60%);
-  }
-  78%,
-  100% {
-    opacity: 1;
-    clip-path: inset(0 0 0 0);
+@keyframes hero-turn {
+  from {
     transform: translateY(0);
+  }
+  to {
+    transform: translateY(-22px);
   }
 }
 
-@keyframes hero-intro-word2 {
+@keyframes hero-mark {
   0%,
-  69% {
+  80% {
     opacity: 0;
-    clip-path: inset(0 0 100% 0);
-    transform: translateY(60%);
+    transform: translate(-50%, -50%) scale(0.3) rotate(-90deg);
   }
-  81%,
+  90%,
   100% {
     opacity: 1;
-    clip-path: inset(0 0 0 0);
-    transform: translateY(0);
-  }
-}
-
-@keyframes hero-intro-word3 {
-  0%,
-  72% {
-    opacity: 0;
-    clip-path: inset(0 0 100% 0);
-    transform: translateY(60%);
-  }
-  84%,
-  100% {
-    opacity: 1;
-    clip-path: inset(0 0 0 0);
-    transform: translateY(0);
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-intro {
-    display: none;
+  .main-hero__words span,
+  .hero-dart *,
+  .hero-dart__body {
+    animation: none !important;
   }
 
-  body:has(> .hero-intro) .main-hero__words span {
-    animation: none;
+  .hero-dart__body,
+  .hero-dart__line {
+    opacity: 0;
   }
 }
