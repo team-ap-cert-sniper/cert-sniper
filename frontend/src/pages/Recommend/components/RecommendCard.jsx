@@ -72,6 +72,15 @@ const nearestExam = (schedule) =>
     ? { value: monthDay(schedule.exam_start_date), note: `${schedule.exam_stage} · ${schedule.dday_label}` }
     : { value: NO_SCHEDULE };
 
+function CalendarIcon() {
+  return (
+    <svg className="recommend-card__icon" viewBox="0 0 16 16" aria-hidden="true">
+      <rect x="2" y="3" width="12" height="11" rx="1.5" />
+      <path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" />
+    </svg>
+  );
+}
+
 function Tile({ label, value, note }) {
   return (
     <div className="recommend-card__tile">
@@ -122,7 +131,15 @@ function RecommendCard({
         />
         <Tile label="최근 합격률" {...passRate(card.pass_rate_latest, countUp)} />
         <Tile label="다음 접수 기간" {...registration(card.next_registration)} />
-        <Tile label="📅 가장 가까운 시험 일정" {...nearestExam(card.nearest_exam)} />
+        <Tile
+          label={
+            <>
+              <CalendarIcon />
+              가장 가까운 시험 일정
+            </>
+          }
+          {...nearestExam(card.nearest_exam)}
+        />
       </div>
 
       <details

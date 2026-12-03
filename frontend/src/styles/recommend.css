@@ -244,11 +244,6 @@ body:has(.recommend) {
   box-shadow: 0 8px 20px rgb(69 75 90 / 12%);
 }
 
-.recommend .trend-card:hover .trend-card__go {
-  border-color: var(--color-brand-pink);
-  background: var(--color-brand-pink);
-}
-
 /* 현재 선택 조건 (표시만) · 관심 분야·희망 직무 검색 */
 .condition-bar {
   /* 현재 선택 조건 안의 분홍(라벨·고른 칩·검색칸 칩·검색 버튼)은 이 색으로 통일 */
@@ -535,6 +530,8 @@ body:has(.recommend) {
 .coverflow {
   grid-column: 2;
   display: grid;
+  /* 카드 앞뒤 순서(z-index)가 이 안에서만 비교되게 → 스크롤할 때 헤더 위로 올라오지 않음 */
+  isolation: isolate;
   padding: 40px 0 16px;
 }
 
@@ -558,6 +555,20 @@ body:has(.recommend) {
 
 .coverflow__slide.is-center {
   cursor: default;
+}
+
+.recommend-pair {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 32px;
+  padding: 40px 24px;
+}
+
+.recommend-pair__item {
+  display: flex;
+  flex: 0 1 480px;
+  min-width: min(320px, 100%);
 }
 
 .recommend-carousel__dots {
@@ -640,6 +651,22 @@ body:has(.recommend) {
 .recommend-card__tile small {
   color: var(--color-brand-ink-sub);
   font-size: 13px;
+}
+
+.recommend-card__tile > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.recommend-card__icon {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.4;
 }
 
 .recommend-card__tile strong {

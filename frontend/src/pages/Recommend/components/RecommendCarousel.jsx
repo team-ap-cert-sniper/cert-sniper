@@ -33,16 +33,15 @@ function poseOf(angle, sideCos, spread) {
   };
 }
 
-// 추천 카드 최대 5개: 회전목마. 카드가 원 둘레에 같은 간격으로 놓여 원을 그리며 돎.
-// 멈춰 있을 때는 가운데 + 양옆만 보임 (2장이면 원을 3칸으로 나눠 다른 카드가 옆에 보이게)
-// turn은 끝없이 늘고 주는 회전 칸 수라서, 끝↔처음을 넘어도 모든 카드가 같은 방향으로 이어서 돎. 1개면 화살표 없음
+// 추천 카드 최대 5개. 3장 이상이면 회전목마: 카드가 원 둘레에 같은 간격으로 놓여 원을 그리며 돎.
+// 멈춰 있을 때는 가운데 + 양옆만 보임. 1~2장이면 돌리지 않고 순위대로 나란히 보여 줌
+// turn은 끝없이 늘고 주는 회전 칸 수라서, 끝↔처음을 넘어도 모든 카드가 같은 방향으로 이어서 돎
 export default function RecommendCarousel({ items, scoreBasisDate, onToggleFavorite }) {
   const [turn, setTurn] = useState(0);
   const [reasonOpen, setReasonOpen] = useState(false);
   const count = items.length;
-  const multiple = count > 1;
   const index = ((turn % count) + count) % count;
-  const step = 360 / Math.max(count, 3);
+  const step = 360 / count;
   const stepRad = (step * Math.PI) / 180;
   const sideCos = Math.cos(stepRad);
   const spread = SIDE_SHIFT_PCT / Math.sin(stepRad);
@@ -90,6 +89,30 @@ export default function RecommendCarousel({ items, scoreBasisDate, onToggleFavor
   const move = (delta) => setTurn((current) => current + delta);
   const go = (target) => move(offsetOf(target, index, count));
 
+  const cardOf = (item, i) => (
+    <RecommendCard
+      item={item}
+      rank={i + 1}
+      scoreBasisDate={scoreBasisDate}
+      onToggleFavorite={onToggleFavorite}
+      countUp={i === 0}
+      reasonOpen={reasonOpen}
+      onReasonToggle={setReasonOpen}
+    />
+  );
+
+  if (count < 3) {
+    return (
+      <section className="recommend-box recommend-pair" aria-label="추천 자격증" data-reveal>
+        {items.map((item, i) => (
+          <div key={item.jmcd} className="recommend-pair__item">
+            {cardOf(item, i)}
+          </div>
+        ))}
+      </section>
+    );
+  }
+
   return (
     <section
       className="recommend-box recommend-carousel"
@@ -98,16 +121,14 @@ export default function RecommendCarousel({ items, scoreBasisDate, onToggleFavor
       data-reveal
       onKeyDown={(e) => {
         // 카드·화살표·점에 초점이 있을 때 ←→로 넘기기
-        if (!multiple || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
         e.preventDefault();
         move(e.key === 'ArrowLeft' ? -1 : 1);
       }}
     >
-      {multiple && (
-        <button type="button" className="recommend-carousel__arrow" aria-label="이전 추천" onClick={() => move(-1)}>
-          <span className="chevron chevron--left" aria-hidden="true" />
-        </button>
-      )}
+      <button type="button" className="recommend-carousel__arrow" aria-label="이전 추천" onClick={() => move(-1)}>
+        <span className="chevron chevron--left" aria-hidden="true" />
+      </button>
       <div className="coverflow">
         {items.map((item, i) => {
           const offset = offsetOf(i, index, count);
@@ -126,39 +147,27 @@ export default function RecommendCarousel({ items, scoreBasisDate, onToggleFavor
             >
               {/* 양옆 카드는 누를 수 없게 (카드 자체 props는 그대로라 넘길 때 카드를 다시 그리지 않음) */}
               <div className="coverflow__card" inert={!center}>
-                <RecommendCard
-                  item={item}
-                  rank={i + 1}
-                  scoreBasisDate={scoreBasisDate}
-                  onToggleFavorite={onToggleFavorite}
-                  countUp={i === 0}
-                  reasonOpen={reasonOpen}
-                  onReasonToggle={setReasonOpen}
-                />
+                {cardOf(item, i)}
               </div>
             </div>
           );
         })}
       </div>
-      {multiple && (
-        <button type="button" className="recommend-carousel__arrow" aria-label="다음 추천" onClick={() => move(1)}>
-          <span className="chevron" aria-hidden="true" />
-        </button>
-      )}
-      {multiple && (
-        <div className="recommend-carousel__dots">
-          {items.map((item, i) => (
-            <button
-              key={item.jmcd}
-              type="button"
-              className={i === index ? 'recommend-carousel__dot is-active' : 'recommend-carousel__dot'}
-              aria-label={`${i + 1}번째 추천`}
-              aria-current={i === index}
-              onClick={() => go(i)}
-            />
-          ))}
-        </div>
-      )}
+      <button type="button" className="recommend-carousel__arrow" aria-label="다음 추천" onClick={() => move(1)}>
+        <span className="chevron" aria-hidden="true" />
+      </button>
+      <div className="recommend-carousel__dots">
+        {items.map((item, i) => (
+          <button
+            key={item.jmcd}
+            type="button"
+            className={i === index ? 'recommend-carousel__dot is-active' : 'recommend-carousel__dot'}
+            aria-label={`${i + 1}번째 추천`}
+            aria-current={i === index}
+            onClick={() => go(i)}
+          />
+        ))}
+      </div>
     </section>
   );
 }

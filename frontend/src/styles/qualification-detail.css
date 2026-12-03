@@ -55,9 +55,23 @@
 }
 
 .qualification-search-modal__head button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
   border: 0;
   background: none;
-  font-size: var(--font-size-lg);
+  color: inherit;
+}
+
+.qualification-search-modal__head svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.6;
 }
 
 .qualification-search-modal__form {
