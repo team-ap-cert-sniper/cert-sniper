@@ -26,7 +26,7 @@ export default function MainPage() {
     <div className="main-page">
       {/* ① 히어로 */}
       <section ref={heroRef} className="main-hero">
-        {/* 배너: Target. Track. Triumph. + 과녁이 그려지고 조준선이 맞춰져 명중하는 애니메이션(HeroIntro, 들어올 때마다 재생) */}
+        {/* 배너: Target. Track. Triumph. + 픽셀 과녁이 그려지고 조준선이 맞춰져 명중하는 애니메이션(HeroIntro, 들어올 때마다 재생) */}
         <div className="main-hero__banner">
           <h1 className="main-hero__words">
             <span>Target.</span>
