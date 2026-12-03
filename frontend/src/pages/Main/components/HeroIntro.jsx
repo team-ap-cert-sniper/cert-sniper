@@ -1,91 +1,96 @@
 import '@/styles/hero-intro.css';
 
 /*
- * 메인 히어로 애니메이션 (담당: 유다연) - 픽셀(도트) 스타일. 문구 폰트(DOS이야기)와 맞춤
- * 헤더 · 스크롤 진행 바는 건드리지 않고, 첫 화면(히어로) 안에서만 진행된다.
- * ① Target. Track. Triumph.가 뚝뚝 끊기듯 한 줄씩 올라옴
- * → ② 글자 오른쪽에 네모 픽셀로 된 과녁 원이 바깥부터, 12시 방향에서 시계 방향으로 한 칸씩 켜짐
- * → ③ 픽셀 조준선(가로 · 세로)이 한 칸씩 뛰듯 움직이며 따라가다 가운데에 맞춰짐
- * → ④ 명중: 가운데 픽셀이 분홍으로 바뀌고 분홍 픽셀 고리가 두 번 번쩍이며 퍼짐 → ⑤ 완성된 과녁이 그대로 남음
- * 메인 페이지에 들어올 때마다 재생. 움직임은 hero-intro.css (움직임 줄이기 설정이면 마지막 모습만).
+ * 메인 히어로 인트로 (담당: 유다연) - 처음 디자인(스파이 영화 오프닝)을 픽셀(도트) 스타일로
+ * 헤더 · 스크롤 진행 바는 덮지 않고, 첫 화면(히어로) 안에서만 진행된다. 메인 페이지에 들어올 때마다 재생.
+ * ① 가로 · 세로 픽셀 조준선이 칸 단위로 뻗어 히어로를 가로지름 → ② 교차점이 뚝뚝 끊기며 옮겨 다니며 추적
+ * → ③ 교차점에 네모 픽셀로 된 렌즈 원이 한 칸씩 켜지고 조여지며 조준 완료
+ * → ④ 조준 자리부터 네모 타일이 하나씩 하얗게 뒤집히며 히어로를 덮음
+ * → ⑤ 흰 화면이 6줄 블라인드로 칸 단위로 좌우 엇갈려 빠짐 → ⑥ Target. Track. Triumph.가 한 줄씩 뚝뚝 올라옴
+ * 움직임은 전부 hero-intro.css (움직임 줄이기 설정이면 인트로 없이 글자만).
  */
 
-const GRID = 25; // 가로 · 세로 칸 수
-const CELL = 8; // 한 칸 크기 (viewBox 단위)
-const C = (GRID - 1) / 2; // 가운데 칸
+const BAR_COUNT = 6;
 
-// 과녁 원: 반지름(칸) · 켜지기 시작하는 때(초) · 한 바퀴 켜지는 데 걸리는 시간(초)
-const RINGS = [
-  { r: 11.4, start: 0.6, dur: 0.8 },
-  { r: 7.8, start: 1.25, dur: 0.6 },
-  { r: 4.3, start: 1.75, dur: 0.45 },
-];
+// 렌즈 원: 25칸 격자 위에 반지름 11.4칸 고리 + 네 방향 눈금 + 가운데 점
+const GRID = 25;
+const CELL = 8;
+const C = (GRID - 1) / 2;
+const LENS_START = 2.02; // 렌즈 원이 켜지기 시작하는 때(초)
+const LENS_DRAW = 0.44; // 한 바퀴 켜지는 데 걸리는 시간(초)
 
-// 명중할 때 번쩍이는 분홍 고리 (반지름 · 켜지는 때)
-const RIPPLES = [
-  { r: 6, at: 3.65 },
-  { r: 9.6, at: 3.8 },
-];
-
-// 반지름 r 고리에 걸치는 칸들 (12시에서 시계 방향 순서, 0~1)
-function ringCells(r) {
-  const cells = [];
-  for (let y = 0; y < GRID; y += 1) {
-    for (let x = 0; x < GRID; x += 1) {
-      const dx = x - C;
-      const dy = y - C;
-      if (Math.abs(Math.hypot(dx, dy) - r) < 0.5) {
-        const turn = (Math.atan2(dx, -dy) / (Math.PI * 2) + 1) % 1;
-        cells.push({ x, y, turn });
-      }
+const LENS_RING = [];
+for (let y = 0; y < GRID; y += 1) {
+  for (let x = 0; x < GRID; x += 1) {
+    const dx = x - C;
+    const dy = y - C;
+    if (Math.abs(Math.hypot(dx, dy) - 11.4) < 0.5) {
+      const turn = (Math.atan2(dx, -dy) / (Math.PI * 2) + 1) % 1; // 12시에서 시계 방향
+      LENS_RING.push({ x, y, delay: LENS_START + turn * LENS_DRAW });
     }
   }
-  return cells.sort((a, b) => a.turn - b.turn);
 }
-
-const RING_PIXELS = RINGS.flatMap((ring) =>
-  ringCells(ring.r).map((cell) => ({ ...cell, delay: ring.start + cell.turn * ring.dur })),
-);
-const RIPPLE_PIXELS = RIPPLES.flatMap((ripple, i) => ringCells(ripple.r).map((cell) => ({ ...cell, wave: i + 1 })));
-
-// 가운데 점: 십자 모양 5칸
-const DOT = [
+const LENS_MARKS = [
+  [C, 1],
+  [C, 2],
+  [C, GRID - 2],
+  [C, GRID - 3],
+  [1, C],
+  [2, C],
+  [GRID - 2, C],
+  [GRID - 3, C],
   [C, C],
-  [C - 1, C],
-  [C + 1, C],
-  [C, C - 1],
-  [C, C + 1],
 ];
 
-const px = (x, y) => ({ x: x * CELL, y: y * CELL, width: CELL, height: CELL });
+// 하얗게 덮는 타일: 가로 16 × 세로 9칸. 조준 자리(가로 62% · 세로 45%)에서 가까운 타일부터 뒤집힘
+const TILE_COLS = 16;
+const TILE_ROWS = 9;
+const FLASH_START = 2.69;
+const FLASH_SPREAD = 0.56;
+const AIM = { x: 0.62, y: 0.45 };
+const MAX_DIST = Math.hypot(AIM.x, AIM.y + 0.1) * 1.05;
+const TILES = Array.from({ length: TILE_COLS * TILE_ROWS }, (_, i) => {
+  const col = i % TILE_COLS;
+  const row = Math.floor(i / TILE_COLS);
+  const dist = Math.hypot((col + 0.5) / TILE_COLS - AIM.x, ((row + 0.5) / TILE_ROWS - AIM.y) * 0.6);
+  return { col, row, delay: FLASH_START + Math.min(dist / MAX_DIST, 1) * FLASH_SPREAD };
+});
+
+const cell = (x, y) => ({ x: x * CELL, y: y * CELL, width: CELL, height: CELL });
 
 export default function HeroIntro() {
   return (
-    <div className="hero-target" aria-hidden="true">
-      <svg className="hero-target__svg" viewBox={`0 0 ${GRID * CELL} ${GRID * CELL}`} shapeRendering="crispEdges">
-        {/* 과녁 원 픽셀: 한 칸씩 켜짐 */}
-        {RING_PIXELS.map(({ x, y, delay }) => (
-          <rect key={`r${x}-${y}`} className="hero-px" style={{ '--d': `${delay}s` }} {...px(x, y)} />
-        ))}
+    <div className="hero-intro" aria-hidden="true">
+      {/* ①② 조준선 + 교차점 추적, ③ 교차점의 픽셀 렌즈 원 */}
+      <div className="hero-intro__aim">
+        <span className="hero-intro__line hero-intro__line--h" />
+        <span className="hero-intro__line hero-intro__line--v" />
+        <svg className="hero-intro__lens" viewBox={`0 0 ${GRID * CELL} ${GRID * CELL}`} shapeRendering="crispEdges">
+          {LENS_RING.map(({ x, y, delay }) => (
+            <rect key={`r${x}-${y}`} className="hero-intro__px" style={{ '--d': `${delay}s` }} {...cell(x, y)} />
+          ))}
+          {LENS_MARKS.map(([x, y]) => (
+            <rect
+              key={`m${x}-${y}`}
+              className="hero-intro__px"
+              style={{ '--d': `${LENS_START + LENS_DRAW}s` }}
+              {...cell(x, y)}
+            />
+          ))}
+        </svg>
+      </div>
 
-        {/* 명중 물결: 분홍 픽셀 고리가 차례로 번쩍 */}
-        {RIPPLE_PIXELS.map(({ x, y, wave }) => (
-          <rect key={`w${x}-${y}`} className={`hero-px-ripple hero-px-ripple--${wave}`} {...px(x, y)} />
+      {/* ④ 네모 타일이 하나씩 하얗게 */}
+      <div className="hero-intro__tiles">
+        {TILES.map(({ col, row, delay }) => (
+          <span key={`${col}-${row}`} className="hero-intro__tile" style={{ '--d': `${delay}s` }} />
         ))}
+      </div>
 
-        {/* 조준선: 한 칸 굵기, 한 칸씩 뛰듯 움직이다 가운데에 고정 */}
-        <g className="hero-px-aim hero-px-aim--x">
-          <rect x="0" y={C * CELL} width={GRID * CELL} height={CELL} />
-        </g>
-        <g className="hero-px-aim hero-px-aim--y">
-          <rect x={C * CELL} y="0" width={CELL} height={GRID * CELL} />
-        </g>
-
-        {/* 가운데 점: 나타났다가 명중하면 분홍 */}
-        {DOT.map(([x, y]) => (
-          <rect key={`d${x}-${y}`} className="hero-px-dot" {...px(x, y)} />
-        ))}
-      </svg>
+      {/* ⑤ 블라인드 6줄 */}
+      {Array.from({ length: BAR_COUNT }, (_, i) => (
+        <span key={i} className={`hero-intro__bar hero-intro__bar--${i + 1}`} />
+      ))}
     </div>
   );
 }
