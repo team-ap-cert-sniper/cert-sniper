@@ -70,13 +70,7 @@ main:has(> .main-page) {
   left: var(--side-left);
   height: 3px;
   background: #ffffff;
-  transition: opacity 0.6s ease;
-}
-
-/* 인트로 애니메이션(HeroIntro의 .hero-intro)이 나오는 동안은 선을 숨기고, 끝나면 천천히 나타남 */
-body:has(.hero-intro) .main-hero::after {
-  opacity: 0;
-  transition: none;
+  /* 인트로가 나올 때는 Target. Track. Triumph.와 함께 왼쪽에서 오른쪽으로 그어짐 (hero-intro.css) */
 }
 
 .main-hero__banner {
@@ -114,6 +108,11 @@ body:has(.hero-intro) .main-hero::after {
   padding: 96px var(--side-left);
   opacity: calc(0.2 + var(--enter) * 0.8);
   transform: translateY(calc((1 - var(--enter)) * 80px));
+}
+
+/* 인기 자격증 제목 왼쪽 세로 막대는 메인에서만 숨김 (이은아님 trend.css는 그대로 두고 메인에서만 덮어씀) */
+.main-popular .trend-list__head h2::before {
+  display: none;
 }
 
 /*

@@ -554,8 +554,7 @@
   border-radius: 1.2cqw;
   background: #eef1ff;
   color: #775464;
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 1.6cqw;
+  font-size: 1.6cqw; /* 글꼴은 다른 글자와 같은 기본 글꼴 */
   white-space: nowrap;
 }
 
