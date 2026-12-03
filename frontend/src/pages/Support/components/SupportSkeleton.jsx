@@ -45,7 +45,7 @@ const NOTICE_COLUMNS = [
 
 const INQUIRY_COLUMNS = [
   { label: '번호', center: true, cell: 'support-table__num', width: 20 },
-  { label: '문의 유형', width: 76, height: 22, radius: 4 },
+  { label: '문의 유형', width: 76, height: 22, radius: 11 },
   { label: '문의 제목', width: 120, height: 18 },
   { label: '작성일', center: true, cell: 'support-table__date', width: 80 },
   { label: '답변 상태', center: true, cell: 'support-table__center', width: 76, height: 26, radius: 12 },

@@ -15,7 +15,7 @@ import {
 } from '@/pages/Support/supportShared';
 import { formatDate } from '@/utils/date';
 import iconCalendar from '@/pages/Support/assets/calendar.svg';
-import iconListWhite from '@/pages/Support/assets/list-white.svg';
+import iconListInk from '@/pages/Support/assets/list-ink.svg';
 import iconMaintenance from '@/pages/Support/assets/notice-maintenance.svg';
 
 // CS-02 공지사항: 목록(5개씩, 작성일만 표시)과 상세. 상세에서 목록으로 가면 보던 페이지 유지
@@ -164,8 +164,8 @@ function NoticeDetail({ noticeId, onBack }) {
           </>
         )}
         <div className="support-article__actions">
-          <button type="button" className="support-btn support-btn--plum support-btn--sm" onClick={onBack}>
-            <img src={iconListWhite} alt="" />
+          <button type="button" className="support-btn support-btn--primary support-btn--sm" onClick={onBack}>
+            <img src={iconListInk} alt="" />
             목록으로
           </button>
         </div>
