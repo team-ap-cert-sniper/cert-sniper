@@ -49,7 +49,6 @@ export default function QualificationDetailPage() {
   const { jmcd } = useParams();
   const navigate = useNavigate();
   const [loaded, setLoaded] = useState({ jmcd: null, detail: null, error: '' });
-  const [keyword, setKeyword] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const pageRef = useReveal(loaded.detail && loaded.jmcd, '.qualification-card');
 
@@ -88,14 +87,24 @@ export default function QualificationDetailPage() {
           setSearchOpen(true);
         }}
       >
-        <input value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="종목명을 검색하세요." />
+        {/* 칸을 누르면 종목 검색 팝업이 열리고, 검색어는 팝업에서 입력 */}
+        <input
+          readOnly
+          aria-label="종목 검색 열기"
+          placeholder="종목명을 검색하세요."
+          onClick={() => setSearchOpen(true)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setSearchOpen(true);
+            }
+          }}
+        />
         <button type="submit" className="qualification-button">
           검색하기
         </button>
       </form>
-      {searchOpen && (
-        <QualificationSearchModal initialQuery={keyword} onSelect={open} onClose={() => setSearchOpen(false)} />
-      )}
+      {searchOpen && <QualificationSearchModal onSelect={open} onClose={() => setSearchOpen(false)} />}
 
       <QualificationBrowser selectedJmcd={loaded.detail?.jmcd} onSelect={open} />
 

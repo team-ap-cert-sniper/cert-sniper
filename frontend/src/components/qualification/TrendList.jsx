@@ -19,19 +19,19 @@ const cardSubtitle = (item) =>
  */
 export default function TrendList({ limit = 3, title = '지금 주목받는 자격증', layout = 'cards' }) {
   const [qualgbcd, setQualgbcd] = useState('T');
-  const [data, setData] = useState(null);
-  const [error, setError] = useState('');
+  // 불러온 결과와 그 결과의 자격 구분. 탭을 바꿔 구분이 다르면 불러오는 중
+  const [loaded, setLoaded] = useState({ qualgbcd: null, data: null, error: '' });
+  const data = loaded.qualgbcd === qualgbcd ? loaded.data : null;
+  const error = loaded.qualgbcd === qualgbcd ? loaded.error : '';
 
   useEffect(() => {
     let ignore = false;
     getTrends({ qualgbcd, limit })
       .then((result) => {
-        if (ignore) return;
-        setData(result);
-        setError('');
+        if (!ignore) setLoaded({ qualgbcd, data: result, error: '' });
       })
       .catch((e) => {
-        if (!ignore) setError(errorMessage(e));
+        if (!ignore) setLoaded({ qualgbcd, data: null, error: errorMessage(e) });
       });
     return () => {
       ignore = true;
@@ -55,13 +55,15 @@ export default function TrendList({ limit = 3, title = '지금 주목받는 자�
       <div className="trend-row">
         <span className="trend-list__rank">{item.rank}</span>
         <span className="trend-list__name">
-          <strong>{item.jmfldnm}</strong>
+          <Link className="trend-row__link" to={to}>
+            <strong>{item.jmfldnm}</strong>
+          </Link>
           <small>
             {subtitle(item)} · 응시자 {formatNumber(item.examinees)}명
           </small>
         </span>
-        <Link className="trend-row__button" to={to}>
-          해당 자격증 상세보기
+        <Link className="trend-row__button" to={`/ai-planner?jmcd=${item.jmcd}`}>
+          AI 플래너 작성하러 가기
         </Link>
       </div>
     );
@@ -73,7 +75,7 @@ export default function TrendList({ limit = 3, title = '지금 주목받는 자�
       return (
         <SkeletonGroup className={`trend-list__items trend-list__items--${layout}`}>
           {Array.from({ length: limit }, (_, i) => (
-            <Skeleton key={i} height={layout === 'cards' ? 96 : 56} radius={layout === 'cards' ? 0 : 20} />
+            <Skeleton key={i} height={layout === 'cards' ? 96 : 56} radius={layout === 'cards' ? 15 : 20} />
           ))}
         </SkeletonGroup>
       );

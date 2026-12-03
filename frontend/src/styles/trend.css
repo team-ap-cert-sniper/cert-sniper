@@ -90,6 +90,7 @@
 }
 
 .trend-card {
+  border-radius: var(--radius-brand);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -126,6 +127,7 @@
 
 /* rows: 메인 인기 자격증 */
 .trend-row {
+  position: relative;
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) auto;
   align-items: center;
@@ -143,6 +145,22 @@
   color: var(--color-brand-ink-pink);
   font-weight: 500;
   white-space: nowrap;
+}
+
+/* 줄(흰 바탕) 어디를 눌러도 상세로 이동 (자격증 이름 링크를 줄 전체로 넓힘), 버튼은 그 위에서 AI 플래너로 */
+.trend-row__link {
+  color: inherit;
+}
+
+.trend-row__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.trend-row__button {
+  position: relative;
+  z-index: 1;
 }
 
 .trend-row__button:hover {

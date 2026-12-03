@@ -51,12 +51,6 @@
   .recommend > [data-reveal]:nth-child(3) {
     transition-delay: 0.16s;
   }
-
-  /* 추천 카드는 가운데에 모여 있다가 양옆으로 펼쳐짐 */
-  .recommend-carousel:not(.is-revealed) .coverflow__slide {
-    transform: scale(0.9);
-    opacity: 0;
-  }
 }
 
 /* 불러오는 중 (RecommendSkeleton) */
@@ -164,6 +158,7 @@
 }
 
 .story-preview__item {
+  border-radius: var(--radius-brand);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -251,6 +246,9 @@
 
 /* 현재 선택 조건 (표시만) · 관심 분야·희망 직무 검색 */
 .condition-bar {
+  /* 현재 선택 조건 안의 분홍(라벨·고른 칩·검색칸 칩·검색 버튼)은 이 색으로 통일 */
+  --color-brand-pink: #e8d0da;
+
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -346,13 +344,78 @@
   font-size: 14px;
 }
 
-.condition-bar__search::placeholder {
+/* 검색칸: 고른 칩(x로 빼기) + 검색어 입력 */
+.condition-bar__search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  height: auto;
+  min-height: 40px;
+  padding: 4px 10px;
+  cursor: text;
+}
+
+.condition-bar__search:focus-within {
+  border-color: var(--color-brand-pink-dark);
+}
+
+.condition-bar__search input {
+  flex: 1;
+  min-width: 120px;
+  height: 30px;
+  padding: 0 4px;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.condition-bar__search input::placeholder {
   color: var(--color-brand-ink-sub);
 }
 
+.condition-bar__token {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 2px 12px;
+  border: 1px solid var(--color-brand-pink);
+  border-radius: 9999px;
+  background: var(--color-brand-pink);
+  color: var(--color-brand-ink-pink);
+  font-size: 14px;
+  line-height: 22px;
+  white-space: nowrap;
+  animation: recommend-token-in 0.15s ease;
+}
+
+.condition-bar__token button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.condition-bar__token button:hover {
+  background: rgb(255 255 255 / 50%);
+}
+
 .condition-bar__submit {
+  /* '검색'↔'찾는 중'으로 글자가 바뀌어도 폭이 같아야 옆 칸·칩이 움직이지 않음 */
+  width: 88px;
   height: 40px;
-  padding: 0 20px;
+  padding: 0;
+  white-space: nowrap;
   border: 0;
   border-radius: var(--radius-brand);
   background: var(--color-brand-pink);
@@ -379,6 +442,11 @@
   margin: 0;
   font-size: 14px;
   font-weight: 500;
+}
+
+.condition-bar__chips .condition-bar__chips-empty {
+  color: var(--color-brand-ink-sub);
+  font-weight: 400;
 }
 
 .condition-bar__chips small {
@@ -431,13 +499,15 @@
 /* 추천 카드: 커버플로우 */
 .recommend-carousel {
   display: grid;
-  grid-template-columns: minmax(44px, 1fr) minmax(0, 920px) minmax(44px, 1fr);
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
-  gap: 12px;
+  gap: 24px;
   overflow: hidden;
 }
 
 .recommend-carousel__arrow {
+  position: relative;
+  z-index: 10;
   width: 44px;
   height: 64px;
   border: 1px solid var(--color-brand-line);
@@ -450,8 +520,9 @@
     border-color 0.2s;
 }
 
+/* 화살표는 박스 양 끝에 */
 .recommend-carousel__arrow:first-child {
-  justify-self: end;
+  justify-self: start;
 }
 
 .recommend-carousel__arrow:hover {
@@ -462,37 +533,26 @@
 .coverflow {
   grid-column: 2;
   display: grid;
-  padding: 16px 0;
+  padding: 40px 0 16px;
 }
 
 .coverflow__slide {
+  /* 같은 칸에 겹친 카드는 가장 긴 카드 높이로 늘어남 → 카드 높이를 모두 같게 */
+  display: flex;
   grid-area: 1 / 1;
   justify-self: center;
   width: min(480px, 100%);
   cursor: pointer;
-  transform: translateX(calc(var(--offset) * 52%)) scale(0.86);
-  opacity: 0.7;
-  z-index: 1;
-  transition:
-    transform 0.45s ease,
-    opacity 0.45s ease;
-}
-
-.coverflow__slide.is-jumping {
-  transition: none;
+  /* 위치·크기·투명도는 RecommendCarousel이 원 위 각도로 계산해 넣음. 넘기는 동안은 GPU 레이어에서만 움직임 */
+  will-change: transform, opacity;
+  /* 책장처럼 90도를 넘게 접히면 뒷면(거울 글자)이 보이지 않게 */
+  backface-visibility: hidden;
+  /* 앞뒤 순서(z-index)는 넘기는 중간에 바뀜 → 다음 카드가 출발 전에 앞으로 튀어나오지 않음 */
+  transition: z-index 0s 0.3s;
 }
 
 .coverflow__slide.is-center {
   cursor: default;
-  transform: translateX(0) scale(1);
-  opacity: 1;
-  z-index: 2;
-}
-
-.coverflow__slide.is-hidden {
-  opacity: 0;
-  pointer-events: none;
-  z-index: 0;
 }
 
 .recommend-carousel__dots {
@@ -516,6 +576,7 @@
 }
 
 .recommend-card {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -591,6 +652,7 @@
 }
 
 .recommend-card__actions {
+  margin-top: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -608,12 +670,6 @@
   color: var(--color-brand-ink-pink);
   font-size: 17px;
   font-weight: 500;
-}
-
-@media (min-width: 901px) {
-  .coverflow__slide:not(.is-center, .is-hidden):hover {
-    opacity: 0.9;
-  }
 }
 
 .recommend-card__detail:hover {
@@ -702,6 +758,13 @@
   }
 }
 
+@keyframes recommend-token-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
 @keyframes recommend-panel-open {
   from {
     opacity: 0;
@@ -721,7 +784,8 @@
     transform: none;
   }
 
-  .condition-bar__form {
+  .condition-bar__form,
+  .condition-bar__token {
     animation: none;
   }
 }

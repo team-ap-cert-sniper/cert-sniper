@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getOptions } from '@/api/optionApi';
 import { Skeleton, SkeletonGroup } from '@/components/common/Skeleton';
 import { errorMessage } from '@/components/passstory/utils';
 import { GRADE_LEVELS, QUALIFICATION_TYPES } from '@/constants/qualification';
+import useDebounce from '@/hooks/useDebounce';
 
 const PAGE_SIZE = 50;
 
@@ -19,10 +20,33 @@ function ResultSkeleton() {
   );
 }
 
+// 검색 전·결과 없음 안내: 과녁 그림 + 문구
+function TargetMessage({ children }) {
+  return (
+    <div className="qualification-search-modal__placeholder">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="22" className="target-ring" />
+        <circle cx="32" cy="32" r="13" className="target-ring target-ring--pink" />
+        <circle cx="32" cy="32" r="4" className="target-dot" />
+        <path d="M32 4v14M32 46v14M4 32h14M46 32h14" className="target-line" />
+      </svg>
+      <p>{children}</p>
+    </div>
+  );
+}
+
+const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), select:not(:disabled)';
+
 // 종목 검색 팝업: 종목명 부분 일치로 찾아 자격구분·등급(국가기술만)으로 좁히고, 고르면 그 자격증 상세로 이동. 결과는 50개씩 더 보기
+// 입력을 멈추면 자동 검색, Enter는 바로 검색. Esc 닫기, ↓↑로 결과 이동, Tab은 팝업 안에서만 돎
 export default function QualificationSearchModal({ initialQuery = '', onSelect, onClose }) {
   const [input, setInput] = useState(initialQuery);
-  const [query, setQuery] = useState(initialQuery.trim());
+  const [submitted, setSubmitted] = useState(null);
+  const debounced = useDebounce(input.trim());
+  // Enter·검색 버튼으로 낸 검색어가 지금 입력과 같으면 바로, 아니면 입력을 멈춘 뒤 검색
+  const query = submitted === input.trim() ? submitted : debounced;
+  const modalRef = useRef(null);
+  const inputRef = useRef(null);
   const [qualgbcd, setQualgbcd] = useState('');
   const [gradeLevel, setGradeLevel] = useState('');
   const [searchCount, setSearchCount] = useState(0);
@@ -73,16 +97,44 @@ export default function QualificationSearchModal({ initialQuery = '', onSelect, 
 
   const submit = (e) => {
     e.preventDefault();
-    setQuery(input.trim());
+    setSubmitted(input.trim());
     setSearchCount((count) => count + 1);
   };
 
+  const onKeyDown = (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      onClose();
+      return;
+    }
+    const results = [...modalRef.current.querySelectorAll('.qualification-search-modal__list button')];
+    const at = results.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' && (e.target === inputRef.current || at >= 0)) {
+      e.preventDefault();
+      results[Math.min(at + 1, results.length - 1)]?.focus();
+    } else if (e.key === 'ArrowUp' && at >= 0) {
+      e.preventDefault();
+      (at === 0 ? inputRef.current : results[at - 1]).focus();
+    } else if (e.key === 'Tab') {
+      const focusable = [...modalRef.current.querySelectorAll(FOCUSABLE)];
+      const first = focusable[0];
+      const last = focusable.at(-1);
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  };
+
   const renderResults = () => {
-    if (!query) return <p className="qualification-search-modal__placeholder">🔍</p>;
+    if (!query) return <TargetMessage>찾을 종목명을 입력해 주세요.</TargetMessage>;
     if (!current) return <ResultSkeleton />;
     const { items, total, loadingMore, error } = current;
     if (items.length === 0) {
-      return <p className="qualification-search-modal__placeholder">{error ?? '검색 결과가 없습니다.'}</p>;
+      return <TargetMessage>{error ?? '검색 결과가 없습니다.'}</TargetMessage>;
     }
     return (
       <>
@@ -112,8 +164,14 @@ export default function QualificationSearchModal({ initialQuery = '', onSelect, 
   };
 
   return (
-    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="qualification-search-title">
-      <div className="qualification-search-modal">
+    <div
+      className="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="qualification-search-title"
+      onKeyDown={onKeyDown}
+    >
+      <div className="qualification-search-modal" ref={modalRef}>
         <header className="qualification-search-modal__head">
           <h2 id="qualification-search-title">종목검색</h2>
           <button type="button" aria-label="닫기" onClick={onClose}>
@@ -124,6 +182,7 @@ export default function QualificationSearchModal({ initialQuery = '', onSelect, 
           <label htmlFor="qualification-search-input">응시종목검색</label>
           <input
             id="qualification-search-input"
+            ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="종목명을 입력하세요."

@@ -30,6 +30,7 @@
   padding: var(--space-sm) var(--space-md);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
+  cursor: pointer;
 }
 
 /* 종목검색 팝업 */
@@ -120,10 +121,42 @@
 }
 
 .qualification-search-modal__placeholder {
-  margin: 0;
-  padding-top: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-md);
+  padding-top: 110px;
   color: var(--color-text-sub);
   text-align: center;
+}
+
+.qualification-search-modal__placeholder p {
+  margin: 0;
+}
+
+.qualification-search-modal__placeholder svg {
+  width: 64px;
+  height: 64px;
+  fill: none;
+  stroke-linecap: round;
+}
+
+.qualification-search-modal__placeholder .target-ring {
+  stroke: var(--color-brand-navy);
+  stroke-width: 2;
+}
+
+.qualification-search-modal__placeholder .target-ring--pink {
+  stroke: var(--color-brand-pink-dark);
+}
+
+.qualification-search-modal__placeholder .target-dot {
+  fill: var(--color-brand-pink-dark);
+}
+
+.qualification-search-modal__placeholder .target-line {
+  stroke: var(--color-brand-navy);
+  stroke-width: 2;
 }
 
 .qualification-search-modal__list {

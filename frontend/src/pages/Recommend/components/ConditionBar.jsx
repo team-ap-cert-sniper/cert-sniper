@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getOptions } from '@/api/optionApi';
 import ChipSelect from '@/components/common/ChipSelect';
+import { Skeleton, SkeletonGroup } from '@/components/common/Skeleton';
 import { GRADES } from '@/constants/grades';
 import { QUALIFICATION_TYPES } from '@/constants/qualification';
 
@@ -29,6 +30,67 @@ function keepAvailable(selected, options) {
   return kept.length === selected.length ? selected : kept;
 }
 
+// 칩 목록을 불러오는 동안 자리 표시
+function ChipSkeleton() {
+  return (
+    <SkeletonGroup className="condition-bar__chip-skeleton">
+      {[64, 92, 72, 110, 80, 96, 68, 120, 76].map((width, i) => (
+        <Skeleton key={i} width={width} height={28} radius={9999} />
+      ))}
+    </SkeletonGroup>
+  );
+}
+
+// 검색칸: 고른 칩을 칸 안에 x 칩으로 보여 주고, 뒤에 검색어를 입력
+// Enter: 검색어에 맞는 첫 칩 추가(검색어가 없으면 조건 검색), Backspace·Delete: 빈칸이면 마지막 칩 빼기, Esc: 검색어 지우기
+function TokenSearch({ label, keyword, onKeyword, selected, options, onAdd, onRemove }) {
+  const chosen = selected
+    .map((code) => ({ code, name: options.find((o) => o.code === code)?.name }))
+    .filter((c) => c.name);
+  return (
+    <div className="condition-bar__search" onClick={(e) => e.currentTarget.querySelector('input').focus()}>
+      {chosen.map((c) => (
+        <span key={c.code} className="condition-bar__token">
+          {c.name}
+          <button
+            type="button"
+            aria-label={`${c.name} 삭제`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onRemove(c.code);
+            }}
+          >
+            ×
+          </button>
+        </span>
+      ))}
+      <input
+        type="search"
+        aria-label={label}
+        value={keyword}
+        onChange={(e) => onKeyword(e.target.value.trim())}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && keyword) {
+            e.preventDefault();
+            const match = options.find((o) => o.name.includes(keyword) && !selected.includes(o.code));
+            if (match && selected.length < MAX_CHIPS) {
+              onAdd(match.code);
+              onKeyword('');
+            }
+          } else if ((e.key === 'Backspace' || e.key === 'Delete') && !keyword && chosen.length) {
+            e.preventDefault();
+            onRemove(chosen.at(-1).code);
+          } else if (e.key === 'Escape' && keyword) {
+            e.preventDefault();
+            onKeyword('');
+          }
+        }}
+        placeholder={chosen.length ? '' : label}
+      />
+    </div>
+  );
+}
+
 const namesOf = (codes, options) => codes.map((code) => options.find((o) => o.code === code)?.name).filter(Boolean);
 
 // 검색어로 칩 목록을 좁히되, 이미 고른 칩은 항상 보이게
@@ -37,13 +99,21 @@ const filterChips = (options, keyword, selected) =>
 
 export default function ConditionBar({ profile, applied, open, onToggle, onSearch, onReset, searching, error }) {
   const [qualgbcd, setQualgbcd] = useState('');
-  const [fieldOptions, setFieldOptions] = useState([]);
-  const [jobOptions, setJobOptions] = useState([]);
+  // 불러온 목록과 그 목록을 부른 조건(key). 지금 조건과 key가 다르면 불러오는 중
+  const [fieldData, setFieldData] = useState({ key: null, items: [] });
+  const [jobData, setJobData] = useState({ key: null, items: [] });
   const [fields, setFields] = useState([]);
   const [jobs, setJobs] = useState([]);
   const [fieldKeyword, setFieldKeyword] = useState('');
   const [jobKeyword, setJobKeyword] = useState('');
   const [message, setMessage] = useState('');
+
+  const fieldKey = qualgbcd;
+  const jobKey = `${qualgbcd}|${fields.join()}`;
+  const fieldOptions = fieldData.items;
+  const jobOptions = jobData.items;
+  const fieldsLoading = fieldData.key !== fieldKey;
+  const jobsLoading = jobData.key !== jobKey;
 
   useEffect(() => {
     if (!open) return undefined;
@@ -51,10 +121,12 @@ export default function ConditionBar({ profile, applied, open, onToggle, onSearc
     getOptions('interest_fields', { qualgbcd: qualgbcd || undefined, limit: 100 })
       .then((data) => {
         if (ignore) return;
-        setFieldOptions(data.items);
+        setFieldData({ key: qualgbcd, items: data.items });
         setFields((prev) => keepAvailable(prev, data.items));
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!ignore) setFieldData({ key: qualgbcd, items: [] });
+      });
     return () => {
       ignore = true;
     };
@@ -63,13 +135,16 @@ export default function ConditionBar({ profile, applied, open, onToggle, onSearc
   useEffect(() => {
     if (!open) return undefined;
     let ignore = false;
+    const key = `${qualgbcd}|${fields.join()}`;
     loadJobCategories(qualgbcd, fields)
       .then((items) => {
         if (ignore) return;
-        setJobOptions(items);
+        setJobData({ key, items });
         setJobs((prev) => keepAvailable(prev, items));
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!ignore) setJobData({ key, items: [] });
+      });
     return () => {
       ignore = true;
     };
@@ -78,7 +153,7 @@ export default function ConditionBar({ profile, applied, open, onToggle, onSearc
   const submit = (e) => {
     e.preventDefault();
     if (fields.length === 0 && jobs.length === 0) {
-      setMessage('관심 분야 또는 희망 직무를 하나 이상 골라 주세요.');
+      setMessage('자격 구분만으로는 찾을 수 없어요. 관심 분야 또는 희망 직무를 하나 이상 골라 주세요.');
       return;
     }
     setMessage('');
@@ -86,8 +161,23 @@ export default function ConditionBar({ profile, applied, open, onToggle, onSearc
       qualgbcd: qualgbcd || null,
       interest_field_codes: fields,
       job_category_codes: jobs,
-      labels: { fields: namesOf(fields, fieldOptions), jobs: namesOf(jobs, jobOptions) },
+      labels: {
+        type: QUALIFICATION_TYPES.find((t) => t.value === qualgbcd)?.label,
+        fields: namesOf(fields, fieldOptions),
+        jobs: namesOf(jobs, jobOptions),
+      },
     });
+  };
+
+  // 원래 추천으로 돌아가면 고른 자격 구분·칩·검색어도 모두 비움
+  const resetAll = () => {
+    setQualgbcd('');
+    setFields([]);
+    setJobs([]);
+    setFieldKeyword('');
+    setJobKeyword('');
+    setMessage('');
+    onReset();
   };
 
   const school = profile?.university_id
@@ -103,6 +193,11 @@ export default function ConditionBar({ profile, applied, open, onToggle, onSearc
           <span className="condition-bar__divider" aria-hidden="true">
             |
           </span>
+          {applied?.type && (
+            <span>
+              자격 구분: <strong>{applied.type}</strong>
+            </span>
+          )}
           <span>
             관심 분야: <strong>{applied?.fields.join(', ') || '-'}</strong>
           </span>
@@ -136,21 +231,23 @@ export default function ConditionBar({ profile, applied, open, onToggle, onSearc
               </option>
             ))}
           </select>
-          <input
-            className="condition-bar__search"
-            type="search"
-            aria-label="관심 분야 검색하기"
-            value={fieldKeyword}
-            onChange={(e) => setFieldKeyword(e.target.value.trim())}
-            placeholder="관심 분야 검색하기"
+          <TokenSearch
+            label="관심 분야 검색하기"
+            keyword={fieldKeyword}
+            onKeyword={setFieldKeyword}
+            selected={fields}
+            options={fieldOptions}
+            onAdd={(code) => setFields((prev) => [...prev, code])}
+            onRemove={(code) => setFields((prev) => prev.filter((c) => c !== code))}
           />
-          <input
-            className="condition-bar__search"
-            type="search"
-            aria-label="희망 직무 검색하기"
-            value={jobKeyword}
-            onChange={(e) => setJobKeyword(e.target.value.trim())}
-            placeholder="희망 직무 검색하기"
+          <TokenSearch
+            label="희망 직무 검색하기"
+            keyword={jobKeyword}
+            onKeyword={setJobKeyword}
+            selected={jobs}
+            options={jobOptions}
+            onAdd={(code) => setJobs((prev) => [...prev, code])}
+            onRemove={(code) => setJobs((prev) => prev.filter((c) => c !== code))}
           />
           <button type="submit" className="condition-bar__submit" disabled={searching}>
             {searching ? '찾는 중' : '검색'}
@@ -159,28 +256,38 @@ export default function ConditionBar({ profile, applied, open, onToggle, onSearc
             <p>
               관심 분야 <small>(최대 {MAX_CHIPS}개)</small>
             </p>
-            <ChipSelect
-              options={filterChips(fieldOptions, fieldKeyword, fields)}
-              value={fields}
-              onChange={setFields}
-              max={MAX_CHIPS}
-            />
+            {fieldsLoading ? (
+              <ChipSkeleton />
+            ) : (
+              <ChipSelect
+                options={filterChips(fieldOptions, fieldKeyword, fields)}
+                value={fields}
+                onChange={setFields}
+                max={MAX_CHIPS}
+              />
+            )}
           </div>
           <div className="condition-bar__chips condition-bar__chips--jobs">
             <p>
               희망 직무 <small>(최대 {MAX_CHIPS}개)</small>
             </p>
-            <ChipSelect
-              options={filterChips(jobOptions, jobKeyword, jobs)}
-              value={jobs}
-              onChange={setJobs}
-              max={MAX_CHIPS}
-            />
+            {jobsLoading && <ChipSkeleton />}
+            {!jobsLoading && jobOptions.length === 0 && (
+              <p className="condition-bar__chips-empty">고른 관심 분야에 해당하는 희망 직무가 없어요.</p>
+            )}
+            {!jobsLoading && jobOptions.length > 0 && (
+              <ChipSelect
+                options={filterChips(jobOptions, jobKeyword, jobs)}
+                value={jobs}
+                onChange={setJobs}
+                max={MAX_CHIPS}
+              />
+            )}
           </div>
           <div className="condition-bar__footer">
             {(message || error) && <p className="condition-bar__error">{message || error}</p>}
             {onReset && (
-              <button type="button" className="condition-bar__reset" onClick={onReset}>
+              <button type="button" className="condition-bar__reset" onClick={resetAll}>
                 내 원래 자격증 추천 보기
               </button>
             )}

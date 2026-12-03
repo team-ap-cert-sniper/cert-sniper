@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 
-// 연도 고르기: 목록은 항상 아래로 펼쳐지고, 고르면 바로 바뀜 (위·아래 화살표로도 바꿀 수 있음)
+// 연도 고르기: 목록은 항상 아래로 펼쳐지고, 고르면 바로 바뀜
+// Enter·Space 열기/닫기, ↑↓ 연도 바꾸기, Esc 닫기, Tab으로 나가면 닫기
 export default function YearSelect({ label, years, value, onChange }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef(null);
@@ -31,7 +32,14 @@ export default function YearSelect({ label, years, value, onChange }) {
   };
 
   return (
-    <div className="year-select" ref={rootRef}>
+    <div
+      className="year-select"
+      ref={rootRef}
+      onBlur={(e) => {
+        // Tab으로 목록 밖으로 나가면 닫기
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       <button
         type="button"
         className="year-select__button"
@@ -44,7 +52,7 @@ export default function YearSelect({ label, years, value, onChange }) {
         {value}
       </button>
       {open && (
-        <ul className="year-select__list" role="listbox" aria-label={label}>
+        <ul className="year-select__list" role="listbox" aria-label={label} tabIndex={-1}>
           {years.map((year) => (
             <li
               key={year}

@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import FavoriteButton from '@/components/common/FavoriteButton';
 import CountUp from '@/pages/Recommend/components/CountUp';
@@ -75,6 +74,7 @@ function Tile({ label, value, note }) {
 }
 
 // inert: 커버플로우 양옆 카드 (보이기만 하고 누를 수 없음), countUp: 처음 보일 때 숫자가 올라감
+// reasonOpen: 추천 근거 펼침 (한 번 열면 양옆·다음 카드도 모두 열린 채로)
 export default function RecommendCard({
   item,
   rank,
@@ -82,16 +82,12 @@ export default function RecommendCard({
   onToggleFavorite,
   inert = false,
   countUp = false,
+  reasonOpen = false,
+  onReasonToggle,
 }) {
   const { card } = item;
   const field = card.job_category_name || card.interest_field_name;
   const type = [field && `${field} 분야`, card.qualgbnm].filter(Boolean).join(' | ');
-  const reason = useRef(null);
-
-  // 옆으로 밀려난 카드는 추천 근거를 닫아 높이를 가운데 카드에 맞춤
-  useEffect(() => {
-    if (inert && reason.current) reason.current.open = false;
-  }, [inert]);
 
   return (
     <article className="recommend-card" inert={inert}>
@@ -121,7 +117,13 @@ export default function RecommendCard({
         <Tile label="📅 가장 가까운 시험 일정" {...nearestExam(card.nearest_exam)} />
       </div>
 
-      <details ref={reason} className="recommend-card__reason">
+      <details
+        className="recommend-card__reason"
+        open={reasonOpen}
+        onToggle={(e) => {
+          if (e.currentTarget.open !== reasonOpen) onReasonToggle?.(e.currentTarget.open);
+        }}
+      >
         <summary>추천 근거 보기</summary>
         <ScoreReason score={item.score} breakdown={item.score_breakdown} scoreBasisDate={scoreBasisDate} />
       </details>

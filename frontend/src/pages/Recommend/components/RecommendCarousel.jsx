@@ -1,56 +1,80 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import RecommendCard from '@/pages/Recommend/components/RecommendCard';
 
-const SLIDE_MS = 450;
-
-// 가운데 카드 기준 상대 위치 (-1 왼쪽, 0 가운데, 1 오른쪽). 끝과 처음이 이어짐
+// 가운데 카드 기준 가장 가까운 상대 위치 (-2 … 2). 끝과 처음이 이어짐
 function offsetOf(i, index, count) {
-  const d = (i - index + count) % count;
+  const d = (((i - index) % count) + count) % count;
   return d > count / 2 ? d - count : d;
 }
 
-// 왼쪽에서 오른쪽(또는 반대)으로 건너가는 카드. 가운데를 가로지르지 않고 바깥으로 돌아서 이동
-const crosses = (before, after) => Math.sign(before) * Math.sign(after) < 0;
-const sideTransform = (offset) => `translateX(${offset * 52}%) scale(0.86)`;
+// 옆 카드가 놓이는 가로 위치 (카드 폭 대비). 예전 커버플로우와 같은 52%
+const SIDE_SHIFT_PCT = 52;
+const TURN_MS = 600;
+const TURN_EASING = 'cubic-bezier(0.4, 0, 0.2, 1)';
+const PATH_STEPS = 12;
 
-// 추천 카드 최대 5개: 커버플로우(가운데 카드 크게, 양옆 카드 작게 겹침). 1개면 화살표 없음
+const clamp = (v, min, max) => Math.min(Math.max(v, min), max);
+
+// 원 위 각도(도) → 카드 모양. 가운데↔옆은 평평하게, 옆보다 뒤로 가면 가운데 쪽 모서리를 축으로 책장처럼 접힘
+function poseOf(angle, sideCos, spread) {
+  const rad = (angle * Math.PI) / 180;
+  const sin = Math.sin(rad);
+  const near = (Math.cos(rad) - sideCos) / (1 - sideCos); // 가운데 1, 옆 0, 뒤쪽 음수
+  const scale = 0.86 + 0.14 * Math.max(near, 0);
+  const fold = Math.min(near, 0) * -120 * sin;
+  return {
+    transform:
+      `translateX(${(sin * spread).toFixed(2)}%) scale(${scale.toFixed(4)}) perspective(1200px) ` +
+      `translateX(${(-sin * 50).toFixed(2)}%) rotateY(${fold.toFixed(2)}deg) translateX(${(sin * 50).toFixed(2)}%)`,
+    opacity: clamp(0.7 + 2.2 * Math.max(near, 0) + 0.45 * Math.min(near, 0), 0, 1).toFixed(3),
+  };
+}
+
+// 추천 카드 최대 5개: 회전목마. 카드가 원 둘레에 같은 간격으로 놓여 원을 그리며 돎.
+// 멈춰 있을 때는 가운데 + 양옆만 보임 (2장이면 원을 3칸으로 나눠 다른 카드가 옆에 보이게)
+// turn은 끝없이 늘고 주는 회전 칸 수라서, 끝↔처음을 넘어도 모든 카드가 같은 방향으로 이어서 돎. 1개면 화살표 없음
 export default function RecommendCarousel({ items, scoreBasisDate, onToggleFavorite }) {
-  const [{ index, from }, setView] = useState({ index: 0, from: 0 });
-  const slides = useRef(new Map());
-  const wrapping = useRef([]);
+  const [turn, setTurn] = useState(0);
+  const [reasonOpen, setReasonOpen] = useState(false);
   const count = items.length;
   const multiple = count > 1;
+  const index = ((turn % count) + count) % count;
+  const step = 360 / Math.max(count, 3);
+  const stepRad = (step * Math.PI) / 180;
+  const sideCos = Math.cos(stepRad);
+  const spread = SIDE_SHIFT_PCT / Math.sin(stepRad);
+  const angleOf = (i, t) => (i - t) * step;
+  const slides = useRef(new Map());
+  const shown = useRef(turn);
 
-  const go = (target) => {
-    if (target === index) return;
-    wrapping.current = items.flatMap((item, i) => {
-      const before = offsetOf(i, index, count);
-      const after = offsetOf(i, target, count);
-      const el = slides.current.get(item.jmcd);
-      if (!el || !crosses(before, after) || Math.min(Math.abs(before), Math.abs(after)) > 1) return [];
-      return [{ el, before, after, opacity: getComputedStyle(el).opacity }];
-    });
-    setView({ index: target, from: index });
-  };
-  const move = (step) => go((index + step + count) % count);
-
-  // 건너가는 카드: 원래 쪽 바깥으로 빠졌다가 반대쪽 바깥에서 들어옴
+  // 넘길 때: 원래 각도 → 새 각도 경로를 미리 계산한 키프레임으로 재생 (transform·opacity만 써서 GPU에서 매끄럽게 돎)
+  // 넘기는 중에 또 누르면 지금 보이는 위치에서 이어서 출발
   useLayoutEffect(() => {
-    const moves = wrapping.current;
-    wrapping.current = [];
-    if (!moves.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    moves.forEach(({ el, before, after, opacity }) => {
-      el.animate(
-        [
-          { transform: sideTransform(before), opacity, easing: 'ease-in' },
-          { transform: sideTransform(before + Math.sign(before)), opacity: 0, offset: 0.5 },
-          { transform: sideTransform(after + Math.sign(after)), opacity: 0, offset: 0.5, easing: 'ease-out' },
-          { transform: sideTransform(after), opacity: getComputedStyle(el).opacity },
-        ],
-        SLIDE_MS,
+    const from = shown.current;
+    shown.current = turn;
+    if (from === turn || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    items.forEach((item, i) => {
+      const el = slides.current.get(item.jmcd);
+      if (!el) return;
+      const running = el.getAnimations().find((a) => a.id === 'carousel-turn');
+      const progress = running?.effect.getComputedTiming().progress ?? 1;
+      const start = running
+        ? running.startAngle + (running.endAngle - running.startAngle) * progress
+        : (i - from) * step;
+      running?.cancel();
+      const end = (i - turn) * step;
+      const frames = Array.from({ length: PATH_STEPS + 1 }, (_, k) =>
+        poseOf(start + ((end - start) * k) / PATH_STEPS, sideCos, spread),
       );
+      const anim = el.animate(frames, { duration: TURN_MS, easing: TURN_EASING });
+      anim.id = 'carousel-turn';
+      anim.startAngle = start;
+      anim.endAngle = end;
     });
-  });
+  }, [turn, items, step, sideCos, spread]);
+
+  const move = (delta) => setTurn((current) => current + delta);
+  const go = (target) => move(offsetOf(target, index, count));
 
   return (
     <section
@@ -58,6 +82,12 @@ export default function RecommendCarousel({ items, scoreBasisDate, onToggleFavor
       aria-roledescription="carousel"
       aria-label="추천 자격증"
       data-reveal
+      onKeyDown={(e) => {
+        // 카드·화살표·점에 초점이 있을 때 ←→로 넘기기
+        if (!multiple || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+        e.preventDefault();
+        move(e.key === 'ArrowLeft' ? -1 : 1);
+      }}
     >
       {multiple && (
         <button type="button" className="recommend-carousel__arrow" aria-label="이전 추천" onClick={() => move(-1)}>
@@ -68,23 +98,15 @@ export default function RecommendCarousel({ items, scoreBasisDate, onToggleFavor
         {items.map((item, i) => {
           const offset = offsetOf(i, index, count);
           const center = offset === 0;
-          const className = [
-            'coverflow__slide',
-            center && 'is-center',
-            Math.abs(offset) > 1 && 'is-hidden',
-            crosses(offsetOf(i, from, count), offset) && 'is-jumping',
-          ]
-            .filter(Boolean)
-            .join(' ');
           return (
             <div
               key={item.jmcd}
+              className={center ? 'coverflow__slide is-center' : 'coverflow__slide'}
               ref={(el) => {
                 if (el) slides.current.set(item.jmcd, el);
                 else slides.current.delete(item.jmcd);
               }}
-              className={className}
-              style={{ '--offset': offset }}
+              style={{ ...poseOf(angleOf(i, turn), sideCos, spread), zIndex: count - Math.abs(offset) }}
               onClick={center ? undefined : () => go(i)}
               aria-hidden={!center}
             >
@@ -95,6 +117,8 @@ export default function RecommendCarousel({ items, scoreBasisDate, onToggleFavor
                 onToggleFavorite={onToggleFavorite}
                 inert={!center}
                 countUp={center}
+                reasonOpen={reasonOpen}
+                onReasonToggle={setReasonOpen}
               />
             </div>
           );
