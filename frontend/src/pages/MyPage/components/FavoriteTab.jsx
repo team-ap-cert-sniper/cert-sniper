@@ -4,7 +4,7 @@ import { addFavorite, getFavorites, removeFavorite } from '@/api/favoriteApi';
 import EmptyState from '@/components/common/EmptyState';
 import FavoriteButton from '@/components/common/FavoriteButton';
 import Pagination from '@/components/common/Pagination';
-import Loading from '@/components/common/Loading';
+import { CardListSkeleton } from '@/pages/MyPage/components/MyPageSkeleton';
 import { errorMessage } from '@/components/passstory/utils';
 
 const PAGE_SIZE = 5;
@@ -37,7 +37,7 @@ export default function FavoriteTab() {
       .catch((e) => setError(errorMessage(e)));
   };
 
-  if (!items && !error) return <Loading />;
+  if (!items && !error) return <CardListSkeleton />;
 
   return (
     <section>

@@ -3,11 +3,11 @@ import { Link } from 'react-router-dom';
 import { getOptions } from '@/api/optionApi';
 import { getMyProfile, updateMyProfile } from '@/api/userApi';
 import FieldError from '@/components/common/FieldError';
-import Loading from '@/components/common/Loading';
 import SearchSelect from '@/components/common/SearchSelect';
 import RankBadge from '@/components/passstory/RankBadge';
 import { errorMessage } from '@/components/passstory/utils';
 import { GRADES } from '@/constants/grades';
+import { CardSkeleton } from '@/pages/MyPage/components/MyPageSkeleton';
 
 const gradeLabel = (value) => GRADES.find((g) => g.value === value)?.label ?? '';
 const optionLabel = (item) => item.label ?? item.name;
@@ -93,7 +93,7 @@ export default function ProfileTab() {
     }
   };
 
-  if (!profile) return error ? <p className="field-error">{error}</p> : <Loading />;
+  if (!profile) return error ? <p className="field-error">{error}</p> : <CardSkeleton lines={6} />;
 
   if (!form) {
     return (

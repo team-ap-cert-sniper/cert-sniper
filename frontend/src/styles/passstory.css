@@ -303,7 +303,8 @@
   box-shadow: var(--ps-shadow);
 }
 
-.pass-story-card > a {
+.pass-story-card > a,
+.pass-story-card__body {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -522,6 +523,12 @@
   padding: 28px;
   border-radius: var(--ps-radius);
   background: var(--ps-field);
+}
+
+.ps-detail__panel.ps-skeleton-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
 
 .ps-detail__panel dl {

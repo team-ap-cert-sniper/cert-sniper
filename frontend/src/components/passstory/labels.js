@@ -6,7 +6,7 @@ export const RANK_LABELS = {
   LEGEND: '전설의 스나이퍼',
 };
 
-// 등급 아이콘 (frontend/public/images/rank). 원본 512px는 frontend/design/rank, 128px로 줄여 둠
+// 등급 아이콘 (frontend/public/images/rank, 128px). 512px 원본은 git 기록에 있음 (frontend/design/rank, 삭제됨)
 export const RANK_ICONS = {
   TRAINEE: '/images/rank/trainee.png',
   APPRENTICE: '/images/rank/apprentice.png',

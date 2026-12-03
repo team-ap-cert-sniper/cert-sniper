@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getPassStories } from '@/api/passStoryApi';
 import EmptyState from '@/components/common/EmptyState';
-import Loading from '@/components/common/Loading';
 import Pagination from '@/components/common/Pagination';
 import HiddenNotice from '@/components/passstory/HiddenNotice';
 import PassStoryCard from '@/components/passstory/PassStoryCard';
+import { StoryCardsSkeleton } from '@/components/passstory/PassStorySkeleton';
 import { errorMessage } from '@/components/passstory/utils';
 
 const PAGE_SIZE = 5;
@@ -23,7 +23,7 @@ function PostSection({ hidden, emptyMessage, children }) {
   }, [hidden, page]);
 
   if (error) return <p className="field-error">{error}</p>;
-  if (!data) return <Loading />;
+  if (!data) return <StoryCardsSkeleton count={3} />;
 
   return (
     <div className="mypage-post-section">

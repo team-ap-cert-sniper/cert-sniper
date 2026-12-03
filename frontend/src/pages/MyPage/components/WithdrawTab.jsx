@@ -4,8 +4,8 @@ import { cancelWithdrawal, getMyProfile, requestWithdrawal } from '@/api/userApi
 import AlertModal from '@/components/common/AlertModal';
 import ConfirmModal from '@/components/common/ConfirmModal';
 import FieldError from '@/components/common/FieldError';
-import Loading from '@/components/common/Loading';
 import { errorMessage } from '@/components/passstory/utils';
+import { CardSkeleton } from '@/pages/MyPage/components/MyPageSkeleton';
 import { authStore } from '@/store/authStore';
 import { formatDate } from '@/utils/date';
 
@@ -57,7 +57,7 @@ export default function WithdrawTab() {
     navigate('/');
   };
 
-  if (!profile && !error) return <Loading />;
+  if (!profile && !error) return <CardSkeleton lines={4} />;
 
   if (profile?.status === 'WITHDRAWAL_PENDING') {
     const deadline = new Date(profile.withdrawal_requested_at);

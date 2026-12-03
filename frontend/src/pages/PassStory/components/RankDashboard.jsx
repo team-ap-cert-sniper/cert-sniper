@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getMyRank } from '@/api/rankApi';
 import { RANK_ICONS, RANK_LABELS } from '@/components/passstory/labels';
+import { RankDashboardSkeleton } from '@/components/passstory/PassStorySkeleton';
 import { errorMessage } from '@/components/passstory/utils';
 
 // 등급 기준: 서로 다른 합격 자격증 수 (RankService와 같은 값)
@@ -26,7 +27,7 @@ export default function RankDashboard() {
   }, []);
 
   if (error) return <p className="field-error">{error}</p>;
-  if (!rank) return null;
+  if (!rank) return <RankDashboardSkeleton />;
 
   const level = LEVELS.findIndex((l) => l.rank === rank.current_rank) + 1;
   const goal = rank.valid_cert_count + (rank.remaining_for_next ?? 0);

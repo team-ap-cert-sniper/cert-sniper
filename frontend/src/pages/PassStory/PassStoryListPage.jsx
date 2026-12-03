@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import EmptyState from '@/components/common/EmptyState';
-import Loading from '@/components/common/Loading';
 import Pagination from '@/components/common/Pagination';
 import { fetchStories } from '@/components/passstory/fetchStories';
 import PassStoryCard from '@/components/passstory/PassStoryCard';
+import { StoryCardsSkeleton } from '@/components/passstory/PassStorySkeleton';
 import { errorMessage } from '@/components/passstory/utils';
 import RankDashboard from '@/pages/PassStory/components/RankDashboard';
 import RankUpModal from '@/pages/PassStory/components/RankUpModal';
@@ -16,8 +16,10 @@ export default function PassStoryListPage() {
   const page = Number(params.get('page') ?? 0);
 
   const [input, setInput] = useState(q);
-  const [data, setData] = useState(null);
-  const [error, setError] = useState('');
+  // 받은 결과를 조건(key)과 함께 보관: 검색·쪽을 바꾸면 key가 달라져 새 결과가 올 때까지 스켈레톤
+  const key = `${mine}|${q}|${page}`;
+  const [loaded, setLoaded] = useState({ key: null, data: null, error: '' });
+  const { data, error } = loaded.key === key ? loaded : { data: null, error: '' };
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -26,18 +28,12 @@ export default function PassStoryListPage() {
   useEffect(() => {
     let ignore = false;
     fetchStories(mine, q, page)
-      .then((result) => {
-        if (ignore) return;
-        setData(result);
-        setError('');
-      })
-      .catch((e) => {
-        if (!ignore) setError(errorMessage(e));
-      });
+      .then((result) => !ignore && setLoaded({ key, data: result, error: '' }))
+      .catch((e) => !ignore && setLoaded({ key, data: null, error: errorMessage(e) }));
     return () => {
       ignore = true;
     };
-  }, [mine, q, page]);
+  }, [key, mine, q, page]);
 
   const search = (e) => {
     e.preventDefault();
@@ -99,7 +95,7 @@ export default function PassStoryListPage() {
       </div>
 
       {error && <p className="field-error">{error}</p>}
-      {!data && !error && <Loading />}
+      {!data && !error && <StoryCardsSkeleton />}
       {data && data.items.length === 0 && <EmptyState message={emptyMessage} />}
       {data && data.items.length > 0 && (
         <>
