@@ -1,7 +1,7 @@
 /*
  * 메인 히어로 인트로 (HeroIntro.jsx, 담당: 유다연) - 스파이 영화 오프닝 느낌
- * - 색은 흰색 하나. 탭을 연 뒤 메인에 처음 들어올 때 한 번만 재생 (--intro-time)
- * - 소용돌이가 돌며 조여 듦 → 가운데 구멍에 과녁(렌즈 원) → 조준 완료 → 흰 화면 → 블라인드로 빠짐 → 문구 등장
+ * - 색: 진한 바탕 + 흰 소용돌이 → 흰 화면 + 진한 과녁. 탭을 연 뒤 메인에 처음 들어올 때 한 번만 재생 (--intro-time)
+ * - 진한 화면에 소용돌이가 돌며 조여 듦 → 한 번 하얘짐 → 흰 화면 가운데에 과녁(렌즈 원) → 조준 완료 → 블라인드로 빠짐 → 문구 등장
  * - 조준 완료 위치: 화면 가로 62% · 세로 45% (hero-intro-aim, hero-intro-flash의 62cqw 45cqh)
  * - 움직임 줄이기 설정: 인트로 없이 문구만 바로 보임
  */
@@ -36,9 +36,24 @@
   animation: hero-intro-aim var(--intro-time) cubic-bezier(0.7, 0, 0.25, 1) 1 both;
 }
 
-/* 소용돌이: 조준 자리(가운데 빈 구멍)를 중심으로 빙글 돌며 화면 밖에서 조여 들어옴 */
+/* ① 소용돌이: 화면 전체를 덮는 진한 바탕 + 조준 자리를 중심으로 돌며 조여 드는 흰 띠 */
+.hero-intro__vortex-bg {
+  position: absolute;
+  inset: 0;
+  background: #1f1a1e;
+  opacity: 0;
+  animation: hero-intro-vortex-bg var(--intro-time) ease 1 both;
+}
+
+.hero-intro__vortex {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform: translate(62cqw, 45cqh);
+}
+
 .hero-intro__swirl {
-  --swirl-size: 260cqmax;
+  --swirl-size: 230cqmax;
   position: absolute;
   top: calc(var(--swirl-size) / -2);
   left: calc(var(--swirl-size) / -2);
@@ -46,7 +61,16 @@
   height: var(--swirl-size);
   overflow: visible;
   opacity: 0;
-  animation: hero-intro-swirl var(--intro-time) cubic-bezier(0.45, 0, 0.25, 1) 1 both;
+  animation: hero-intro-swirl var(--intro-time) cubic-bezier(0.45, 0, 0.3, 1) 1 both;
+}
+
+/* ② 화면이 한 번 하얘짐 (블라인드가 이어받을 때까지 하얀 채로) */
+.hero-intro__whiteout {
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  clip-path: circle(0 at 62cqw 45cqh);
+  animation: hero-intro-whiteout var(--intro-time) cubic-bezier(0.6, 0, 0.3, 1) 1 both;
 }
 
 /* 렌즈 원 */
@@ -58,6 +82,7 @@
   width: var(--lens-size);
   height: var(--lens-size);
   overflow: visible;
+  color: #2b1d26; /* 흰 화면 위 진한 과녁 */
   opacity: 0;
   animation: hero-intro-lens var(--intro-time) cubic-bezier(0.3, 1.4, 0.5, 1) 1 both;
 }
@@ -144,38 +169,68 @@ body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
   }
 }
 
-/* 소용돌이: 나타나서 → 돌며 조여 들어오고(크게 → 제 크기) → 과녁이 잠기면 흩어지며 사라짐 */
+/* 소용돌이: 나타나서 → 돌며 조여 듦(크게 → 제 크기) → 하얘지는 순간 사라짐 */
+@keyframes hero-intro-vortex-bg {
+  0% {
+    opacity: 0;
+  }
+  5%,
+  35% {
+    opacity: 1;
+  }
+  36%,
+  100% {
+    opacity: 0;
+  }
+}
+
 @keyframes hero-intro-swirl {
   0% {
     opacity: 0;
-    transform: rotate(-160deg) scale(1.9);
+    transform: rotate(-200deg) scale(2.2);
   }
   6% {
     opacity: 1;
   }
-  44% {
+  30% {
     opacity: 1;
-    transform: rotate(30deg) scale(1);
+    transform: rotate(0deg) scale(1);
   }
-  50% {
-    opacity: 0;
-    transform: rotate(60deg) scale(1.15);
+  35% {
+    opacity: 1;
+    transform: rotate(25deg) scale(1.08);
   }
+  36%,
   100% {
     opacity: 0;
-    transform: rotate(60deg) scale(1.15);
+    transform: rotate(25deg) scale(1.08);
+  }
+}
+
+/* 가운데 하얀 구멍이 화면 가득 번지며 하얘졌다가, 블라인드가 이어받는 순간(59%) 사라짐 */
+@keyframes hero-intro-whiteout {
+  0%,
+  27% {
+    opacity: 1;
+    clip-path: circle(0 at 62cqw 45cqh);
+  }
+  35%,
+  58% {
+    opacity: 1;
+    clip-path: circle(150cqmax at 62cqw 45cqh);
+  }
+  59%,
+  100% {
+    opacity: 0;
+    clip-path: circle(150cqmax at 62cqw 45cqh);
   }
 }
 
 @keyframes hero-intro-lens {
   0%,
-  26% {
+  36% {
     opacity: 0;
     transform: scale(1.4);
-  }
-  34% {
-    opacity: 1;
-    transform: scale(1);
   }
   40%,
   44% {
@@ -196,7 +251,7 @@ body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
 
 @keyframes hero-intro-lens-draw {
   0%,
-  27% {
+  37% {
     stroke-dashoffset: 540;
   }
   44%,
@@ -207,7 +262,7 @@ body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
 
 @keyframes hero-intro-lens-spin {
   0%,
-  26% {
+  36% {
     transform: rotate(-90deg);
   }
   48%,
