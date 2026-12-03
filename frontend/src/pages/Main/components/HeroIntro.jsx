@@ -4,7 +4,7 @@ import '@/styles/hero-intro.css';
 
 /*
  * 메인 히어로 인트로 (담당: 유다연) - 스파이 영화 오프닝 느낌
- * ① 진한 화면에 흰 소용돌이(총열 안쪽 나선 홈 느낌)가 빙글 돌며 조여 듦 → ② 화면이 한 번 하얘짐
+ * ① 연분홍 화면에 진분홍 소용돌이(총열 안쪽 나선 홈 느낌)가 빙글 돌며 조여 듦 → ② 화면이 한 번 하얘짐
  * → ③ 흰 화면 가운데에 과녁(렌즈 원)이 그려지고 조여지며 조준 완료 → ④ 흰 화면이 확 퍼져 히어로를 덮음
  * → ⑤ 흰 화면이 6줄 블라인드로 좌우 엇갈려 빠짐 → ⑥ Target. Track. Triumph.가 한 줄씩 올라옴
  * 흰색만 쓰는 장식용 애니메이션. 사이트에 처음 들어온 한 번만 재생하고 (다른 페이지에 갔다 돌아오면 생략), 움직임은 전부 hero-intro.css가 담당.
@@ -14,21 +14,21 @@ import '@/styles/hero-intro.css';
 const BAR_COUNT = 6;
 
 /*
- * 소용돌이: 화면 전체를 진한 색으로 덮고, 가운데 하얀 구멍에서 바깥으로 휘어 나가는 흰 띠 SWIRL_ARMS개
+ * 소용돌이: 화면 전체를 연분홍으로 덮고, 가운데 하얀 구멍에서 바깥으로 휘어 나가는 진분홍 띠 SWIRL_ARMS개
  * 띠 하나 = 나선 두 줄(바깥쪽 가장자리 · 안쪽 가장자리)을 이은 모양. 점을 촘촘히(SWIRL_STEPS) 찍어 매끄러운 곡선으로
  * 좌표는 가운데가 (0,0)인 viewBox 기준
  */
-const SWIRL_ARMS = 8;
+const SWIRL_ARMS = 6;
 const SWIRL_HOLE = 16;
 const SWIRL_OUTER = 160;
-const SWIRL_SWEEP = 4.2; // 띠 하나가 휘어 도는 정도 (라디안)
+const SWIRL_SWEEP = 3.6; // 띠 하나가 휘어 도는 정도 (라디안)
 const SWIRL_STEPS = 120;
 
 function swirlArm(index) {
   const start = (index / SWIRL_ARMS) * Math.PI * 2;
   const point = (t, side) => {
-    const r = SWIRL_HOLE + (SWIRL_OUTER - SWIRL_HOLE) * t ** 1.25;
-    const width = 1.2 + 11 * t ** 1.3; // 안쪽은 가늘고 바깥으로 갈수록 굵게
+    const r = SWIRL_HOLE + (SWIRL_OUTER - SWIRL_HOLE) * t ** 1.15;
+    const width = 2 + 14 * t; // 안쪽은 가늘고 바깥으로 갈수록 고르게 굵어짐
     const a = start + t * SWIRL_SWEEP + (side * width) / r;
     return `${(Math.cos(a) * r).toFixed(2)} ${(Math.sin(a) * r).toFixed(2)}`;
   };
@@ -92,12 +92,12 @@ export default function HeroIntro() {
 
   return createPortal(
     <div className="hero-intro" aria-hidden="true" onAnimationEnd={handleAnimationEnd}>
-      {/* ① 진한 바탕 + 돌며 조여 드는 흰 소용돌이 (가운데 하얀 구멍) */}
+      {/* ① 연분홍 바탕 + 돌며 조여 드는 진분홍 소용돌이 (가운데 하얀 구멍) */}
       <div className="hero-intro__vortex-bg" />
       <div className="hero-intro__vortex">
         <svg className="hero-intro__swirl" viewBox="-160 -160 320 320">
           {SWIRL_PATHS.map((d) => (
-            <path key={d} d={d} fill="#ffffff" />
+            <path key={d} d={d} fill="currentColor" />
           ))}
           <circle r={SWIRL_HOLE + 0.5} fill="#ffffff" />
         </svg>

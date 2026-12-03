@@ -1,7 +1,7 @@
 /*
  * 메인 히어로 인트로 (HeroIntro.jsx, 담당: 유다연) - 스파이 영화 오프닝 느낌
- * - 색: 진한 바탕 + 흰 소용돌이 → 흰 화면 + 진한 과녁. 탭을 연 뒤 메인에 처음 들어올 때 한 번만 재생 (--intro-time)
- * - 진한 화면에 소용돌이가 돌며 조여 듦 → 한 번 하얘짐 → 흰 화면 가운데에 과녁(렌즈 원) → 조준 완료 → 블라인드로 빠짐 → 문구 등장
+ * - 색: 연분홍 바탕 + 진분홍 소용돌이 → 흰 화면 + 자줏빛 과녁. 탭을 연 뒤 메인에 처음 들어올 때 한 번만 재생 (--intro-time)
+ * - 연분홍 화면에 진분홍 소용돌이가 돌며 조여 듦 → 한 번 하얘짐 → 흰 화면 가운데에 과녁(렌즈 원) → 조준 완료 → 블라인드로 빠짐 → 문구 등장
  * - 조준 완료 위치: 화면 가로 62% · 세로 45% (hero-intro-aim, hero-intro-flash의 62cqw 45cqh)
  * - 움직임 줄이기 설정: 인트로 없이 문구만 바로 보임
  */
@@ -36,11 +36,11 @@
   animation: hero-intro-aim var(--intro-time) cubic-bezier(0.7, 0, 0.25, 1) 1 both;
 }
 
-/* ① 소용돌이: 화면 전체를 덮는 진한 바탕 + 조준 자리를 중심으로 돌며 조여 드는 흰 띠 */
+/* ① 소용돌이: 화면 전체를 덮는 연분홍 바탕 + 조준 자리를 중심으로 돌며 조여 드는 진분홍 띠 */
 .hero-intro__vortex-bg {
   position: absolute;
   inset: 0;
-  background: #1f1a1e;
+  background: #e8bcce;
   opacity: 0;
   animation: hero-intro-vortex-bg var(--intro-time) ease 1 both;
 }
@@ -60,6 +60,7 @@
   width: var(--swirl-size);
   height: var(--swirl-size);
   overflow: visible;
+  color: #d4719a; /* 진분홍 띠 */
   opacity: 0;
   animation: hero-intro-swirl var(--intro-time) cubic-bezier(0.45, 0, 0.3, 1) 1 both;
 }
@@ -82,7 +83,7 @@
   width: var(--lens-size);
   height: var(--lens-size);
   overflow: visible;
-  color: #2b1d26; /* 흰 화면 위 진한 과녁 */
+  color: #6d3b5e; /* 흰 화면 위 진한 자줏빛 과녁 */
   opacity: 0;
   animation: hero-intro-lens var(--intro-time) cubic-bezier(0.3, 1.4, 0.5, 1) 1 both;
 }
