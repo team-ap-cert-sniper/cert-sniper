@@ -160,7 +160,7 @@ export default function PlannerPage() {
                 </div>
                 <DdayBadge examDate={selected?.exam_date} ddayLabel={selected?.dday_label} />
                 <button type="button" className="planner-top__ai" onClick={goAiPlanner}>
-                  AI 플래너 생성하기 →
+                  AI 플래너 생성하기 ›
                 </button>
               </>
             )}
@@ -191,6 +191,11 @@ export default function PlannerPage() {
         <aside className="planner__side">
           <MiniCalendar
             selectedDate={selectedDate}
+            examDates={targetExams.map((exam) => ({
+              date: exam.exam_date,
+              color: exam.display_color,
+              name: exam.jmfldnm,
+            }))}
             onSelectDate={(date) => {
               setSelectedDate(date);
               setCalendarPick((count) => count + 1);

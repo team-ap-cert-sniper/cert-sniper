@@ -210,14 +210,17 @@ html.is-planner-page body {
 }
 
 .exam-dropdown__delete {
+  display: flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
   width: 30px;
   height: 30px;
   padding: 0;
   border: 0;
   border-radius: 8px;
   background: none;
-  font-size: 13px;
+  color: var(--planner-plum);
   opacity: 0.6;
 }
 
@@ -253,8 +256,8 @@ html.is-planner-page body {
   border-radius: 10px;
   background: var(--planner-pill);
   color: var(--planner-plum);
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-size: 16px;
 }
 
 /* 메모 */
@@ -292,7 +295,7 @@ html.is-planner-page body {
 
 .planner-memo__title {
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 400;
 }
 
 /* 수정 중에만 생기는 줄 (제목 줄과 입력 칸 사이): 왼쪽 서식 도구, 오른쪽 끝 글자 수 · 버튼 */
@@ -329,6 +332,7 @@ html.is-planner-page body {
 }
 
 .planner-memo__tool {
+  position: relative;
   width: 30px;
   height: 30px;
   border: 0;
@@ -343,13 +347,65 @@ html.is-planner-page body {
   background: var(--planner-pill-line);
 }
 
+/* 커서 위치 글자에 적용된 서식: 버튼을 진하게 */
+.planner-memo__tool.is-active {
+  background: var(--planner-pink-dark);
+  color: #ffffff;
+}
+
+.planner-memo__tool.is-active:hover {
+  filter: brightness(0.95);
+}
+
 .planner-memo__tool--italic {
   font-style: italic;
   font-family: Georgia, serif;
 }
 
-.planner-memo__tool--underline {
+.planner-memo__tool--underline > span:first-child {
   text-decoration: underline;
+}
+
+/* 서식 버튼 말풍선: 마우스를 올리거나 키보드로 옮기면 버튼 아래에 바로 뜬다 */
+.planner-memo__tip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #4a4a4f;
+  color: #ffffff;
+  font-family: var(--font-family);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-decoration: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -2px);
+  transition:
+    opacity 0.12s ease,
+    transform 0.12s ease,
+    visibility 0.12s;
+  pointer-events: none;
+}
+
+.planner-memo__tip-key {
+  color: #d6d6dc;
+  font-weight: 400;
+}
+
+.planner-memo__tool:hover .planner-memo__tip,
+.planner-memo__tool:focus-visible .planner-memo__tip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
 }
 
 .planner-memo__editor,
@@ -420,7 +476,7 @@ html.is-planner-page body {
 
 .planner-memo__count {
   color: var(--planner-ink-sub);
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-variant-numeric: tabular-nums;
   font-size: 13px;
 }
 
@@ -567,7 +623,7 @@ html.is-planner-page body {
   border: 0;
   background: none;
   color: var(--planner-ink-sub);
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-variant-numeric: tabular-nums;
 }
 
 .timeline__day:last-child {
@@ -700,16 +756,12 @@ html.is-planner-page body {
   border: 0;
   border-radius: 4px;
   background: var(--planner-pill);
-  font-size: 11px;
+  color: var(--planner-plum);
   line-height: 1;
 }
 
 .timeline__row-action--delete {
   background: var(--planner-pink);
-}
-
-.timeline__row-action--edit {
-  color: var(--planner-plum);
 }
 
 .timeline__row-action:hover {
@@ -782,6 +834,24 @@ html.is-planner-page body {
   width: 2px;
   background: var(--planner-pink-dark);
   opacity: 0.6;
+}
+
+/* 목표 자격증 시험일 표시: 그 날짜 칸 위쪽 가운데 (일정바보다 위, 말풍선보다는 아래) */
+.timeline__exam-day {
+  position: relative;
+  z-index: 2;
+  grid-row: 1;
+  align-self: start;
+  justify-self: center;
+  margin-top: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--exam-color, var(--planner-pink-dark));
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
 }
 
 .timeline-bar__wrap {
@@ -989,7 +1059,7 @@ html.is-planner-page body {
 
 .timeline-ms__date {
   color: var(--planner-ink-sub);
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-variant-numeric: tabular-nums;
   font-size: 11px;
 }
 
@@ -1070,6 +1140,12 @@ html.is-planner-page body {
   padding: 24px 16px;
 }
 
+/* 일정 관리 창 안의 입력칸(날짜·회차 선택 포함)도 사이트 기본 글씨로 */
+.schedule-modal input,
+.schedule-modal select {
+  font-family: var(--font-family);
+}
+
 .schedule-modal {
   display: flex;
   flex-direction: column;
@@ -1140,7 +1216,7 @@ html.is-planner-page body {
   border: 1px solid #cdd5f2;
   border-radius: 12px;
   background: #eef1ff;
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-variant-numeric: tabular-nums;
   font-size: 13px;
 }
 
@@ -1150,7 +1226,7 @@ html.is-planner-page body {
   border: 1px solid #cdd5f2;
   border-radius: 12px;
   background: #fff;
-  color: var(--planner-plum, #775464);
+  color: var(--planner-ink, #151b29);
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
@@ -1196,7 +1272,7 @@ html.is-planner-page body {
 }
 
 .schedule-modal__title {
-  margin: 20px 0 16px;
+  margin: 28px 0 18px;
   padding-left: 10px;
   border-left: 3px solid var(--color-brand-pink);
   font-size: 20px;
@@ -1274,11 +1350,12 @@ html.is-planner-page body {
 
 .schedule-card__date {
   padding: 7px 10px;
+  font-family: var(--font-family); /* 날짜 입력칸도 다른 글씨와 같은 글씨로 */
   border: 1px solid #dde2f4;
   border-radius: 4px;
   background: #ffffff;
   color: #151b29;
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-variant-numeric: tabular-nums;
   font-size: 13px;
 }
 
@@ -1347,12 +1424,39 @@ html.is-planner-page body {
 }
 
 .schedule-card__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 34px;
   height: 34px;
+  padding: 0;
   border: 1px solid #dde2f4;
   border-radius: 4px;
   background: #ffffff;
-  font-size: 14px;
+  color: var(--planner-plum);
+}
+
+.schedule-card__icon:hover {
+  background: #f7f8ff;
+}
+
+/* 휴지통: 마우스를 올리면 빨간색 */
+.schedule-card__icon--delete:hover,
+.timeline__row-action--delete:hover,
+.exam-dropdown__delete:hover {
+  color: var(--color-error);
+}
+
+/* 일정명 · 세부 일정 글자 수 (수정 중에만) */
+.schedule-card__count {
+  flex: none;
+  color: var(--planner-ink-sub, #585e72);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule-card__count.is-over {
+  color: var(--color-error);
 }
 
 .schedule-modal__add {
@@ -1446,7 +1550,7 @@ html.is-planner-page body {
   margin-left: auto;
   border: 0;
   background: none;
-  color: #775464;
+  color: var(--planner-ink, #151b29);
   font-size: 13px;
   font-weight: 600;
   text-decoration: underline;

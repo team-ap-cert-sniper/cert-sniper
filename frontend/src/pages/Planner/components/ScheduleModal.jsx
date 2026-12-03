@@ -14,13 +14,16 @@ import ConfirmModal from '@/components/common/ConfirmModal';
 import useDebounce from '@/hooks/useDebounce';
 import useOptions from '@/hooks/useOptions';
 import ExamRoundPicker from '@/pages/Planner/components/ExamRoundPicker';
+import { CheckIcon, DeleteIcon, EditIcon } from '@/pages/Planner/components/PlannerIcons';
 import { PLANNER_COLORS } from '@/pages/Planner/plannerColors';
 import { diffDays, monthDay } from '@/pages/Planner/plannerDate';
 
 const COLORS = PLANNER_COLORS;
 /** 당일 일정은 일정바 이름을 받지 않고 이 이름으로 저장 (타임라인에서 한 줄로 모임) */
 const SINGLE_DAY_TITLE = '당일 일정';
-const MAX_TEXT = 100;
+/** 일정명 · 세부 일정 최대 글자 수 (서버 BarRequest · MilestoneRequest와 같음) */
+const MAX_TITLE = 30;
+const MAX_MILESTONE = 50;
 const MAX_SUBJECTS = 5;
 /** 개인 일정 이름 최대 길이 (서버와 같음) */
 const MAX_NAME = 20;
@@ -99,7 +102,7 @@ function validate(cards, personal, originalSubjectCount) {
     const { title, start, end, single } = barValues(card);
     const name = single ? '당일 일정' : `'${title || '이름 없는 일정'}'`;
     if (!single && !title) return '일정명을 입력해 주세요.';
-    if (title.length > MAX_TEXT) return `일정명은 ${MAX_TEXT}자까지 쓸 수 있습니다.`;
+    if (title.length > MAX_TITLE) return `${name}의 일정명은 ${MAX_TITLE}자까지 쓸 수 있습니다.`;
     if (!start || !end) return `${name}의 ${single ? '날짜' : '시작일과 종료일'}을 선택해 주세요.`;
     if (end < start) return `${name}의 종료일이 시작일보다 빠릅니다.`;
     if (single && card.milestones.length === 0) return '당일 일정에 할 일을 하나 이상 적어 주세요.';
@@ -109,7 +112,9 @@ function validate(cards, personal, originalSubjectCount) {
     for (const milestone of card.milestones) {
       const date = single ? start : milestone.date;
       if (!milestone.content.trim()) return `${name}의 비어 있는 세부 일정을 채우거나 지워 주세요.`;
-      if (milestone.content.trim().length > MAX_TEXT) return `세부 일정은 ${MAX_TEXT}자까지 쓸 수 있습니다.`;
+      if (milestone.content.trim().length > MAX_MILESTONE) {
+        return `${name}의 세부 일정은 ${MAX_MILESTONE}자까지 쓸 수 있습니다.`;
+      }
       if (!date || date < start || date > end) return `${name}의 세부 일정 날짜가 기간 밖입니다.`;
     }
   }
@@ -470,11 +475,16 @@ export default function ScheduleModal({
                     <input
                       className="schedule-card__input"
                       value={card.title}
-                      maxLength={MAX_TEXT}
+                      maxLength={MAX_TITLE}
                       placeholder="일정을 입력하세요."
                       disabled={!card.editing}
                       onChange={(event) => changeCard(card.key, { title: event.target.value })}
                     />
+                    {card.editing && (
+                      <span className={`schedule-card__count${card.title.length > MAX_TITLE ? ' is-over' : ''}`}>
+                        {card.title.length}/{MAX_TITLE}
+                      </span>
+                    )}
                   </label>
                 )}
 
@@ -485,11 +495,16 @@ export default function ScheduleModal({
                       <input
                         className="schedule-card__milestone-text"
                         value={ms.content}
-                        maxLength={MAX_TEXT}
+                        maxLength={MAX_MILESTONE}
                         placeholder="일정을 입력하세요."
                         disabled={!card.editing}
                         onChange={(event) => changeMilestone(card.key, ms.key, { content: event.target.value })}
                       />
+                      {card.editing && (
+                        <span className={`schedule-card__count${ms.content.length > MAX_MILESTONE ? ' is-over' : ''}`}>
+                          {ms.content.length}/{MAX_MILESTONE}
+                        </span>
+                      )}
                       {!card.single && (
                         <input
                           type="date"
@@ -566,16 +581,16 @@ export default function ScheduleModal({
                     aria-label={card.editing ? '수정 마치기' : '수정'}
                     title={card.editing ? '수정 마치기' : '수정'}
                   >
-                    {card.editing ? '✓' : '✎'}
+                    {card.editing ? <CheckIcon /> : <EditIcon />}
                   </button>
                   <button
                     type="button"
-                    className="schedule-card__icon"
+                    className="schedule-card__icon schedule-card__icon--delete"
                     onClick={() => setRemoving(card)}
                     aria-label="일정바 삭제"
                     title="삭제"
                   >
-                    🗑
+                    <DeleteIcon />
                   </button>
                 </div>
               </div>
@@ -587,7 +602,7 @@ export default function ScheduleModal({
             className="schedule-modal__add"
             onClick={() => setCards((list) => [...list, emptyCard()])}
           >
-            + 일정 바 추가하기
+            + 일정바 추가하기
           </button>
 
           {message && <p className="schedule-modal__message">{message}</p>}

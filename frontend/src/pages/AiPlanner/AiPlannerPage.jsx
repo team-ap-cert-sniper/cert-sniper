@@ -7,6 +7,7 @@ import ConfirmModal from '@/components/common/ConfirmModal';
 import { Skeleton } from '@/components/common/Skeleton';
 import useDebounce from '@/hooks/useDebounce';
 import useOptions from '@/hooks/useOptions';
+import AiPlannerSkeleton from '@/pages/AiPlanner/components/AiPlannerSkeleton';
 import SurveyStep from '@/pages/AiPlanner/components/SurveyStep';
 import { addDays, diffDays, todayString } from '@/pages/Planner/plannerDate';
 import '@/styles/ai-planner.css';
@@ -73,7 +74,7 @@ export default function AiPlannerPage() {
   const [creating, setCreating] = useState(false);
   const [message, setMessage] = useState('');
 
-  // 추천 카드·관심 자격증·플래너에서 ?jmcd= 로 넘어온 자격증 (불러오는 동안 1번 칸은 스켈레톤)
+  // 추천 카드·관심 자격증·플래너에서 ?jmcd= 로 넘어온 자격증 (불러오는 동안 설문 전체가 스켈레톤)
   const initialJmcd = searchParams.get('jmcd');
   const [prefilling, setPrefilling] = useState(Boolean(initialJmcd));
   useEffect(() => {
@@ -130,6 +131,8 @@ export default function AiPlannerPage() {
     };
   }, [exam, today]);
 
+  // 처음 들어갈 때 검사(목표 자격증 수 · 넘어온 자격증)가 끝날 때까지는 설문 전체를 스켈레톤으로
+  const pageLoading = targetExams === null || prefilling;
   const schedulesLoading = exam && schedulesResult.jmcd !== exam.jmcd;
   const schedules = exam && !schedulesLoading ? schedulesResult.schedules : [];
   const schedule = schedules.find((s) => String(s.schedule_id) === scheduleId);
@@ -227,193 +230,195 @@ export default function AiPlannerPage() {
           </button>
         </div>
 
-        <div className="ai-planner__card">
-          <header className="ai-planner__head">
-            <div>
-              <h1 className="ai-planner__title">AI 학습 플래너 생성</h1>
-              <p className="ai-planner__subtitle">자격증 시험 일정에 맞춰 공부 계획을 만들어 드려요</p>
-            </div>
-            <span className="ai-planner__badge">설문 입력</span>
-          </header>
-
-          <SurveyStep number={1} title="목표 자격증" description="자격증 이름으로 검색해서 선택해 주세요.">
-            {prefilling ? (
-              <Skeleton height={54} radius={12} />
-            ) : exam ? (
-              <div className="ai-planner__selected">
-                <strong>{exam.jmfldnm}</strong>
-                {existing && <span className="ai-planner__tag">이미 목표 자격증</span>}
-                <button type="button" className="ai-planner__link" onClick={() => setExam(null)}>
-                  변경
-                </button>
+        {pageLoading ? (
+          <AiPlannerSkeleton />
+        ) : (
+          <div className="ai-planner__card">
+            <header className="ai-planner__head">
+              <div>
+                <h1 className="ai-planner__title">AI 학습 플래너 생성</h1>
+                <p className="ai-planner__subtitle">자격증 시험 일정에 맞춰 공부 계획을 만들어 드려요</p>
               </div>
-            ) : (
-              <>
-                <input
+              <span className="ai-planner__badge">설문 입력</span>
+            </header>
+
+            <SurveyStep number={1} title="목표 자격증" description="자격증 이름으로 검색해서 선택해 주세요.">
+              {exam ? (
+                <div className="ai-planner__selected">
+                  <strong>{exam.jmfldnm}</strong>
+                  {existing && <span className="ai-planner__tag">이미 목표 자격증</span>}
+                  <button type="button" className="ai-planner__link" onClick={() => setExam(null)}>
+                    변경
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <input
+                    className="ai-planner__input"
+                    value={keyword}
+                    placeholder="예: 정보처리, 한식조리"
+                    onChange={(event) => setKeyword(event.target.value)}
+                  />
+                  {debouncedKeyword && (
+                    <ul className="ai-planner__results">
+                      {results === null && <li className="ai-planner__hint">찾는 중입니다.</li>}
+                      {results?.length === 0 && <li className="ai-planner__hint">검색 결과가 없습니다.</li>}
+                      {results?.map((item) => (
+                        <li key={item.jmcd}>
+                          <button type="button" onClick={() => chooseExam(item)}>
+                            <span>
+                              {item.jmfldnm}
+                              <small>{[item.qualgbnm, item.grade_level].filter(Boolean).join(' · ')}</small>
+                            </span>
+                            <span aria-hidden="true">+</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
+            </SurveyStep>
+
+            <SurveyStep number={2} title="응시 시험 회차" description="선택한 자격증의 앞으로 남은 시험 회차입니다.">
+              {/* 자격증을 고른 뒤 회차를 불러오는 동안은 스켈레톤 */}
+              {schedulesLoading ? (
+                <Skeleton height={54} radius={12} />
+              ) : (
+                <select
                   className="ai-planner__input"
-                  value={keyword}
-                  placeholder="예: 정보처리, 한식조리"
-                  onChange={(event) => setKeyword(event.target.value)}
-                />
-                {debouncedKeyword && (
-                  <ul className="ai-planner__results">
-                    {results === null && <li className="ai-planner__hint">찾는 중입니다.</li>}
-                    {results?.length === 0 && <li className="ai-planner__hint">검색 결과가 없습니다.</li>}
-                    {results?.map((item) => (
-                      <li key={item.jmcd}>
-                        <button type="button" onClick={() => chooseExam(item)}>
-                          <span>
-                            {item.jmfldnm}
-                            <small>{[item.qualgbnm, item.grade_level].filter(Boolean).join(' · ')}</small>
-                          </span>
-                          <span aria-hidden="true">+</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </>
-            )}
-          </SurveyStep>
-
-          <SurveyStep number={2} title="응시 시험 회차" description="선택한 자격증의 앞으로 남은 시험 회차입니다.">
-            {/* 자격증을 고른 뒤 회차를 불러오는 동안(넘어온 자격증을 불러오는 동안 포함)은 스켈레톤 */}
-            {prefilling || schedulesLoading ? (
-              <Skeleton height={54} radius={12} />
-            ) : (
-              <select
-                className="ai-planner__input"
-                value={scheduleId}
-                disabled={!exam || schedules.length === 0}
-                onChange={(event) => chooseSchedule(event.target.value)}
-              >
-                <option value="">
-                  {!exam
-                    ? '먼저 목표 자격증을 선택해 주세요'
-                    : schedules.length === 0
-                      ? '앞으로 남은 시험 회차가 없습니다'
-                      : '회차 선택'}
-                </option>
-                {schedules.map((s) => (
-                  <option key={s.schedule_id} value={String(s.schedule_id)}>
-                    {scheduleLabel(s)}
-                  </option>
-                ))}
-              </select>
-            )}
-            {schedule && (
-              <div className="ai-planner__notice">
-                <p className="ai-planner__notice-title">시험일</p>
-                {schedule.exam_start_date === schedule.exam_end_date ? (
-                  <p>{examDate} 에 시험을 봐요.</p>
-                ) : (
-                  <label className="ai-planner__inline">
-                    시험 기간({schedule.exam_start_date} ~ {schedule.exam_end_date}) 중 응시할 날
-                    <input
-                      type="date"
-                      className="ai-planner__date"
-                      value={examDate}
-                      min={examDateMin}
-                      max={schedule.exam_end_date}
-                      onChange={(event) => setExamDate(event.target.value)}
-                    />
-                  </label>
-                )}
-              </div>
-            )}
-            {schedulesResult.error && exam && (
-              <p className="ai-planner__error">시험 회차를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
-            )}
-          </SurveyStep>
-
-          <SurveyStep number={3} title="학습 시작일">
-            <input
-              type="date"
-              className="ai-planner__input"
-              value={startDate}
-              min={today}
-              max={examDate ? addDays(examDate, -1) : undefined}
-              onChange={(event) => setStartDate(event.target.value)}
-            />
-          </SurveyStep>
-
-          <SurveyStep number={4} title="현재 학습 수준">
-            <div className="ai-planner__radios">
-              {BASE_LEVELS.map((level) => (
-                <label key={level.value} className="ai-planner__radio">
-                  <input
-                    type="radio"
-                    name="base-level"
-                    checked={baseLevel === level.value}
-                    onChange={() => setBaseLevel(level.value)}
-                  />
-                  {level.label} <span>— {level.hint}</span>
-                </label>
-              ))}
-            </div>
-          </SurveyStep>
-
-          <SurveyStep
-            number={5}
-            title="하루 평균 공부 가능 시간"
-            description="학습량을 정하는 데만 쓰고, 다이어리에는 시간을 표시하지 않아요."
-          >
-            <div className="ai-planner__radios ai-planner__radios--row">
-              {HOURS.map((hour) => (
-                <label key={hour.value} className="ai-planner__radio">
-                  <input
-                    type="radio"
-                    name="daily-hours"
-                    checked={dailyHours === hour.value}
-                    onChange={() => setDailyHours(hour.value)}
-                  />
-                  {hour.label}
-                </label>
-              ))}
-            </div>
-          </SurveyStep>
-
-          <SurveyStep number={6} title="공부 가능한 요일">
-            <div className="ai-planner__days">
-              {WEEKDAYS.map((day) => (
-                <button
-                  key={day.value}
-                  type="button"
-                  className={`ai-planner__day${studyDays.includes(day.value) ? ' is-selected' : ''}`}
-                  aria-pressed={studyDays.includes(day.value)}
-                  onClick={() => toggleDay(day.value)}
+                  value={scheduleId}
+                  disabled={!exam || schedules.length === 0}
+                  onChange={(event) => chooseSchedule(event.target.value)}
                 >
-                  {day.label}
-                </button>
-              ))}
-            </div>
-            {studyDayCount !== null && (
-              <p className="ai-planner__hint">시험 전날까지 공부하는 날은 모두 {studyDayCount}일이에요.</p>
-            )}
-          </SurveyStep>
+                  <option value="">
+                    {!exam
+                      ? '먼저 목표 자격증을 선택해 주세요'
+                      : schedules.length === 0
+                        ? '앞으로 남은 시험 회차가 없습니다'
+                        : '회차 선택'}
+                  </option>
+                  {schedules.map((s) => (
+                    <option key={s.schedule_id} value={String(s.schedule_id)}>
+                      {scheduleLabel(s)}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {schedule && (
+                <div className="ai-planner__notice">
+                  <p className="ai-planner__notice-title">시험일</p>
+                  {schedule.exam_start_date === schedule.exam_end_date ? (
+                    <p>{examDate} 에 시험을 봐요.</p>
+                  ) : (
+                    <label className="ai-planner__inline">
+                      시험 기간({schedule.exam_start_date} ~ {schedule.exam_end_date}) 중 응시할 날
+                      <input
+                        type="date"
+                        className="ai-planner__date"
+                        value={examDate}
+                        min={examDateMin}
+                        max={schedule.exam_end_date}
+                        onChange={(event) => setExamDate(event.target.value)}
+                      />
+                    </label>
+                  )}
+                </div>
+              )}
+              {schedulesResult.error && exam && (
+                <p className="ai-planner__error">시험 회차를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</p>
+              )}
+            </SurveyStep>
 
-          <SurveyStep number={7} title="학습 계획 스타일">
-            <div className="ai-planner__radios">
-              {STYLES.map((style) => (
-                <label key={style.value} className="ai-planner__radio">
-                  <input
-                    type="radio"
-                    name="style"
-                    checked={theoryRatio === style.value}
-                    onChange={() => setTheoryRatio(style.value)}
-                  />
-                  {style.label} <span>— {style.hint}</span>
-                </label>
-              ))}
-            </div>
-          </SurveyStep>
+            <SurveyStep number={3} title="학습 시작일">
+              <input
+                type="date"
+                className="ai-planner__input"
+                value={startDate}
+                min={today}
+                max={examDate ? addDays(examDate, -1) : undefined}
+                onChange={(event) => setStartDate(event.target.value)}
+              />
+            </SurveyStep>
 
-          {message && <p className="ai-planner__error ai-planner__error--submit">{message}</p>}
+            <SurveyStep number={4} title="현재 학습 수준">
+              <div className="ai-planner__radios">
+                {BASE_LEVELS.map((level) => (
+                  <label key={level.value} className="ai-planner__radio">
+                    <input
+                      type="radio"
+                      name="base-level"
+                      checked={baseLevel === level.value}
+                      onChange={() => setBaseLevel(level.value)}
+                    />
+                    {level.label} <span>— {level.hint}</span>
+                  </label>
+                ))}
+              </div>
+            </SurveyStep>
 
-          <button type="button" className="ai-planner__submit" onClick={submit} disabled={creating}>
-            AI 학습 플래너 생성하기
-          </button>
-        </div>
+            <SurveyStep
+              number={5}
+              title="하루 평균 공부 가능 시간"
+              description="학습량을 정하는 데만 쓰고, 다이어리에는 시간을 표시하지 않아요."
+            >
+              <div className="ai-planner__radios ai-planner__radios--row">
+                {HOURS.map((hour) => (
+                  <label key={hour.value} className="ai-planner__radio">
+                    <input
+                      type="radio"
+                      name="daily-hours"
+                      checked={dailyHours === hour.value}
+                      onChange={() => setDailyHours(hour.value)}
+                    />
+                    {hour.label}
+                  </label>
+                ))}
+              </div>
+            </SurveyStep>
+
+            <SurveyStep number={6} title="공부 가능한 요일">
+              <div className="ai-planner__days">
+                {WEEKDAYS.map((day) => (
+                  <button
+                    key={day.value}
+                    type="button"
+                    className={`ai-planner__day${studyDays.includes(day.value) ? ' is-selected' : ''}`}
+                    aria-pressed={studyDays.includes(day.value)}
+                    onClick={() => toggleDay(day.value)}
+                  >
+                    {day.label}
+                  </button>
+                ))}
+              </div>
+              {studyDayCount !== null && (
+                <p className="ai-planner__hint">시험 전날까지 공부하는 날은 모두 {studyDayCount}일이에요.</p>
+              )}
+            </SurveyStep>
+
+            <SurveyStep number={7} title="학습 계획 스타일">
+              <div className="ai-planner__radios">
+                {STYLES.map((style) => (
+                  <label key={style.value} className="ai-planner__radio">
+                    <input
+                      type="radio"
+                      name="style"
+                      checked={theoryRatio === style.value}
+                      onChange={() => setTheoryRatio(style.value)}
+                    />
+                    {style.label} <span>— {style.hint}</span>
+                  </label>
+                ))}
+              </div>
+            </SurveyStep>
+
+            {message && <p className="ai-planner__error ai-planner__error--submit">{message}</p>}
+
+            <button type="button" className="ai-planner__submit" onClick={submit} disabled={creating}>
+              AI 학습 플래너 생성하기
+            </button>
+          </div>
+        )}
       </div>
 
       {confirmReplace && (

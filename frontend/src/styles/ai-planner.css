@@ -96,6 +96,13 @@
   gap: 10px;
 }
 
+/* 설문 스켈레톤: 제목 · 부제 두 줄 */
+.ai-planner__skeleton-title {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .survey-step__title {
   display: flex;
   align-items: baseline;
@@ -106,7 +113,7 @@
 
 .survey-step__number {
   color: var(--ai-plum);
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-variant-numeric: tabular-nums;
   font-size: 15px;
 }
 
@@ -136,6 +143,22 @@
 .ai-planner__input:disabled {
   background: #f7f8ff;
   color: var(--ai-ink-sub);
+}
+
+/* 응시 회차 고르는 칸: 브라우저 기본 화살표 대신 ⌄ 화살표를 오른쪽 끝에서 조금 안쪽에 */
+select.ai-planner__input,
+select.ai-planner__input:disabled {
+  padding-right: 56px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23807478' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 24px center;
+  background-size: 12px 8px;
+  cursor: pointer;
+}
+
+select.ai-planner__input:disabled {
+  cursor: default;
 }
 
 .ai-planner__results {
@@ -230,7 +253,7 @@
   border-radius: 8px;
   background: var(--ai-card);
   color: var(--ai-ink);
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-variant-numeric: tabular-nums;
   font-size: 14px;
 }
 

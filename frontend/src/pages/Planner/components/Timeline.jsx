@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getPlanner } from '@/api/plannerApi';
 import { Skeleton } from '@/components/common/Skeleton';
+import { DeleteIcon, EditIcon } from '@/pages/Planner/components/PlannerIcons';
 import ScheduleModal from '@/pages/Planner/components/ScheduleModal';
 import TimelineBar from '@/pages/Planner/components/TimelineBar';
 import { VIEW_DAYS, addDays, diffDays, todayString, weekStart, weekdayOf } from '@/pages/Planner/plannerDate';
@@ -72,6 +73,7 @@ function TrackSkeleton({ index }) {
  * 줄: 목표 자격증마다 한 줄(최대 5, 그 자격증의 일정바 전부) + 맨 아래 개인 일정 한 줄.
  * 드롭다운에서 고른 자격증(selectedId)은 이름 칸만 강조한다 (타임라인 내용은 그대로).
  * 반대로 이름 칸(색 점 + 이름)을 눌러도 그 자격증이 선택된다 (onSelectExam → 드롭다운·잔여일자·시험일·메모가 같이 바뀜)
+ * 목표 자격증 시험일은 그 자격증 줄의 시험 날짜 칸에 '시험'으로 표시한다 (DB에 저장된 시험일, 사용자가 따로 추가하지 않음)
  * 불러오는 동안에는 글자 대신 일정바 모양 회색 막대(스켈레톤)를 보여 준다
  * (examsLoading: 목표 자격증 목록을 불러오는 중 → 빈 줄 위쪽 몇 줄에도 이름 칸 · 일정바 스켈레톤)
  */
@@ -269,6 +271,22 @@ export default function Timeline({
       <span className="timeline__today-line" style={{ gridColumn: selectedColumn + 1 }} />
     ) : null;
 
+  /** 목표 자격증 시험일: 그 자격증 줄의 시험 날짜 칸 위쪽에 자격증 색 '시험' 표시 (시험일 미정이면 없음) */
+  const examDayMark = (exam) => {
+    if (!exam.exam_date) return null;
+    const column = diffDays(stripStart, exam.exam_date);
+    if (column < 0 || column >= STRIP_DAYS) return null;
+    return (
+      <span
+        className="timeline__exam-day"
+        style={{ gridColumn: column + 1, '--exam-color': exam.display_color }}
+        title={`${exam.jmfldnm} 시험일 (${exam.exam_date.replaceAll('-', '/')})`}
+      >
+        시험
+      </span>
+    );
+  };
+
   return (
     <section className="planner-card timeline">
       <div
@@ -331,7 +349,7 @@ export default function Timeline({
             className={`timeline__row timeline__row--exam${exam.id === selectedId ? ' is-selected' : ''}`}
           >
             <div className="timeline__row-head">
-              {/* 색 점 + 이름을 누르면 이 자격증 선택 (✎ 🗑 버튼과는 따로) */}
+              {/* 색 점 + 이름을 누르면 이 자격증 선택 (수정 · 삭제 버튼과는 따로) */}
               <button
                 type="button"
                 className="timeline__row-select"
@@ -350,7 +368,7 @@ export default function Timeline({
                   aria-label={`${exam.jmfldnm} 일정 수정`}
                   title="일정 수정"
                 >
-                  ✎
+                  <EditIcon size={14} />
                 </button>
                 <button
                   type="button"
@@ -359,7 +377,7 @@ export default function Timeline({
                   aria-label={`${exam.jmfldnm} 목표에서 삭제`}
                   title="목표에서 삭제"
                 >
-                  🗑
+                  <DeleteIcon size={14} />
                 </button>
               </span>
             </div>
@@ -367,6 +385,7 @@ export default function Timeline({
               {loading && <TrackSkeleton index={examRows.indexOf(exam)} />}
               <div className="timeline__strip">
                 {todayLine}
+                {examDayMark(exam)}
                 {barsOf(exam.id)
                   .filter((bar) => overlaps(bar, stripStart, stripEnd))
                   .map((bar) => (
@@ -419,7 +438,7 @@ export default function Timeline({
               aria-label="개인 일정 수정"
               title="수정"
             >
-              ✎
+              <EditIcon size={14} />
             </button>
           </div>
           <div className="timeline__track">

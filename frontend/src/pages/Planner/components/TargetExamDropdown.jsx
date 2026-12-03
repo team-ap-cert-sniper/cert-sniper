@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import { DeleteIcon } from '@/pages/Planner/components/PlannerIcons';
 
 /**
  * 목표 자격증 선택 드롭다운 (CF-04-01)
  * exams: 목표 자격증 목록, selectedId: 고른 목표 자격증 ID
  * onSelect(id): 다른 자격증을 고르면 호출, onAdd: 있으면 맨 아래에 "목표 자격증 추가" 표시
- * onDelete(exam): 있으면 자격증마다 🗑 (지울지는 부모가 확인 창으로 묻는다)
+ * onDelete(exam): 있으면 자격증마다 휴지통 버튼 (지울지는 부모가 확인 창으로 묻는다)
  */
 export default function TargetExamDropdown({ exams, selectedId, onSelect, onAdd, onDelete }) {
   const [open, setOpen] = useState(false);
@@ -66,7 +67,7 @@ export default function TargetExamDropdown({ exams, selectedId, onSelect, onAdd,
                     onDelete(exam);
                   }}
                 >
-                  🗑
+                  <DeleteIcon size={15} />
                 </button>
               )}
             </li>

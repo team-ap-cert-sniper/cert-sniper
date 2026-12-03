@@ -4,6 +4,9 @@ import '@/styles/mini-calendar.css';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
+/** 시험일 칸에 마우스를 올리면 보이는 글: 'OO기능사 시험일' (여럿이면 쉼표로) */
+const examTitle = (exams) => `${exams.map((exam) => exam.name).join(', ')} 시험일`;
+
 /** 그 달의 칸 목록: 1일 앞의 빈칸은 null, 날짜 칸은 'YYYY-MM-DD' */
 function buildMonthCells(year, month) {
   const firstWeekday = new Date(year, month, 1).getDay();
@@ -25,14 +28,21 @@ function toYearMonth(dateString) {
  * selectedDate: 선택 날짜 'YYYY-MM-DD' (없으면 오늘)
  * onSelectDate: 날짜를 누르면 'YYYY-MM-DD'로 호출
  * markedDates: 일정이 있는 날짜 목록 (점 표시)
+ * examDates: 목표 자격증 시험일 [{ date, color, name }] (그 날짜에 자격증 색 테두리, 마우스를 올리면 'OO 시험일')
  */
-export default function MiniCalendar({ selectedDate, onSelectDate, markedDates = [] }) {
+export default function MiniCalendar({ selectedDate, onSelectDate, markedDates = [], examDates = [] }) {
   const [today] = useState(() => toDateString(new Date()));
   const selected = selectedDate ?? today;
   const [view, setView] = useState(() => toYearMonth(selected));
 
   const cells = buildMonthCells(view.year, view.month);
   const marked = new Set(markedDates);
+  // 날짜별 시험 (같은 날 시험이 여럿이면 테두리는 첫 자격증 색, 이름은 모두)
+  const examsByDate = new Map();
+  examDates.forEach((exam) => {
+    if (!exam.date) return;
+    examsByDate.set(exam.date, [...(examsByDate.get(exam.date) ?? []), exam]);
+  });
 
   const moveMonth = (diff) => {
     setView(({ year, month }) => {
@@ -53,6 +63,7 @@ export default function MiniCalendar({ selectedDate, onSelectDate, markedDates =
       date === today && 'is-today',
       date === selected && 'is-selected',
       marked.has(date) && 'has-schedule',
+      examsByDate.has(date) && 'is-exam',
     ]
       .filter(Boolean)
       .join(' ');
@@ -79,7 +90,14 @@ export default function MiniCalendar({ selectedDate, onSelectDate, markedDates =
         ))}
         {cells.map((date, index) =>
           date ? (
-            <button key={date} type="button" className={dayClassName(date, index)} onClick={() => onSelectDate?.(date)}>
+            <button
+              key={date}
+              type="button"
+              className={dayClassName(date, index)}
+              style={examsByDate.has(date) ? { '--exam-color': examsByDate.get(date)[0].color } : undefined}
+              title={examsByDate.has(date) ? examTitle(examsByDate.get(date)) : undefined}
+              onClick={() => onSelectDate?.(date)}
+            >
               {Number(date.slice(8))}
             </button>
           ) : (

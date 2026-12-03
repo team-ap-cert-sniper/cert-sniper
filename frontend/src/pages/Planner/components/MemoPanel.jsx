@@ -5,13 +5,36 @@ import { Skeleton, SkeletonGroup } from '@/components/common/Skeleton';
 /** 메모 최대 글자 수 (서식을 뺀 글자 기준, 서버와 같음) */
 const MAX_LENGTH = 500;
 const EMPTY_MEMO = { id: null, content_text: '', content_html: '', version: 0 };
+/** 맥이면 ⌘, 윈도우·그 밖이면 Ctrl 로 단축키를 받는다 */
+const IS_MAC =
+  typeof navigator !== 'undefined' &&
+  /mac|iphone|ipad/i.test(navigator.userAgentData?.platform ?? navigator.platform ?? '');
+
+/**
+ * 서식 도구. code·shift: 단축키 (맥 ⌘ / 윈도우 Ctrl + 키, 목록은 Shift도 같이 — 구글 문서와 같은 키).
+ * 한글 입력 중에도 되도록 글자가 아니라 키 자리(event.code)로 받는다
+ */
 const TOOLS = [
-  { command: 'bold', label: 'B', title: '굵게' },
-  { command: 'italic', label: 'I', title: '기울임' },
-  { command: 'underline', label: 'U', title: '밑줄' },
-  { command: 'insertUnorderedList', label: '•', title: '글머리 기호' },
-  { command: 'insertOrderedList', label: '1.', title: '번호 매기기' },
+  { command: 'bold', label: 'B', title: '굵게', code: 'KeyB', key: 'B', shift: false },
+  { command: 'italic', label: 'I', title: '기울임', code: 'KeyI', key: 'I', shift: false },
+  { command: 'underline', label: 'U', title: '밑줄', code: 'KeyU', key: 'U', shift: false },
+  { command: 'insertUnorderedList', label: '•', title: '글머리 기호', code: 'Digit8', key: '8', shift: true },
+  { command: 'insertOrderedList', label: '1.', title: '번호 매기기', code: 'Digit7', key: '7', shift: true },
 ];
+
+/** 말풍선에 보여 줄 단축키 글자 (맥 '⌘⇧8', 윈도우 'Ctrl+Shift+8') */
+const shortcutText = (tool) =>
+  IS_MAC ? `⌘${tool.shift ? '⇧' : ''}${tool.key}` : `Ctrl+${tool.shift ? 'Shift+' : ''}${tool.key}`;
+
+/** 스크린 리더용 단축키 표기 (aria-keyshortcuts) */
+const shortcutAria = (tool) => `${IS_MAC ? 'Meta' : 'Control'}+${tool.shift ? 'Shift+' : ''}${tool.key}`;
+
+/** 커서(선택한 글자)에 지금 적용된 서식 목록. 커서가 메모 칸 밖이면 null (표시를 그대로 둔다) */
+function readActiveTools(editor) {
+  const selection = window.getSelection();
+  if (!editor || !selection?.rangeCount || !editor.contains(selection.anchorNode)) return null;
+  return TOOLS.filter((tool) => document.queryCommandState(tool.command)).map((tool) => tool.command);
+}
 
 /** 서버와 같은 방식으로 센 글자: 서식·줄바꿈을 빼고 공백은 하나로 */
 const plainText = (element) => (element?.innerText ?? '').replace(/\s+/g, ' ').trim();
@@ -41,6 +64,9 @@ const pendingSaves = new Map();
  * 수정 중: 제목 줄의 수정 버튼은 숨기고, 제목 줄과 입력 칸 사이에 줄이 생긴다 (왼쪽 서식 도구, 오른쪽 끝 글자 수 · 취소 · 완료).
  * 수정 줄이 생긴 만큼 입력 칸이 줄어서 메모 전체 높이는 그대로다.
  * 500자를 넘게는 쓸 수 없고, 비우고 저장하면 메모를 삭제한다.
+ * 서식 단축키: 맥 ⌘B · ⌘I · ⌘U · ⌘⇧8(글머리 기호) · ⌘⇧7(번호), 윈도우는 ⌘ 대신 Ctrl.
+ * 서식 버튼에 마우스를 올리면(키보드로 옮겨도) 이름과 단축키가 말풍선으로 뜬다.
+ * 커서가 있는 글자에 적용된 서식(굵게 · 목록 등)은 그 버튼이 진하게 표시된다.
  */
 export default function MemoPanel({ targetExamId, name }) {
   const [memo, setMemo] = useState(null);
@@ -48,6 +74,8 @@ export default function MemoPanel({ targetExamId, name }) {
   const [length, setLength] = useState(0);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
+  // 커서 위치 글자에 적용된 서식 (버튼 진하게 표시)
+  const [activeTools, setActiveTools] = useState([]);
   const editorRef = useRef(null);
   // 500자 안쪽이었던 마지막 내용 (넘치면 이걸로 되돌린다)
   const lastValidHtml = useRef('');
@@ -108,7 +136,17 @@ export default function MemoPanel({ targetExamId, name }) {
       if (plainText(editor).length - selected >= MAX_LENGTH) event.preventDefault();
     };
     editor.addEventListener('beforeinput', blockOverflow);
-    return () => editor.removeEventListener('beforeinput', blockOverflow);
+
+    // 커서를 옮기거나 글자를 고를 때마다 적용된 서식을 다시 읽어 버튼 표시를 맞춘다
+    const syncActive = () => {
+      const next = readActiveTools(editor);
+      if (next) setActiveTools((prev) => (prev.join() === next.join() ? prev : next));
+    };
+    document.addEventListener('selectionchange', syncActive);
+    return () => {
+      editor.removeEventListener('beforeinput', blockOverflow);
+      document.removeEventListener('selectionchange', syncActive);
+    };
   }, [editing, memo]);
 
   /** 입력할 때마다: 500자를 넘으면 직전 내용으로 되돌리고 커서를 끝으로 */
@@ -162,6 +200,20 @@ export default function MemoPanel({ targetExamId, name }) {
   const applyTool = (command) => {
     document.execCommand(command);
     keepWithinLimit({});
+    // 서식만 바뀌고 커서는 그대로면 selectionchange가 안 와서 직접 맞춘다
+    const next = readActiveTools(editorRef.current);
+    if (next) setActiveTools(next);
+  };
+
+  /** 서식 단축키: 맥은 ⌘, 윈도우는 Ctrl (다른 쪽 키나 Alt가 같이 눌리면 무시) */
+  const handleShortcut = (event) => {
+    const mod = IS_MAC ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
+    if (!mod || event.altKey) return;
+    const tool = TOOLS.find((t) => t.code === event.code && t.shift === event.shiftKey);
+    if (!tool) return;
+    // 브라우저 기본 동작(굵게 등)과 겹쳐서 두 번 바뀌지 않게 막고 직접 적용
+    event.preventDefault();
+    applyTool(tool.command);
   };
 
   // 붙여넣기는 글자만, 남은 글자 수만큼만 (다른 곳의 서식·태그가 섞이지 않게)
@@ -193,13 +245,21 @@ export default function MemoPanel({ targetExamId, name }) {
               <button
                 key={tool.command}
                 type="button"
-                className={`planner-memo__tool planner-memo__tool--${tool.command}`}
-                title={tool.title}
-                aria-label={tool.title}
+                className={`planner-memo__tool planner-memo__tool--${tool.command}${
+                  activeTools.includes(tool.command) ? ' is-active' : ''
+                }`}
+                aria-label={`${tool.title} (${shortcutText(tool)})`}
+                aria-pressed={activeTools.includes(tool.command)}
+                aria-keyshortcuts={shortcutAria(tool)}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => applyTool(tool.command)}
               >
-                {tool.label}
+                <span aria-hidden="true">{tool.label}</span>
+                {/* 마우스를 올리면 뜨는 말풍선: 이름 + 단축키 */}
+                <span className="planner-memo__tip" aria-hidden="true">
+                  {tool.title}
+                  <span className="planner-memo__tip-key">{shortcutText(tool)}</span>
+                </span>
               </button>
             ))}
           </div>
@@ -243,6 +303,7 @@ export default function MemoPanel({ targetExamId, name }) {
             aria-multiline="true"
             aria-label={`${name} 메모 내용 (최대 ${MAX_LENGTH}자)`}
             onInput={keepWithinLimit}
+            onKeyDown={handleShortcut}
             onCompositionEnd={keepWithinLimit}
             onPaste={pastePlainText}
           />
