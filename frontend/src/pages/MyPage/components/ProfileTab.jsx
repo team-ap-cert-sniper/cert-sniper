@@ -153,7 +153,7 @@ export default function ProfileTab() {
               setError('');
             }}
           >
-            정보 수정
+            ✎ 정보 수정
           </button>
         </div>
       </section>
@@ -274,7 +274,7 @@ export default function ProfileTab() {
             취소
           </button>
           <button type="submit" className="btn btn--primary">
-            수정 완료
+            ✎ 수정 완료
           </button>
         </div>
       </form>

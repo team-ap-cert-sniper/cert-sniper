@@ -138,7 +138,7 @@ export default function WithdrawTab() {
           <FieldError message={error} />
         </div>
         <div className="mypage-actions mypage-actions--end">
-          <button type="submit" className="btn btn--dark" disabled={!password || !agreed}>
+          <button type="submit" className="btn btn--danger withdraw-submit" disabled={!password || !agreed}>
             회원 탈퇴
           </button>
         </div>

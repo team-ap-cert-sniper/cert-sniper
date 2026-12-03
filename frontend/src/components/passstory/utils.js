@@ -1,9 +1,4 @@
-// 서버가 HTML을 허용 태그만 남기며 줄바꿈을 공백으로 합치므로, 입력 텍스트의 줄바꿈은 <br>로 보낸다
-export function textToHtml(text) {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
-}
-
-// 수정 화면용: 저장된 HTML → textarea 텍스트
+// 수정 화면용: 저장된 HTML → 서식을 뺀 글자 (빈 글 확인용)
 export function htmlToText(html) {
   const withBreaks = (html ?? '').replace(/<br\s*\/?>\n?/gi, '\n');
   return new DOMParser().parseFromString(withBreaks, 'text/html').body.textContent;

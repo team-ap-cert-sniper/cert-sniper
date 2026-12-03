@@ -13,7 +13,7 @@ export default function DeleteModal({ onConfirm, onCancel }) {
             유지하기
           </button>
           <button type="button" className="btn btn--primary" onClick={onConfirm}>
-            삭제하기
+            🗑 삭제하기
           </button>
         </div>
       </div>
