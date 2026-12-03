@@ -1,40 +1,67 @@
 /*
- * 메인 히어로 인트로 (HeroIntro.jsx, 담당: 유다연) - 처음 디자인(스파이 영화 오프닝)을 픽셀(도트) 스타일로
- * - 헤더 · 스크롤 진행 바는 덮지 않고 첫 화면(히어로) 안에서만 진행. 메인 페이지에 들어올 때마다 재생
- * - 픽셀 렌즈 원이 한 칸씩 켜짐 → 조여지며 조준 완료 → 타일이 하나씩 하얘짐 → 블라인드로 빠짐 → 문구 등장
- * - 움직임은 전부 steps()로 끊어서 도트 게임 느낌. 흐름 전체 --intro-time(3.8초) 기준 %
- * - 조준 완료 위치: 히어로 가로 62% · 세로 45%
+ * 메인 히어로 인트로 (HeroIntro.jsx, 담당: 유다연) - 스파이 영화 오프닝 느낌
+ * - 색은 흰색 하나. 탭을 연 뒤 메인에 처음 들어올 때 한 번만 재생 (--intro-time)
+ * - 조준선 → 교차점 추적 → 렌즈 원 → 조준 완료 → 흰 화면 → 블라인드로 빠짐 → 문구 등장
+ * - 조준 완료 위치: 화면 가로 62% · 세로 45% (hero-intro-aim, hero-intro-flash의 62cqw 45cqh)
  * - 움직임 줄이기 설정: 인트로 없이 문구만 바로 보임
  */
 
-.main-hero {
-  --intro-time: 3.8s;
-  position: relative;
-  overflow: hidden;
+.hero-intro,
+.main-hero__words {
+  --intro-time: 5.6s;
 }
 
-/* 덮개: 히어로(헤더 아래 첫 화면) 전체. 안쪽 위치 · 크기는 cqw · cqh(덮개 가로 · 세로 1%) 기준 */
+/* 인트로가 히어로(첫 화면, Recommend 위까지) 안에서만 그려지도록 기준을 잡음 */
+/*
+ * 덮개: 헤더 + 히어로(첫 화면, Recommend 위까지)를 함께 덮음
+ * 헤더(84px) + 히어로(100vh - 84px) = 화면 한 장이라 화면 전체에 고정하면 딱 그 범위.
+ * 재생 중에는 스크롤을 막으므로(HeroIntro.jsx) 아래 Recommend 위로 겹치지 않음.
+ * container-type: size → 안쪽 위치 · 크기는 cqw(덮개 가로 1%) · cqh(덮개 세로 1%) 기준
+ */
 .hero-intro {
-  position: absolute;
+  position: fixed;
   inset: 0;
-  z-index: 5;
+  z-index: 55; /* 헤더(50)보다 위, 스크롤 진행 바(60)보다 아래 → 게이지 바는 가리지 않음. 클릭은 막지 않음 */
   overflow: hidden;
   pointer-events: none;
   container-type: size;
-  animation: hero-intro-done var(--intro-time) steps(1, end) both;
 }
-
-/* 렌즈 자리: 히어로 가로 62% · 세로 45%에 고정 */
+/* 조준선 교차점: 이 점이 화면을 옮겨 다님 */
 .hero-intro__aim {
   position: absolute;
   top: 0;
   left: 0;
   width: 0;
   height: 0;
-  transform: translate(62cqw, 45cqh);
+  animation: hero-intro-aim var(--intro-time) cubic-bezier(0.7, 0, 0.25, 1) 1 both;
 }
 
-/* 픽셀 렌즈 원 */
+.hero-intro__line {
+  position: absolute;
+  background: #ffffff;
+  animation: hero-intro-line-h var(--intro-time) cubic-bezier(0.6, 0, 0.2, 1) 1 both;
+}
+
+/* 가로 조준선: 왼쪽 끝에서 오른쪽 끝까지 그어짐 */
+.hero-intro__line--h {
+  top: -1.5px;
+  left: -150cqw;
+  width: 300cqw;
+  height: 3px;
+  transform-origin: 0 50%;
+}
+
+/* 세로 조준선: 위에서 떨어짐 */
+.hero-intro__line--v {
+  top: -150cqh;
+  left: -1.5px;
+  width: 3px;
+  height: 300cqh;
+  transform-origin: 50% 0;
+  animation-name: hero-intro-line-v;
+}
+
+/* 렌즈 원 */
 .hero-intro__lens {
   --lens-size: clamp(200px, 20cqw, 320px);
   position: absolute;
@@ -42,39 +69,40 @@
   left: calc(var(--lens-size) / -2);
   width: var(--lens-size);
   height: var(--lens-size);
-  fill: #ffffff;
-  animation: hero-intro-lens var(--intro-time) steps(1, end) both;
+  overflow: visible;
+  opacity: 0;
+  animation: hero-intro-lens var(--intro-time) cubic-bezier(0.3, 1.4, 0.5, 1) 1 both;
 }
 
-/* 렌즈 원 픽셀: --d초에 딱 켜짐 */
-.hero-intro__px {
-  animation: hero-intro-px-on 1ms steps(1, end) var(--d, 0s) both;
+.hero-intro__lens-ring {
+  stroke-dasharray: 540;
+  stroke-dashoffset: 540;
+  animation: hero-intro-lens-draw var(--intro-time) ease-out 1 both;
 }
 
-/* 하얗게 덮는 타일 16 × 9: --d초에 딱 뒤집힘, 블라인드가 이어받을 때(59%) 통째로 사라짐 */
-.hero-intro__tiles {
+.hero-intro__lens-ticks {
+  transform-origin: 90px 90px;
+  animation: hero-intro-lens-spin var(--intro-time) linear 1 both;
+}
+
+/* 흰 화면: 조준 완료 자리에서 원이 퍼져 화면 전체를 덮음 */
+.hero-intro__flash {
   position: absolute;
   inset: 0;
-  display: grid;
-  grid-template-columns: repeat(16, 1fr);
-  grid-template-rows: repeat(9, 1fr);
-  animation: hero-intro-tiles var(--intro-time) steps(1, end) both;
-}
-
-.hero-intro__tile {
-  margin: -0.5px; /* 타일 사이 틈 없게 */
   background: #ffffff;
-  animation: hero-intro-px-on 1ms steps(1, end) var(--d, 0s) both;
+  clip-path: circle(0 at 62cqw 45cqh);
+  animation: hero-intro-flash var(--intro-time) cubic-bezier(0.7, 0, 0.2, 1) 1 both;
 }
 
-/* 블라인드 6줄: 흰 화면을 이어받아 칸 단위로 좌우 엇갈리며 빠짐 */
+/* 블라인드 6줄: 흰 화면을 이어받아 좌우로 엇갈리며 빠짐 */
 .hero-intro__bar {
   position: absolute;
   left: 0;
   width: 100cqw;
   height: calc(100cqh / 6 + 1px);
   background: #ffffff;
-  animation: hero-intro-bar1 var(--intro-time) steps(1, end) both;
+  opacity: 0;
+  animation: hero-intro-bar1 var(--intro-time) cubic-bezier(0.75, 0, 0.2, 1) 1 both;
 }
 
 .hero-intro__bar--1 {
@@ -107,103 +135,146 @@
   animation-name: hero-intro-bar6;
 }
 
-/* 문구: 블라인드가 빠질 때 한 줄씩 아래에서 뚝뚝 올라옴 */
-.main-hero__words span {
+/* 문구: 블라인드가 빠질 때 한 줄씩 아래에서 올라옴 (인트로가 있을 때만) */
+body:has(> .hero-intro) .main-hero__words span {
   display: block;
-  animation: hero-intro-word1 var(--intro-time) steps(1, end) both;
+  animation: hero-intro-word1 var(--intro-time) cubic-bezier(0.2, 0.8, 0.2, 1) 1 both;
 }
 
-.main-hero__words span:nth-child(2) {
+body:has(> .hero-intro) .main-hero__words span:nth-child(2) {
   animation-name: hero-intro-word2;
 }
 
-.main-hero__words span:nth-child(3) {
+body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
   animation-name: hero-intro-word3;
 }
 
-@keyframes hero-intro-px-on {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-/* 다 끝나면 덮개가 클릭 · 화면에서 완전히 빠지게 */
-@keyframes hero-intro-done {
+@keyframes hero-intro-aim {
   0%,
-  99% {
-    visibility: visible;
+  14% {
+    transform: translate(30cqw, 62cqh);
   }
+  24% {
+    transform: translate(74cqw, 28cqh);
+  }
+  32% {
+    transform: translate(52cqw, 52cqh);
+  }
+  38%,
   100% {
-    visibility: hidden;
+    transform: translate(62cqw, 45cqh);
   }
 }
 
-/* 렌즈: 크게 → 제 크기 → 조여짐(작게) → 사라짐, 뚝뚝 끊기며 */
-@keyframes hero-intro-lens {
+@keyframes hero-intro-line-h {
   0% {
     opacity: 1;
-    transform: scale(1.3);
+    transform: scaleX(0);
   }
-  11.6% {
-    transform: scale(1.15);
+  8%,
+  46% {
+    opacity: 1;
+    transform: scaleX(1);
   }
-  14.5%,
-  17.5% {
+  50%,
+  100% {
+    opacity: 0;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes hero-intro-line-v {
+  0%,
+  6% {
+    opacity: 1;
+    transform: scaleY(0);
+  }
+  14%,
+  46% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  50%,
+  100% {
+    opacity: 0;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes hero-intro-lens {
+  0%,
+  36% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+  40%,
+  44% {
+    opacity: 1;
     transform: scale(1);
   }
-  18.9% {
-    transform: scale(0.8);
-  }
-  20.4%,
-  23.4% {
+  46%,
+  48% {
     opacity: 1;
     transform: scale(0.62);
   }
-  29.3%,
+  52%,
   100% {
     opacity: 0;
     transform: scale(0.62);
   }
 }
 
-@keyframes hero-intro-tiles {
+@keyframes hero-intro-lens-draw {
   0%,
-  38.1% {
-    opacity: 1;
+  37% {
+    stroke-dashoffset: 540;
   }
-  39.6%,
+  44%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes hero-intro-lens-spin {
+  0%,
+  36% {
+    transform: rotate(-90deg);
+  }
+  48%,
+  100% {
+    transform: rotate(45deg);
+  }
+}
+
+@keyframes hero-intro-flash {
+  0%,
+  48% {
+    opacity: 1;
+    clip-path: circle(0 at 62cqw 45cqh);
+  }
+  58% {
+    opacity: 1;
+    clip-path: circle(150cqmax at 62cqw 45cqh);
+  }
+  59%,
   100% {
     opacity: 0;
+    clip-path: circle(150cqmax at 62cqw 45cqh);
   }
 }
 
 @keyframes hero-intro-bar1 {
   0%,
-  38% {
+  57.9% {
     opacity: 0;
     transform: translateX(0);
   }
-  38.1%,
-  41.1% {
+  58%,
+  60% {
     opacity: 1;
     transform: translateX(0);
   }
-  44.6% {
-    transform: translateX(-20.2cqw);
-  }
-  48.1% {
-    transform: translateX(-40.4cqw);
-  }
-  51.7% {
-    transform: translateX(-60.6cqw);
-  }
-  55.2% {
-    transform: translateX(-80.8cqw);
-  }
-  58.7%,
+  72%,
   100% {
     opacity: 1;
     transform: translateX(-101cqw);
@@ -212,28 +283,16 @@
 
 @keyframes hero-intro-bar2 {
   0%,
-  38% {
+  57.9% {
     opacity: 0;
     transform: translateX(0);
   }
-  38.1%,
-  42.8% {
+  58%,
+  61.2% {
     opacity: 1;
     transform: translateX(0);
   }
-  46.4% {
-    transform: translateX(20.2cqw);
-  }
-  49.9% {
-    transform: translateX(40.4cqw);
-  }
-  53.4% {
-    transform: translateX(60.6cqw);
-  }
-  57% {
-    transform: translateX(80.8cqw);
-  }
-  60.5%,
+  73.2%,
   100% {
     opacity: 1;
     transform: translateX(101cqw);
@@ -242,28 +301,16 @@
 
 @keyframes hero-intro-bar3 {
   0%,
-  38% {
+  57.9% {
     opacity: 0;
     transform: translateX(0);
   }
-  38.1%,
-  44.6% {
+  58%,
+  62.4% {
     opacity: 1;
     transform: translateX(0);
   }
-  48.1% {
-    transform: translateX(-20.2cqw);
-  }
-  51.7% {
-    transform: translateX(-40.4cqw);
-  }
-  55.2% {
-    transform: translateX(-60.6cqw);
-  }
-  58.7% {
-    transform: translateX(-80.8cqw);
-  }
-  62.3%,
+  74.4%,
   100% {
     opacity: 1;
     transform: translateX(-101cqw);
@@ -272,28 +319,16 @@
 
 @keyframes hero-intro-bar4 {
   0%,
-  38% {
+  57.9% {
     opacity: 0;
     transform: translateX(0);
   }
-  38.1%,
-  46.4% {
+  58%,
+  63.6% {
     opacity: 1;
     transform: translateX(0);
   }
-  49.9% {
-    transform: translateX(20.2cqw);
-  }
-  53.4% {
-    transform: translateX(40.4cqw);
-  }
-  57% {
-    transform: translateX(60.6cqw);
-  }
-  60.5% {
-    transform: translateX(80.8cqw);
-  }
-  64%,
+  75.6%,
   100% {
     opacity: 1;
     transform: translateX(101cqw);
@@ -302,28 +337,16 @@
 
 @keyframes hero-intro-bar5 {
   0%,
-  38% {
+  57.9% {
     opacity: 0;
     transform: translateX(0);
   }
-  38.1%,
-  48.1% {
+  58%,
+  64.8% {
     opacity: 1;
     transform: translateX(0);
   }
-  51.7% {
-    transform: translateX(-20.2cqw);
-  }
-  55.2% {
-    transform: translateX(-40.4cqw);
-  }
-  58.7% {
-    transform: translateX(-60.6cqw);
-  }
-  62.3% {
-    transform: translateX(-80.8cqw);
-  }
-  65.8%,
+  76.8%,
   100% {
     opacity: 1;
     transform: translateX(-101cqw);
@@ -332,28 +355,16 @@
 
 @keyframes hero-intro-bar6 {
   0%,
-  38% {
+  57.9% {
     opacity: 0;
     transform: translateX(0);
   }
-  38.1%,
-  49.9% {
+  58%,
+  66% {
     opacity: 1;
     transform: translateX(0);
   }
-  53.4% {
-    transform: translateX(20.2cqw);
-  }
-  57% {
-    transform: translateX(40.4cqw);
-  }
-  60.5% {
-    transform: translateX(60.6cqw);
-  }
-  64% {
-    transform: translateX(80.8cqw);
-  }
-  67.6%,
+  78%,
   100% {
     opacity: 1;
     transform: translateX(101cqw);
@@ -362,60 +373,45 @@
 
 @keyframes hero-intro-word1 {
   0%,
-  49.9% {
+  66% {
     opacity: 0;
+    clip-path: inset(0 0 100% 0);
     transform: translateY(60%);
   }
-  54.3% {
-    opacity: 1;
-    transform: translateY(40%);
-  }
-  58.7% {
-    transform: translateY(20%);
-  }
-  63.2%,
+  78%,
   100% {
     opacity: 1;
+    clip-path: inset(0 0 0 0);
     transform: translateY(0);
   }
 }
 
 @keyframes hero-intro-word2 {
   0%,
-  54.3% {
+  69% {
     opacity: 0;
+    clip-path: inset(0 0 100% 0);
     transform: translateY(60%);
   }
-  58.7% {
-    opacity: 1;
-    transform: translateY(40%);
-  }
-  63.2% {
-    transform: translateY(20%);
-  }
-  67.6%,
+  81%,
   100% {
     opacity: 1;
+    clip-path: inset(0 0 0 0);
     transform: translateY(0);
   }
 }
 
 @keyframes hero-intro-word3 {
   0%,
-  58.7% {
+  72% {
     opacity: 0;
+    clip-path: inset(0 0 100% 0);
     transform: translateY(60%);
   }
-  63.2% {
-    opacity: 1;
-    transform: translateY(40%);
-  }
-  67.6% {
-    transform: translateY(20%);
-  }
-  72%,
+  84%,
   100% {
     opacity: 1;
+    clip-path: inset(0 0 0 0);
     transform: translateY(0);
   }
 }
@@ -425,7 +421,7 @@
     display: none;
   }
 
-  .main-hero__words span {
+  body:has(> .hero-intro) .main-hero__words span {
     animation: none;
   }
 }

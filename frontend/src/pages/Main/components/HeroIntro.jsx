@@ -1,93 +1,97 @@
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import '@/styles/hero-intro.css';
 
 /*
- * 메인 히어로 인트로 (담당: 유다연) - 처음 디자인(스파이 영화 오프닝)을 픽셀(도트) 스타일로
- * 헤더 · 스크롤 진행 바는 덮지 않고, 첫 화면(히어로) 안에서만 진행된다. 메인 페이지에 들어올 때마다 재생.
- * ① 네모 픽셀로 된 렌즈 원이 한 칸씩 켜지고 조여지며 조준 완료
- * → ② 조준 자리부터 네모 타일이 하나씩 하얗게 뒤집히며 히어로를 덮음
- * → ③ 흰 화면이 6줄 블라인드로 칸 단위로 좌우 엇갈려 빠짐 → ④ Target. Track. Triumph.가 한 줄씩 뚝뚝 올라옴
- * 움직임은 전부 hero-intro.css (움직임 줄이기 설정이면 인트로 없이 글자만).
+ * 메인 히어로 인트로 (담당: 유다연) - 스파이 영화 오프닝 느낌
+ * ① 가로 · 세로 조준선이 히어로를 가로지름 → ② 교차점이 휙휙 옮겨 다니며 추적
+ * → ③ 교차점에 렌즈 원이 그려지고 조여지며 조준 완료 → ④ 흰 화면이 확 퍼져 히어로를 덮음
+ * → ⑤ 흰 화면이 6줄 블라인드로 좌우 엇갈려 빠짐 → ⑥ Target. Track. Triumph.가 한 줄씩 올라옴
+ * 흰색만 쓰는 장식용 애니메이션. 사이트에 처음 들어온 한 번만 재생하고 (다른 페이지에 갔다 돌아오면 생략), 움직임은 전부 hero-intro.css가 담당.
+ * 덮개(.hero-intro)는 히어로(첫 화면, Recommend 위까지) 안에만 그린다. 끝나면 지운다.
+ * 재생하는 동안은 페이지 스크롤을 막고, 끝나면 다시 스크롤할 수 있다.
  */
-
 const BAR_COUNT = 6;
+const LAST_ANIMATION = `hero-intro-bar${BAR_COUNT}`;
+// 애니메이션 끝 신호를 못 받았을 때(탭을 다른 데 두었다 오는 등)도 스크롤이 풀리도록 하는 안전 시간 (5.6초 + 여유)
+const SAFETY_UNLOCK_MS = 6500;
 
-// 렌즈 원: 25칸 격자 위에 반지름 11.4칸 고리 + 네 방향 눈금 + 가운데 점
-const GRID = 25;
-const CELL = 8;
-const C = (GRID - 1) / 2;
-const LENS_START = 0.22; // 렌즈 원이 켜지기 시작하는 때(초)
-const LENS_DRAW = 0.44; // 한 바퀴 켜지는 데 걸리는 시간(초)
+// 움직임 줄이기 설정을 켠 사용자는 인트로 없이 바로 시작
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const LENS_RING = [];
-for (let y = 0; y < GRID; y += 1) {
-  for (let x = 0; x < GRID; x += 1) {
-    const dx = x - C;
-    const dy = y - C;
-    if (Math.abs(Math.hypot(dx, dy) - 11.4) < 0.5) {
-      const turn = (Math.atan2(dx, -dy) / (Math.PI * 2) + 1) % 1; // 12시에서 시계 방향
-      LENS_RING.push({ x, y, delay: LENS_START + turn * LENS_DRAW });
-    }
+// 이번 탭에서 이미 재생했는지 기록 → 자격증 상세 등에 갔다가 메인으로 돌아와도 다시 재생하지 않음
+// (sessionStorage: 탭을 닫았다 새로 열면 다시 처음부터)
+const PLAYED_KEY = 'cert-sniper-intro-played';
+
+function alreadyPlayed() {
+  try {
+    return sessionStorage.getItem(PLAYED_KEY) === '1';
+  } catch {
+    return false;
   }
 }
-const LENS_MARKS = [
-  [C, 1],
-  [C, 2],
-  [C, GRID - 2],
-  [C, GRID - 3],
-  [1, C],
-  [2, C],
-  [GRID - 2, C],
-  [GRID - 3, C],
-  [C, C],
-];
 
-// 하얗게 덮는 타일: 가로 16 × 세로 9칸. 조준 자리(가로 62% · 세로 45%)에서 가까운 타일부터 뒤집힘
-const TILE_COLS = 16;
-const TILE_ROWS = 9;
-const FLASH_START = 0.89;
-const FLASH_SPREAD = 0.56;
-const AIM = { x: 0.62, y: 0.45 };
-const MAX_DIST = Math.hypot(AIM.x, AIM.y + 0.1) * 1.05;
-const TILES = Array.from({ length: TILE_COLS * TILE_ROWS }, (_, i) => {
-  const col = i % TILE_COLS;
-  const row = Math.floor(i / TILE_COLS);
-  const dist = Math.hypot((col + 0.5) / TILE_COLS - AIM.x, ((row + 0.5) / TILE_ROWS - AIM.y) * 0.6);
-  return { col, row, delay: FLASH_START + Math.min(dist / MAX_DIST, 1) * FLASH_SPREAD };
-});
-
-const cell = (x, y) => ({ x: x * CELL, y: y * CELL, width: CELL, height: CELL });
+function markPlayed() {
+  try {
+    sessionStorage.setItem(PLAYED_KEY, '1');
+  } catch {
+    // 저장소를 못 쓰면 기록 없이 넘어감
+  }
+}
 
 export default function HeroIntro() {
-  return (
-    <div className="hero-intro" aria-hidden="true">
-      {/* ① 픽셀 렌즈 원 (히어로 가로 62% · 세로 45%) */}
+  const [isDone, setIsDone] = useState(() => prefersReducedMotion() || alreadyPlayed());
+
+  // 재생하는 동안 페이지 스크롤 막기 → 끝나거나 다른 페이지로 나가면 원래대로
+  useEffect(() => {
+    if (isDone) return undefined;
+    markPlayed();
+    const root = document.documentElement;
+    const previous = root.style.overflow;
+    root.style.overflow = 'hidden';
+    const timer = window.setTimeout(() => setIsDone(true), SAFETY_UNLOCK_MS);
+    return () => {
+      root.style.overflow = previous;
+      window.clearTimeout(timer);
+    };
+  }, [isDone]);
+
+  // 마지막 블라인드가 빠져나가면 덮개를 지우고 스크롤을 풀어 줌
+  const handleAnimationEnd = (event) => {
+    if (event.animationName === LAST_ANIMATION) setIsDone(true);
+  };
+
+  if (isDone) return null;
+
+  return createPortal(
+    <div className="hero-intro" aria-hidden="true" onAnimationEnd={handleAnimationEnd}>
       <div className="hero-intro__aim">
-        <svg className="hero-intro__lens" viewBox={`0 0 ${GRID * CELL} ${GRID * CELL}`} shapeRendering="crispEdges">
-          {LENS_RING.map(({ x, y, delay }) => (
-            <rect key={`r${x}-${y}`} className="hero-intro__px" style={{ '--d': `${delay}s` }} {...cell(x, y)} />
-          ))}
-          {LENS_MARKS.map(([x, y]) => (
-            <rect
-              key={`m${x}-${y}`}
-              className="hero-intro__px"
-              style={{ '--d': `${LENS_START + LENS_DRAW}s` }}
-              {...cell(x, y)}
-            />
-          ))}
+        <span className="hero-intro__line hero-intro__line--h" />
+        <span className="hero-intro__line hero-intro__line--v" />
+        <svg className="hero-intro__lens" viewBox="0 0 180 180">
+          <circle
+            className="hero-intro__lens-ring"
+            cx="90"
+            cy="90"
+            r="86"
+            fill="none"
+            stroke="#ffffff"
+            strokeWidth="5"
+          />
+          <path
+            className="hero-intro__lens-ticks"
+            d="M90 0v18M90 162v18M0 90h18M162 90h18"
+            stroke="#ffffff"
+            strokeWidth="5"
+          />
+          <circle cx="90" cy="90" r="6" fill="#ffffff" />
         </svg>
       </div>
-
-      {/* ② 네모 타일이 하나씩 하얗게 */}
-      <div className="hero-intro__tiles">
-        {TILES.map(({ col, row, delay }) => (
-          <span key={`${col}-${row}`} className="hero-intro__tile" style={{ '--d': `${delay}s` }} />
-        ))}
-      </div>
-
-      {/* ③ 블라인드 6줄 */}
+      <div className="hero-intro__flash" />
       {Array.from({ length: BAR_COUNT }, (_, i) => (
         <span key={i} className={`hero-intro__bar hero-intro__bar--${i + 1}`} />
       ))}
-    </div>
+    </div>,
+    document.body,
   );
 }

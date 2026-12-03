@@ -26,7 +26,7 @@ export default function MainPage() {
     <div className="main-page">
       {/* ① 히어로 */}
       <section ref={heroRef} className="main-hero">
-        {/* 배너: Target. Track. Triumph. + 픽셀 스타일 조준경 인트로(HeroIntro, 들어올 때마다 재생) */}
+        {/* 배너: Target. Track. Triumph. + 흰색 조준경 인트로(HeroIntro, 들어올 때 한 번 재생) */}
         <div className="main-hero__banner">
           <h1 className="main-hero__words">
             <span>Target.</span>
