@@ -50,6 +50,7 @@ main:has(> .main-page) {
 .main-hero {
   --enter: 0;
   --exit: 0;
+  position: relative; /* 아래 하얀 선(::after) 기준 */
   display: grid;
   grid-template-columns: minmax(0, 1fr); /* 배너 한 칸이 화면 전체 (캘린더 · 오늘의 일정 사이드바 없음) */
   box-sizing: border-box;
@@ -58,6 +59,24 @@ main:has(> .main-page) {
   /* 다음 장면이 올라올 때 흐릿하게 사라짐 */
   opacity: calc(1 - var(--exit) * 0.9);
   transform: translateY(calc(var(--exit) * -40px));
+}
+
+/* 히어로 아래쪽 하얀 가로선 (화면 좌우 여백만큼 안쪽, 화면 아래에서 19% 위) */
+.main-hero::after {
+  content: '';
+  position: absolute;
+  right: var(--side-left);
+  bottom: 19vh;
+  left: var(--side-left);
+  height: 3px;
+  background: #ffffff;
+  transition: opacity 0.6s ease;
+}
+
+/* 인트로 애니메이션(HeroIntro의 .hero-intro)이 나오는 동안은 선을 숨기고, 끝나면 천천히 나타남 */
+body:has(.hero-intro) .main-hero::after {
+  opacity: 0;
+  transition: none;
 }
 
 .main-hero__banner {
