@@ -1,7 +1,7 @@
 /*
  * 메인 히어로 인트로 (HeroIntro.jsx, 담당: 유다연) - 스파이 영화 오프닝 느낌
- * - 색: 연분홍 바탕 + 진분홍 소용돌이 → 흰 화면 + 자줏빛 과녁. 탭을 연 뒤 메인에 처음 들어올 때 한 번만 재생 (--intro-time)
- * - 연분홍 화면에 진분홍 소용돌이가 돌며 조여 듦 → 한 번 하얘짐 → 흰 화면 가운데에 과녁(렌즈 원) → 조준 완료 → 블라인드로 빠짐 → 문구 등장
+ * - 색: 연분홍 바탕 + 얇은 흰 소용돌이 + 가운데 부드러운 빛 속 자줏빛 과녁 → 흰 화면. 탭을 연 뒤 메인에 처음 들어올 때 한 번만 재생 (--intro-time)
+ * - 소용돌이가 서서히 나타나 돌며 조여 듦 → 가운데 빛 안에 과녁 → 조준 완료 → 가운데서 하얗게 번짐 → 블라인드로 빠짐 → 문구 등장
  * - 조준 완료 위치: 화면 가로 62% · 세로 45% (hero-intro-aim, hero-intro-flash의 62cqw 45cqh)
  * - 움직임 줄이기 설정: 인트로 없이 문구만 바로 보임
  */
@@ -60,12 +60,32 @@
   width: var(--swirl-size);
   height: var(--swirl-size);
   overflow: visible;
-  color: #d4719a; /* 진분홍 띠 */
+  color: #ffffff; /* 얇은 흰 선 */
   opacity: 0;
   animation: hero-intro-swirl var(--intro-time) cubic-bezier(0.45, 0, 0.3, 1) 1 both;
 }
 
-/* ② 화면이 한 번 하얘짐 (블라인드가 이어받을 때까지 하얀 채로) */
+/* 가운데 빛: 바깥 테두리(투명)에서 안쪽으로 갈수록 점점 하얘지는 원. 이 안에 과녁이 보임 */
+.hero-intro__glow {
+  --glow-size: clamp(320px, 34cqw, 520px);
+  position: absolute;
+  top: calc(var(--glow-size) / -2);
+  left: calc(var(--glow-size) / -2);
+  width: var(--glow-size);
+  height: var(--glow-size);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle closest-side,
+    rgba(255, 255, 255, 0.95) 0%,
+    rgba(255, 255, 255, 0.8) 35%,
+    rgba(255, 255, 255, 0.35) 70%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  opacity: 0;
+  animation: hero-intro-glow var(--intro-time) ease 1 both;
+}
+
+/* ③ 가운데에서 하얀색이 번져 화면 전체가 하얘짐 (블라인드가 이어받을 때까지 하얀 채로) */
 .hero-intro__whiteout {
   position: absolute;
   inset: 0;
@@ -83,7 +103,7 @@
   width: var(--lens-size);
   height: var(--lens-size);
   overflow: visible;
-  color: #6d3b5e; /* 흰 화면 위 진한 자줏빛 과녁 */
+  color: #6d3b5e; /* 가운데 빛 위 자줏빛 과녁 */
   opacity: 0;
   animation: hero-intro-lens var(--intro-time) cubic-bezier(0.3, 1.4, 0.5, 1) 1 both;
 }
@@ -170,16 +190,18 @@ body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
   }
 }
 
-/* 소용돌이: 나타나서 → 돌며 조여 듦(크게 → 제 크기) → 하얘지는 순간 사라짐 */
+/* 타이밍 (한 바퀴 5.6초 기준 %)
+ * 0~16 소용돌이 서서히 나타남 · 0~44 돌며 조여 듦 · 8~30 가운데 빛 · 22~40 과녁 그려짐 · 40~46 과녁 조여짐
+ * 44~54 가운데서 하얗게 번짐 · 59~ 블라인드가 빠지며 메인 등장 */
 @keyframes hero-intro-vortex-bg {
   0% {
     opacity: 0;
   }
   5%,
-  35% {
+  52% {
     opacity: 1;
   }
-  36%,
+  54%,
   100% {
     opacity: 0;
   }
@@ -190,32 +212,49 @@ body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
     opacity: 0;
     transform: rotate(-200deg) scale(2.2);
   }
-  6% {
-    opacity: 1;
+  16% {
+    opacity: 0.9;
   }
-  30% {
-    opacity: 1;
+  44% {
+    opacity: 0.9;
     transform: rotate(0deg) scale(1);
   }
-  35% {
-    opacity: 1;
-    transform: rotate(25deg) scale(1.08);
+  52% {
+    opacity: 0;
+    transform: rotate(20deg) scale(1.1);
   }
-  36%,
   100% {
     opacity: 0;
-    transform: rotate(25deg) scale(1.08);
+    transform: rotate(20deg) scale(1.1);
   }
 }
 
-/* 가운데 하얀 구멍이 화면 가득 번지며 하얘졌다가, 블라인드가 이어받는 순간(59%) 사라짐 */
+@keyframes hero-intro-glow {
+  0%,
+  8% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  30%,
+  52% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  54%,
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+/* 가운데에서 하얀색이 번져 화면 가득 → 블라인드가 이어받는 순간(59%) 사라짐 */
 @keyframes hero-intro-whiteout {
   0%,
-  27% {
+  44% {
     opacity: 1;
     clip-path: circle(0 at 62cqw 45cqh);
   }
-  35%,
+  54%,
   58% {
     opacity: 1;
     clip-path: circle(150cqmax at 62cqw 45cqh);
@@ -229,12 +268,12 @@ body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
 
 @keyframes hero-intro-lens {
   0%,
-  36% {
+  22% {
     opacity: 0;
     transform: scale(1.4);
   }
-  40%,
-  44% {
+  30%,
+  40% {
     opacity: 1;
     transform: scale(1);
   }
@@ -243,7 +282,7 @@ body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
     opacity: 1;
     transform: scale(0.62);
   }
-  52%,
+  53%,
   100% {
     opacity: 0;
     transform: scale(0.62);
@@ -252,10 +291,10 @@ body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
 
 @keyframes hero-intro-lens-draw {
   0%,
-  37% {
+  23% {
     stroke-dashoffset: 540;
   }
-  44%,
+  34%,
   100% {
     stroke-dashoffset: 0;
   }
@@ -263,10 +302,10 @@ body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
 
 @keyframes hero-intro-lens-spin {
   0%,
-  36% {
+  22% {
     transform: rotate(-90deg);
   }
-  48%,
+  46%,
   100% {
     transform: rotate(45deg);
   }
