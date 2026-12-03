@@ -8,7 +8,7 @@ import '@/styles/hero-intro.css';
  * ① 가로 · 세로 조준선이 히어로를 가로지름 → ② 교차점이 휙휙 옮겨 다니며 추적
  * → ③ 교차점에 렌즈 원이 그려지고 조여지며 조준 완료 → ④ 흰 화면이 확 퍼져 히어로를 덮음
  * → ⑤ 흰 화면이 6줄 블라인드로 좌우 엇갈려 빠짐 → ⑥ Target. Track. Triumph.가 한 줄씩 올라옴
- * 흰색만 쓰는 장식용 애니메이션. 사이트에 처음 들어온 한 번만 재생하고 (다른 페이지에 갔다 돌아오면 생략), 움직임은 전부 hero-intro.css가 담당.
+ * 흰색만 쓰는 장식용 애니메이션. 주소로 처음 들어왔을 때(새로고침 포함) 한 번만 재생하고 (다른 페이지에 갔다 돌아오면 생략), 움직임은 전부 hero-intro.css가 담당.
  * 덮개(.hero-intro)는 히어로(첫 화면, Recommend 위까지) 안에만 그린다. 끝나면 지운다.
  * 재생하는 동안은 페이지 스크롤을 막고, 끝나면 다시 스크롤할 수 있다.
  */
@@ -20,8 +20,14 @@ const SAFETY_UNLOCK_MS = 6500;
 // 움직임 줄이기 설정을 켠 사용자는 인트로 없이 바로 시작
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// 이번 탭에서 이미 재생했는지 기록 → 자격증 상세 등에 갔다가 메인으로 돌아와도 다시 재생하지 않음
-// (sessionStorage: 탭을 닫았다 새로 열면 다시 처음부터, 로그아웃하면 authStore가 지워서 다시 재생)
+// 이번에 사이트를 불러온 뒤 이미 재생했는지 기록 → 자격증 상세 등에 갔다가 메인으로 돌아와도 다시 재생하지 않음
+// 주소창에 입력해 들어오거나 새로고침하면 사이트를 처음부터 다시 불러오므로, 그때 기록을 지워 다시 재생
+// (로그아웃 · 탈퇴하면 authStore가 지워서 메인에서 다시 재생)
+try {
+  sessionStorage.removeItem(PLAYED_KEY);
+} catch {
+  // 저장소를 못 쓰면 기록 없이 넘어감
+}
 
 function alreadyPlayed() {
   try {
