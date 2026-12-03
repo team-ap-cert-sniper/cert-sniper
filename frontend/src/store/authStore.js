@@ -1,3 +1,5 @@
+import { INTRO_PLAYED_KEY } from '@/constants/storage';
+
 const STORAGE_KEY = 'cert-sniper-auth';
 
 const empty = {
@@ -47,6 +49,15 @@ function setState(next) {
   listeners.forEach((listener) => listener());
 }
 
+// 로그아웃될 때 지울 이번 탭의 기록 (메인 인트로를 봤다는 표시 → 로그아웃 후 메인에서 인트로가 다시 나옴)
+function clearSessionRecords() {
+  try {
+    sessionStorage.removeItem(INTRO_PLAYED_KEY);
+  } catch {
+    // 저장소를 쓸 수 없으면 넘어감
+  }
+}
+
 export const authStore = {
   getState: () => state,
   subscribe(listener) {
@@ -65,7 +76,9 @@ export const authStore = {
       remember: options.remember ?? state.remember,
     });
   },
+  /** 로그아웃 · 회원 탈퇴 · 토큰 만료가 모두 여기를 거침 */
   logout() {
+    clearSessionRecords();
     setState({ accessToken: null, refreshToken: null, user: null, remember: false });
   },
   openLoginRequired() {
@@ -76,6 +89,7 @@ export const authStore = {
   },
   /** 정지 계정 팝업 { title, message }. 로그인 중이었으면 로그아웃까지 */
   openSuspended(suspended) {
+    clearSessionRecords();
     setState({ accessToken: null, refreshToken: null, user: null, remember: false, loginRequired: false, suspended });
   },
   closeSuspended() {

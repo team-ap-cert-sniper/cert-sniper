@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { INTRO_PLAYED_KEY as PLAYED_KEY } from '@/constants/storage';
 import '@/styles/hero-intro.css';
 
 /*
@@ -20,8 +21,7 @@ const SAFETY_UNLOCK_MS = 6500;
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // 이번 탭에서 이미 재생했는지 기록 → 자격증 상세 등에 갔다가 메인으로 돌아와도 다시 재생하지 않음
-// (sessionStorage: 탭을 닫았다 새로 열면 다시 처음부터)
-const PLAYED_KEY = 'cert-sniper-intro-played';
+// (sessionStorage: 탭을 닫았다 새로 열면 다시 처음부터, 로그아웃하면 authStore가 지워서 다시 재생)
 
 function alreadyPlayed() {
   try {
