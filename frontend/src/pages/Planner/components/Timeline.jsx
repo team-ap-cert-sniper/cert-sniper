@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { getPlanner } from '@/api/plannerApi';
 import { Skeleton } from '@/components/common/Skeleton';
-import { DeleteIcon, EditIcon } from '@/pages/Planner/components/PlannerIcons';
+import { DeleteIcon, EditIcon, PlusIcon } from '@/pages/Planner/components/PlannerIcons';
 import ScheduleModal from '@/pages/Planner/components/ScheduleModal';
 import TimelineBar from '@/pages/Planner/components/TimelineBar';
+import { assignLanes } from '@/pages/Planner/personalLanes';
+import { inkOn, laneColor } from '@/pages/Planner/plannerColors';
 import { VIEW_DAYS, addDays, diffDays, todayString, weekStart, weekdayOf } from '@/pages/Planner/plannerDate';
 
 /**
@@ -34,6 +36,10 @@ const fromDay = (day) => addDays(BUCKET_BASE, day);
 const STRIP_DAYS = VIEW_DAYS * 3;
 /** 목표 자격증 줄 수 (목표 자격증 최대 5개, 비어 있어도 이만큼 빈 줄을 깐다) */
 const EXAM_ROWS = 5;
+/** 개인 일정 층: 일정바 높이와 층 사이 틈. 쌓인 높이가 개인 일정 줄보다 커질 때만 줄을 늘린다 (위아래 여백 포함) */
+const BAR_PX = 14;
+const LANE_GAP_PX = 7;
+const STACK_PADDING_PX = 20;
 
 const overlaps = (bar, from, to) => bar.start_date <= to && bar.end_date >= from;
 
@@ -70,7 +76,8 @@ function TrackSkeleton({ index }) {
 
 /**
  * 학습 일정 타임라인 (CF-04-04·05). 7일씩 보여 주고 끌거나 스크롤한 자리에 멈춘다.
- * 줄: 목표 자격증마다 한 줄(최대 5, 그 자격증의 일정바 전부) + 맨 아래 개인 일정 한 줄.
+ * 줄: 맨 위 개인 일정 한 줄 + 목표 자격증마다 한 줄(최대 5, 그 자격증의 일정바 전부).
+ * 개인 일정은 날짜가 겹치면 위층으로 쌓고(같은 날 최대 5층, 층마다 연하기를 섞어서, 이름은 마우스를 올리면) 그만큼 개인 일정 줄만 늘어난다.
  * 드롭다운에서 고른 자격증(selectedId)은 이름 칸만 강조한다 (타임라인 내용은 그대로).
  * 반대로 이름 칸(색 점 + 이름)을 눌러도 그 자격증이 선택된다 (onSelectExam → 드롭다운·잔여일자·시험일·메모가 같이 바뀜)
  * 목표 자격증 시험일은 그 자격증 줄의 시험 날짜 칸에 '시험'으로 표시한다 (DB에 저장된 시험일, 사용자가 따로 추가하지 않음)
@@ -259,9 +266,36 @@ export default function Timeline({
       ...(data?.personal_schedules ?? []).map((schedule) => schedule.display_color),
     ].map((color) => color.toUpperCase()),
   );
-  const personalBars = (data?.bars ?? []).filter(
-    (bar) => bar.personal_schedule_id !== null && overlaps(bar, stripStart, stripEnd),
-  );
+  // 개인 일정 층: 불러온 개인 일정바 전체로 정해서 주를 넘겨도 같은 일정바는 같은 층에 있다
+  const allPersonalBars = (data?.bars ?? []).filter((bar) => bar.personal_schedule_id !== null);
+  const personalLanes = assignLanes(allPersonalBars);
+  const personalBars = allPersonalBars.filter((bar) => overlaps(bar, stripStart, stripEnd));
+  // 지금 그려 둔 3주 안에서 가장 높이 쌓인 층까지만 개인 일정 줄을 늘린다
+  const laneCount = Math.max(1, ...personalBars.map((bar) => (personalLanes.get(bar.id) ?? 0) + 1));
+
+  /*
+   * 층이 늘어나도 목표 자격증 줄은 줄어들지 않게: 평소 줄 높이를 재 두었다가, 쌓인 높이가 개인 일정 줄을 넘으면
+   * 자격증 줄은 그 높이로 고정하고 개인 일정 줄만 늘린다 (늘어난 만큼 타임라인 안에서 위아래로 스크롤)
+   */
+  const stackPx = laneCount * BAR_PX + (laneCount - 1) * LANE_GAP_PX + STACK_PADDING_PX;
+  const [rowSizes, setRowSizes] = useState(null);
+  const grow = laneCount > 1 && rowSizes !== null && stackPx > rowSizes.personal;
+  useEffect(() => {
+    const grid = gridRef.current;
+    if (grow || !grid) return undefined;
+    const observer = new ResizeObserver(() => {
+      const personalHead = grid.querySelector('.timeline__row--personal .timeline__row-head');
+      const examHead = grid.querySelector(
+        '.timeline__row--exam .timeline__row-head, .timeline__row--empty .timeline__row-head',
+      );
+      if (personalHead && examHead) {
+        setRowSizes({ personal: personalHead.offsetHeight, exam: examHead.offsetHeight });
+      }
+    });
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, [grow]);
+  const rowStyle = grow ? { '--personal-row': `${stackPx}px`, '--exam-row': `${rowSizes.exam}px` } : {};
   const editingExam = editing && !editing.personal ? targetExams.find((exam) => exam.id === editing.examId) : null;
 
   // 세로줄: 사이드바·날짜 칸에서 고른 날짜를 따라 움직인다 (오늘은 날짜 칸 밑줄)
@@ -279,7 +313,7 @@ export default function Timeline({
     return (
       <span
         className="timeline__exam-day"
-        style={{ gridColumn: column + 1, '--exam-color': exam.display_color }}
+        style={{ gridColumn: column + 1, '--exam-color': exam.display_color, '--exam-ink': inkOn(exam.display_color) }}
         title={`${exam.jmfldnm} 시험일 (${exam.exam_date.replaceAll('-', '/')})`}
       >
         시험
@@ -291,8 +325,8 @@ export default function Timeline({
     <section className="planner-card timeline">
       <div
         ref={gridRef}
-        className={`timeline__grid${dragging ? ' is-dragging' : ''}`}
-        style={{ '--strip-shift': shift }}
+        className={`timeline__grid${dragging ? ' is-dragging' : ''}${grow ? ' is-stacked' : ''}`}
+        style={{ '--strip-shift': shift, ...rowStyle }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -308,7 +342,7 @@ export default function Timeline({
             aria-label="지난주"
             title="7일 전 (옆으로 끌거나 스크롤해도 넘어가요)"
           >
-            ‹
+            <span className="chevron chevron--left" aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -317,7 +351,7 @@ export default function Timeline({
             aria-label="다음 주"
             title="7일 후 (옆으로 끌거나 스크롤해도 넘어가요)"
           >
-            ›
+            <span className="chevron" aria-hidden="true" />
           </button>
           <div className="timeline__strip">
             {days.map((date, index) => {
@@ -339,6 +373,50 @@ export default function Timeline({
                 </button>
               );
             })}
+          </div>
+        </div>
+
+        {/*
+          개인 일정 (맨 위 줄): 날짜가 겹치는 일정바는 바로 위층에 쌓는다 (같은 날 최대 5층, 층마다 연하기를 섞어서).
+          층들은 줄 세로 가운데에 모이고, 위아래 빈 칸(1fr)이 남은 높이를 나눠 갖는다
+        */}
+        <div className="timeline__row timeline__row--personal">
+          <div className="timeline__row-head">
+            <span className="timeline__row-title">{personalSchedule?.name ?? '개인 일정'}</span>
+            <button
+              type="button"
+              className="timeline__row-action timeline__row-action--edit"
+              onClick={() => setEditing({ personal: true })}
+              aria-label="개인 일정 수정"
+              title="수정"
+            >
+              <EditIcon size={14} />
+            </button>
+          </div>
+          <div className="timeline__track">
+            {loading && <TrackSkeleton index={1} />}
+            <div
+              className="timeline__strip"
+              style={{ gridTemplateRows: `1fr repeat(${laneCount}, ${BAR_PX}px) 1fr`, rowGap: `${LANE_GAP_PX}px` }}
+            >
+              {todayLine}
+              {personalBars.map((bar) => {
+                const schedule = personalById.get(bar.personal_schedule_id);
+                const lane = personalLanes.get(bar.id) ?? 0;
+                return (
+                  <TimelineBar
+                    key={bar.id}
+                    bar={bar}
+                    color={schedule?.display_color}
+                    barColor={laneColor(schedule?.display_color, lane)}
+                    row={1 + laneCount - lane}
+                    viewStart={viewStart}
+                    stripStart={stripStart}
+                    {...placeOf(bar, stripStart)}
+                  />
+                );
+              })}
+            </div>
           </div>
         </div>
 
@@ -416,7 +494,7 @@ export default function Timeline({
                   aria-label="목표 자격증 추가"
                   title="목표 자격증 추가"
                 >
-                  +
+                  <PlusIcon size={18} />
                 </button>
               )}
             </div>
@@ -426,44 +504,6 @@ export default function Timeline({
             </div>
           </div>
         ))}
-
-        {/* 개인 일정: 모든 개인 일정을 한 줄에 */}
-        <div className="timeline__row timeline__row--personal">
-          <div className="timeline__row-head">
-            <span className="timeline__row-title">{personalSchedule?.name ?? '개인 일정'}</span>
-            <button
-              type="button"
-              className="timeline__row-action timeline__row-action--edit"
-              onClick={() => setEditing({ personal: true })}
-              aria-label="개인 일정 수정"
-              title="수정"
-            >
-              <EditIcon size={14} />
-            </button>
-          </div>
-          <div className="timeline__track">
-            {loading && <TrackSkeleton index={1} />}
-            <div className="timeline__strip">
-              {todayLine}
-              {personalBars.map((bar) => {
-                const schedule = personalById.get(bar.personal_schedule_id);
-                return (
-                  <TimelineBar
-                    key={bar.id}
-                    bar={bar}
-                    color={schedule?.display_color}
-                    label={
-                      bar.is_single_day ? (bar.milestones.find((ms) => !ms.is_rest)?.content ?? bar.title) : bar.title
-                    }
-                    viewStart={viewStart}
-                    stripStart={stripStart}
-                    {...placeOf(bar, stripStart)}
-                  />
-                );
-              })}
-            </div>
-          </div>
-        </div>
       </div>
 
       {!loading && result.error && <p className="timeline__message timeline__message--error">{result.error}</p>}

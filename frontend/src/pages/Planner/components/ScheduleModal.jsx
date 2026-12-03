@@ -15,6 +15,7 @@ import useDebounce from '@/hooks/useDebounce';
 import useOptions from '@/hooks/useOptions';
 import ExamRoundPicker from '@/pages/Planner/components/ExamRoundPicker';
 import { CheckIcon, DeleteIcon, EditIcon } from '@/pages/Planner/components/PlannerIcons';
+import { MAX_PERSONAL_LANES, maxOverlap } from '@/pages/Planner/personalLanes';
 import { PLANNER_COLORS } from '@/pages/Planner/plannerColors';
 import { diffDays, monthDay } from '@/pages/Planner/plannerDate';
 
@@ -70,8 +71,8 @@ const barValues = (card) =>
     : { title: card.title.trim(), start: card.start, end: card.end, single: false };
 
 /**
- * 같은 자격증(또는 개인 일정) 안에서 기간이 겹치는 일정바 찾기 (당일 일정 포함). 다른 자격증끼리는 겹쳐도 된다
- * 겹치면 안내 문구, 없으면 null
+ * 같은 자격증 안에서 기간이 겹치는 일정바 찾기 (당일 일정 포함). 다른 자격증끼리는 겹쳐도 된다
+ * 겹치면 안내 문구, 없으면 null (개인 일정은 겹쳐도 되고 tooManyOverlaps로 층 수만 본다)
  */
 function findOverlap(cards) {
   const ranges = cards
@@ -88,6 +89,14 @@ function findOverlap(cards) {
     }
   }
   return null;
+}
+
+/** 개인 일정: 같은 날 겹친 일정바가 5개(타임라인 5층)를 넘으면 안내 문구, 아니면 null */
+function tooManyOverlaps(cards) {
+  const ranges = cards.map(barValues).filter((range) => range.start && range.end);
+  const { count, date } = maxOverlap(ranges);
+  if (count <= MAX_PERSONAL_LANES) return null;
+  return `${monthDay(date)}에 일정이 ${count}개 겹칩니다. 개인 일정은 같은 날 ${MAX_PERSONAL_LANES}개까지 겹칠 수 있어요.`;
 }
 
 /** 입력 검사: 문제가 있으면 안내 문구, 없으면 null */
@@ -118,7 +127,7 @@ function validate(cards, personal, originalSubjectCount) {
       if (!date || date < start || date > end) return `${name}의 세부 일정 날짜가 기간 밖입니다.`;
     }
   }
-  return findOverlap(cards);
+  return personal ? tooManyOverlaps(cards) : findOverlap(cards);
 }
 
 /**
@@ -160,8 +169,11 @@ export default function ScheduleModal({
     [...bars].sort((a, b) => a.start_date.localeCompare(b.start_date) || a.id - b.id).map(toCard),
   );
   const [removedIds, setRemovedIds] = useState([]);
-  const [color, setColor] = useState(
-    () => originalColor ?? COLORS.find((choice) => !usedColors.has(choice)) ?? COLORS[0],
+  // 색은 정해 둔 8색 중에서만. 예전 색(8색에 없는 색)으로 저장돼 있으면 안 쓰는 첫 색을 골라 두고, 저장하면 그 색으로 바뀐다
+  const [color, setColor] = useState(() =>
+    originalColor && COLORS.includes(originalColor.toUpperCase())
+      ? originalColor
+      : (COLORS.find((choice) => !usedColors.has(choice)) ?? COLORS[0]),
   );
   const [name, setName] = useState(personalSchedule?.name ?? '개인 일정');
   const [removing, setRemoving] = useState(null);
@@ -171,8 +183,6 @@ export default function ScheduleModal({
   const cardRefs = useRef(new Map());
   const bodyRef = useRef(null);
 
-  const colorChoices =
-    !originalColor || COLORS.includes(originalColor.toUpperCase()) ? COLORS : [originalColor, ...COLORS];
   const changeCard = (key, patch) =>
     setCards((list) => list.map((card) => (card.key === key ? { ...card, ...patch } : card)));
   const changeMilestone = (cardKey, msKey, patch) =>
@@ -437,7 +447,7 @@ export default function ScheduleModal({
           <div className="schedule-modal__field">
             <span className="schedule-modal__chip">색상 선택</span>
             <div className="schedule-modal__colors" role="radiogroup" aria-label="일정 색상">
-              {colorChoices.map((choice) => {
+              {COLORS.map((choice) => {
                 const taken = usedColors.has(choice.toUpperCase()) && choice.toUpperCase() !== color.toUpperCase();
                 return (
                   <button

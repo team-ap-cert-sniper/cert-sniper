@@ -31,18 +31,21 @@ const trackRect = (element) => element.closest('.timeline__track')?.getBoundingC
  * - 당일 일정: 바 없이 ◆ 하나
  * startColumn·endColumn: 3주 띠 안에서 차지하는 칸 (0부터), cutStart·cutEnd: 띠 밖으로 이어지면 그쪽 모서리를 각지게
  * viewStart: 가운데(보이는) 주의 시작일 — 오른쪽 끝 날짜의 팝업·말풍선 방향을 정할 때 쓴다
- * label: 바 위에 적을 이름 (개인 일정 줄처럼 한 줄에 여러 일정이 섞일 때만)
+ * color: ◆ 색 (일정 색), barColor: 바 색 (개인 일정 층마다 연하게, 없으면 color)
+ * row: 띠 안의 몇 번째 칸에 놓을지 (개인 일정이 겹쳐 쌓일 때, 없으면 첫 칸)
+ * 일정 이름은 바 위에 적지 않고, 마우스를 올리면 뜨는 팝업 · 말풍선으로 본다
  */
 export default function TimelineBar({
   bar,
   color,
-  label,
+  barColor,
   viewStart,
   stripStart,
   startColumn,
   endColumn,
   cutStart,
   cutEnd,
+  row,
 }) {
   const span = endColumn - startColumn + 1;
   const totalDays = diffDays(bar.start_date, bar.end_date) + 1;
@@ -91,15 +94,13 @@ export default function TimelineBar({
   return (
     <div
       className={`timeline-bar__wrap${bar.is_single_day ? ' is-single' : ''}${alignRight && popupLeft === null ? ' is-right' : ''}`}
-      style={{ gridColumn: `${startColumn + 1} / ${endColumn + 2}` }}
+      style={{ gridColumn: `${startColumn + 1} / ${endColumn + 2}`, gridRow: row }}
     >
-      {label && <span className="timeline-bar__label">{label}</span>}
-
       {!bar.is_single_day && (
         <>
           <div
             className={className}
-            style={{ background: barFill(color) }}
+            style={{ background: barFill(barColor ?? color) }}
             onMouseEnter={placePopup}
             tabIndex={0}
             aria-label={`${bar.title} ${period}`}
