@@ -5,9 +5,9 @@ import AlertModal from '@/components/common/AlertModal';
 import FieldError from '@/components/common/FieldError';
 import { INQUIRY_TYPES } from '@/constants/inquiry';
 import { PageHead } from '@/pages/Support/components/SupportParts';
+import SupportSelect from '@/pages/Support/components/SupportSelect';
 import { errorMessage } from '@/pages/Support/supportShared';
 import iconGuide from '@/pages/Support/assets/form-guide.svg';
-import iconChevron from '@/pages/Support/assets/select-chevron.svg';
 import iconSend from '@/pages/Support/assets/send.svg';
 
 // inquiries.title·content 컬럼 크기 (시안의 60자·2,000자가 아니라 DB 기준)
@@ -43,11 +43,11 @@ export default function InquiryFormSection() {
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
 
-  const change = (e) => {
-    const { name, value } = e.target;
+  const setField = (name, value) => {
     setForm((prev) => ({ ...prev, [name]: value }));
     setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
+  const change = (e) => setField(e.target.name, e.target.value);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -91,24 +91,14 @@ export default function InquiryFormSection() {
         <form className="support-form" onSubmit={submit} noValidate>
           <div className="support-field">
             <FieldLabel htmlFor="inquiry-type" label="문의 유형" hint="필수 선택" />
-            <div className="support-select">
-              <select
-                id="inquiry-type"
-                name="inquiryType"
-                className="support-input"
-                value={form.inquiryType}
-                onChange={change}
-                aria-invalid={Boolean(errors.inquiryType)}
-              >
-                <option value="">유형을 선택해 주세요</option>
-                {INQUIRY_TYPES.map((t) => (
-                  <option key={t.value} value={t.value}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
-              <img src={iconChevron} alt="" />
-            </div>
+            <SupportSelect
+              id="inquiry-type"
+              value={form.inquiryType}
+              options={INQUIRY_TYPES}
+              placeholder="유형을 선택해 주세요"
+              onChange={(value) => setField('inquiryType', value)}
+              invalid={Boolean(errors.inquiryType)}
+            />
             <FieldError message={errors.inquiryType} />
           </div>
 
