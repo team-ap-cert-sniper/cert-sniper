@@ -125,3 +125,8 @@ footer.footer {
     overflow-wrap: anywhere;
   }
 }
+
+/* 푸터는 기본 글꼴 대신 MinSans */
+.footer {
+  font-family: var(--font-family-plain);
+}
