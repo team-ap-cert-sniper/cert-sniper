@@ -5,13 +5,11 @@
  * 다른 팀원 부품(TrendList)은 파일을 고치지 않고 이 파일 안에서만 모양을 잡는다.
  */
 
-/* 메인 배너 글자(Target. Track. Triumph.) 폰트: 빗썸 고딕 Original (눈누, 700 이탤릭) */
+/* 메인 배너 글자(Target. Track. Triumph.) 폰트: DOS이야기 Medium (눈누) */
 @font-face {
-  font-family: 'BithumbGothicOriginal';
-  src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2610082345@original/original/Bithumb%20Gothic%20Original.woff2')
-    format('woff2');
-  font-weight: 700;
-  font-style: italic;
+  font-family: 'DosStory';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2304-2@1.0/DOSIyagiMedium.woff2') format('woff2');
+  font-weight: normal;
   font-display: swap;
 }
 
@@ -68,15 +66,15 @@ main:has(> .main-page) {
   background: var(--main-bg); /* 배경과 같은 색 */
 }
 
-/* Target. Track. Triumph. : 한 줄에 한 단어씩, 크고 하얀 글자 (빗썸 고딕 Original, 굵게 + 기울임) */
+/* Target. Track. Triumph. : 한 줄에 한 단어씩, 크고 하얀 글자 (DOS이야기) */
 .main-hero__words {
   display: flex;
   flex-direction: column;
   margin: 0;
-  font-family: 'BithumbGothicOriginal', sans-serif;
+  font-family: 'DosStory', sans-serif;
   font-size: clamp(36px, 4vw, 72px);
-  font-weight: 700; /* 폰트 파일이 700만 있어서 맞춤 */
-  font-style: italic; /* 폰트 파일이 이탤릭만 있어서 맞춤 */
+  font-weight: normal; /* 폰트 파일이 기본 굵기 하나라서 맞춤 */
+  font-style: normal;
   line-height: 1.1;
   letter-spacing: -0.01em;
   color: #ffffff;
