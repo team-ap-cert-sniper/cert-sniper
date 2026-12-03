@@ -17,7 +17,9 @@ import {
   parsePage,
   suggestedSuspensionDays,
   SKELETON_COL,
+  toOptions,
 } from '@/pages/Admin/adminShared';
+import AdminSelect from '@/pages/Admin/components/AdminSelect';
 import { formatDate } from '@/utils/date';
 import { AdminDetailSkeleton, AdminTableSkeleton } from '@/pages/Admin/components/AdminSkeleton';
 
@@ -108,14 +110,7 @@ function SearchForm({ keyword, status, onSearch }) {
         <label htmlFor="user-status" className="admin-field__label">
           상태
         </label>
-        <select id="user-status" className="admin-input" value={s} onChange={(e) => setS(e.target.value)}>
-          <option value="">전체</option>
-          {Object.entries(USER_STATUS_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+        <AdminSelect id="user-status" value={s} options={STATUS_OPTIONS} onChange={setS} />
       </div>
       <button type="submit" className="admin-btn admin-btn--plum">
         검색
@@ -207,6 +202,16 @@ function UserList({ keyword, status, page, onPage, onSelect }) {
 }
 
 // 회원 상태 표시: 정상(초록) · 정지(빨강) · 그 밖(회색)
+const STATUS_OPTIONS = toOptions(USER_STATUS_LABELS, '전체');
+const GRADE_OPTIONS = [{ value: '', label: '없음' }, ...GRADES];
+// 정지 기간: 3·7·30일 또는 직접 선택
+const PERIOD_OPTIONS = [
+  { value: '3', label: '3일' },
+  { value: '7', label: '7일' },
+  { value: '30', label: '30일' },
+  { value: 'custom', label: '직접 선택' },
+];
+
 const STATUS_PILL = { ACTIVE: 'admin-pill--ok', SUSPENDED: 'admin-pill--waiting' };
 
 function UserStatusPill({ status }) {
@@ -325,11 +330,11 @@ function CorrectionForm({ user, onDone }) {
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const change = (e) => {
-    const { name, value } = e.target;
+  const setField = (name, value) => {
     setForm((prev) => ({ ...prev, [name]: value }));
     setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
+  const change = (e) => setField(e.target.name, e.target.value);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -397,14 +402,12 @@ function CorrectionForm({ user, onDone }) {
           <label htmlFor="correct-grade" className="admin-field__label">
             학년
           </label>
-          <select id="correct-grade" name="grade" className="admin-input" value={form.grade} onChange={change}>
-            <option value="">없음</option>
-            {GRADES.map((g) => (
-              <option key={g.value} value={g.value}>
-                {g.label}
-              </option>
-            ))}
-          </select>
+          <AdminSelect
+            id="correct-grade"
+            value={form.grade}
+            options={GRADE_OPTIONS}
+            onChange={(value) => setField('grade', value)}
+          />
         </div>
       </div>
       <div className="admin-field">
@@ -484,17 +487,7 @@ function SuspendForm({ user, onDone }) {
           <label htmlFor="suspend-period" className="admin-field__label">
             기간
           </label>
-          <select
-            id="suspend-period"
-            className="admin-input"
-            value={period}
-            onChange={(e) => setPeriod(e.target.value)}
-          >
-            <option value="3">3일</option>
-            <option value="7">7일</option>
-            <option value="30">30일</option>
-            <option value="custom">직접 선택</option>
-          </select>
+          <AdminSelect id="suspend-period" value={period} options={PERIOD_OPTIONS} onChange={setPeriod} />
         </div>
         {period === 'custom' && (
           <div className="admin-field">

@@ -8,12 +8,14 @@ import EmptyState from '@/components/common/EmptyState';
 import FieldError from '@/components/common/FieldError';
 import Pagination from '@/components/common/Pagination';
 import NoticeEditor from '@/pages/Admin/components/NoticeEditor';
-import { ADMIN_PAGE_SIZE, errorMessage, parsePage, SKELETON_COL } from '@/pages/Admin/adminShared';
+import { ADMIN_PAGE_SIZE, errorMessage, parsePage, SKELETON_COL, toOptions } from '@/pages/Admin/adminShared';
+import AdminSelect from '@/pages/Admin/components/AdminSelect';
 import { NOTICE_TYPE_LABELS } from '@/pages/Support/supportShared';
 import { formatDate } from '@/utils/date';
 import { AdminFormSkeleton, AdminTableSkeleton } from '@/pages/Admin/components/AdminSkeleton';
 
 const TITLE_MAX = 100;
+const TYPE_OPTIONS = toOptions(NOTICE_TYPE_LABELS);
 const CONTENT_MAX_BYTES = 65535; // notices.content (TEXT)
 const EMPTY_FORM = { noticeType: 'GENERAL', title: '', content: '', contentText: '' };
 
@@ -241,11 +243,11 @@ function NoticeForm({ noticeId, onCancel, onSaved }) {
     );
   }
 
-  const change = (e) => {
-    const { name, value } = e.target;
+  const setField = (name, value) => {
     setForm((prev) => ({ ...prev, [name]: value }));
     setErrors((prev) => ({ ...prev, [name]: undefined }));
   };
+  const change = (e) => setField(e.target.name, e.target.value);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -277,13 +279,12 @@ function NoticeForm({ noticeId, onCancel, onSaved }) {
           <label htmlFor="notice-type" className="admin-field__label">
             유형
           </label>
-          <select id="notice-type" name="noticeType" className="admin-input" value={form.noticeType} onChange={change}>
-            {Object.entries(NOTICE_TYPE_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+          <AdminSelect
+            id="notice-type"
+            value={form.noticeType}
+            options={TYPE_OPTIONS}
+            onChange={(value) => setField('noticeType', value)}
+          />
         </div>
       </div>
       <div className="admin-field">

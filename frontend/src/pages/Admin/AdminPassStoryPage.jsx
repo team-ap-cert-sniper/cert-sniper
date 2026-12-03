@@ -11,12 +11,16 @@ import {
   parsePage,
   STORY_STATUS_LABELS,
   SKELETON_COL,
+  toOptions,
 } from '@/pages/Admin/adminShared';
+import AdminSelect from '@/pages/Admin/components/AdminSelect';
 import StoryDetail, { StoryStatusPill } from '@/pages/Admin/components/StoryDetail';
 import { AdminTableSkeleton } from '@/pages/Admin/components/AdminSkeleton';
 
 // ADMIN-11 저격왕 전체 글. /admin/pass-stories?nickname=&status=&page=  · 상세 &id=
 // 불러오는 동안 표 자리 (머리줄은 아래 목록 표와 같게)
+const STATUS_OPTIONS = toOptions(STORY_STATUS_LABELS, '전체');
+
 const STORY_COLUMNS = [
   { ...SKELETON_COL.id(), width: 48 },
   SKELETON_COL.text('자격증', 140),
@@ -121,14 +125,7 @@ function SearchForm({ nickname, status, onSearch }) {
         <label htmlFor="story-status" className="admin-field__label">
           상태
         </label>
-        <select id="story-status" className="admin-input" value={s} onChange={(e) => setS(e.target.value)}>
-          <option value="">전체</option>
-          {Object.entries(STORY_STATUS_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+        <AdminSelect id="story-status" value={s} options={STATUS_OPTIONS} onChange={setS} />
       </div>
       <button type="submit" className="admin-btn admin-btn--plum">
         검색

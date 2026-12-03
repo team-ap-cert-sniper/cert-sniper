@@ -54,3 +54,9 @@ export const SKELETON_COL = {
   date: (label, width = 104) => ({ label, cell: 'admin-table__date', width, height: 12 }),
   preview: (label = '미리보기') => ({ label, cell: 'admin-table__preview', width: 240, height: 12 }),
 };
+
+// 드롭박스(AdminSelect) 항목: { 값: 이름 } → [{ value, label }]. all을 주면 맨 앞에 빈 값("전체" 등) 추가
+export const toOptions = (labels, all) => [
+  ...(all ? [{ value: '', label: all }] : []),
+  ...Object.entries(labels).map(([value, label]) => ({ value, label })),
+];

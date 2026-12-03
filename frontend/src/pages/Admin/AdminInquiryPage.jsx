@@ -6,11 +6,20 @@ import EmptyState from '@/components/common/EmptyState';
 import FieldError from '@/components/common/FieldError';
 import Pagination from '@/components/common/Pagination';
 import { INQUIRY_STATUS } from '@/constants/inquiry';
-import { ADMIN_PAGE_SIZE, errorMessage, formatDateTime, parsePage, SKELETON_COL } from '@/pages/Admin/adminShared';
+import {
+  ADMIN_PAGE_SIZE,
+  errorMessage,
+  formatDateTime,
+  parsePage,
+  SKELETON_COL,
+  toOptions,
+} from '@/pages/Admin/adminShared';
+import AdminSelect from '@/pages/Admin/components/AdminSelect';
 import { inquiryTypeLabel } from '@/pages/Support/supportShared';
 import { AdminDetailSkeleton, AdminTableSkeleton } from '@/pages/Admin/components/AdminSkeleton';
 
 const ANSWER_MAX = 1000;
+const STATUS_OPTIONS = toOptions(INQUIRY_STATUS, '전체');
 
 // ADMIN-04 1:1 문의 관리. /admin/inquiries?status=&user_id=&page=
 // 불러오는 동안 표 자리 (머리줄은 아래 목록 표와 같게)
@@ -51,19 +60,12 @@ export default function AdminInquiryPage() {
           <label htmlFor="inquiry-status" className="admin-field__label">
             상태
           </label>
-          <select
+          <AdminSelect
             id="inquiry-status"
-            className="admin-input"
             value={status}
-            onChange={(e) => setQuery({ status: e.target.value, page: '0' })}
-          >
-            <option value="">전체</option>
-            {Object.entries(INQUIRY_STATUS).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
+            options={STATUS_OPTIONS}
+            onChange={(value) => setQuery({ status: value, page: '0' })}
+          />
         </div>
         {userId && (
           <span className="admin-toolbar__note">

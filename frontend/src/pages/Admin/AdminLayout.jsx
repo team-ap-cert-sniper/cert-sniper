@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import ClickBurst from '@/components/common/ClickBurst';
+import HoverCursor from '@/components/common/HoverCursor';
 import LogoutModal from '@/components/common/LogoutModal';
 import { logout } from '@/api/authApi';
 import { authStore } from '@/store/authStore';
 import '@/styles/admin.css';
+import '@/styles/cursor.css';
 
 // end: 대시보드(/admin)는 하위 주소에서 선택 표시가 겹치지 않게 정확히 같을 때만
 const MENUS = [
@@ -31,6 +34,9 @@ export default function AdminLayout() {
 
   return (
     <div className="admin-root">
+      {/* 마우스 효과 (공통 부품). 관리자 화면은 App 밖이라 여기서 따로 그림 */}
+      <ClickBurst />
+      <HoverCursor />
       <aside className="admin__aside">
         <div className="admin__brand">
           <span className="admin__brand-name">저격증</span>
