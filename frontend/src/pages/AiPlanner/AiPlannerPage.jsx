@@ -226,7 +226,8 @@ export default function AiPlannerPage() {
             className="ai-planner__direct"
             onClick={() => navigate('/planner', exam ? { state: { addJmcd: exam.jmcd } } : undefined)}
           >
-            직접 플래너 생성하기 ›
+            직접 플래너 생성하기
+            <span className="chevron" aria-hidden="true" />
           </button>
         </div>
 

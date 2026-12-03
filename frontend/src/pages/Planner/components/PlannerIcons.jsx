@@ -1,5 +1,5 @@
 /**
- * 플래너에서 쓰는 단색 선 아이콘 (수정 · 삭제 · 완료).
+ * 플래너에서 쓰는 단색 선 아이콘 (수정 · 삭제 · 완료 · 추가).
  * 색은 버튼 글자색(currentColor)을 따르고, 크기는 size(px)로 정한다. 글자로 읽히지 않게 aria-hidden
  */
 function Icon({ size, children }) {
@@ -47,6 +47,15 @@ export function CheckIcon({ size = 16 }) {
   return (
     <Icon size={size}>
       <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </Icon>
+  );
+}
+
+/** 더하기 (추가). 글자 '+'는 글꼴 따라 위로 치우쳐서 선으로 그려 정가운데에 놓는다 */
+export function PlusIcon({ size = 16 }) {
+  return (
+    <Icon size={size}>
+      <path d="M12 5v14M5 12h14" />
     </Icon>
   );
 }

@@ -11,10 +11,17 @@
   --ai-plum: #775464;
   --ai-pink-ink: #2a1520;
 
-  margin: calc(-1 * var(--space-lg)) calc(-1 * var(--space-md));
+  /* 본문 폭(.container) 밖 양옆까지, 헤더 아래 화면 끝까지 연한 파랑 배경 (플래너 다이어리와 같게) */
+  min-height: calc(100vh - 84px);
+  margin: calc(-1 * var(--space-lg)) calc(50% - 50vw);
   padding: 24px var(--space-md) 48px;
   background: var(--ai-bg);
   color: var(--ai-ink);
+}
+
+/* 배경을 화면 끝까지 넓힌 만큼 가로 스크롤이 생기지 않게 (AI 플래너 화면에 있을 때만) */
+html:has(.ai-planner) body {
+  overflow-x: clip;
 }
 
 .ai-planner p,
@@ -35,6 +42,9 @@
 }
 
 .ai-planner__direct {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   padding: 12px 20px;
   border: 1px solid var(--ai-line);
   border-radius: 14px;
@@ -150,7 +160,7 @@ select.ai-planner__input,
 select.ai-planner__input:disabled {
   padding-right: 56px;
   appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23807478' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231E1B1C' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 24px center;
   background-size: 12px 8px;

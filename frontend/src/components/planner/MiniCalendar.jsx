@@ -72,13 +72,13 @@ export default function MiniCalendar({ selectedDate, onSelectDate, markedDates =
     <div className="mini-calendar">
       <div className="mini-calendar__header">
         <button type="button" className="mini-calendar__nav" onClick={() => moveMonth(-1)} aria-label="이전 달">
-          ‹
+          <span className="chevron chevron--left" aria-hidden="true" />
         </button>
         <span className="mini-calendar__title">
           {view.year}년 {view.month + 1}월
         </span>
         <button type="button" className="mini-calendar__nav" onClick={() => moveMonth(1)} aria-label="다음 달">
-          ›
+          <span className="chevron" aria-hidden="true" />
         </button>
       </div>
 

@@ -31,7 +31,7 @@ export default function TargetExamDropdown({ exams, selectedId, onSelect, onAdd,
     <div className="exam-dropdown" ref={rootRef}>
       <button
         type="button"
-        className="exam-dropdown__button"
+        className={`exam-dropdown__button${open ? ' is-open' : ''}`}
         onClick={() => setOpen((value) => !value)}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -39,9 +39,7 @@ export default function TargetExamDropdown({ exams, selectedId, onSelect, onAdd,
       >
         {selected && <span className="exam-dropdown__dot" style={{ background: selected.display_color }} />}
         <span className="exam-dropdown__name">{selected ? selected.jmfldnm : '목표 자격증 없음'}</span>
-        <span className="exam-dropdown__arrow" aria-hidden="true">
-          ⌄
-        </span>
+        <span className="chevron exam-dropdown__arrow" aria-hidden="true" />
       </button>
 
       {open && (

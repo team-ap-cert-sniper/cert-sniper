@@ -160,7 +160,8 @@ export default function PlannerPage() {
                 </div>
                 <DdayBadge examDate={selected?.exam_date} ddayLabel={selected?.dday_label} />
                 <button type="button" className="planner-top__ai" onClick={goAiPlanner}>
-                  AI 플래너 생성하기 ›
+                  AI 플래너 생성하기
+                  <span className="chevron" aria-hidden="true" />
                 </button>
               </>
             )}

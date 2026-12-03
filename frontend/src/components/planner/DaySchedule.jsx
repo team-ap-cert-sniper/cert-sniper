@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getTodaySchedule } from '@/api/plannerApi';
 import { Skeleton, SkeletonGroup } from '@/components/common/Skeleton';
 import useAuth from '@/hooks/useAuth';
+import { inkOn } from '@/pages/Planner/plannerColors';
 import '@/styles/day-schedule.css';
 
 /**
@@ -61,7 +62,7 @@ export default function DaySchedule({ date, refreshKey = 0 }) {
         <li
           key={group.target_exam_id ? `exam-${group.target_exam_id}` : `personal-${group.personal_schedule_id}`}
           className="day-schedule__group"
-          style={{ '--group-color': group.display_color }}
+          style={{ '--group-color': group.display_color, '--group-ink': inkOn(group.display_color) }}
         >
           <p className="day-schedule__name">
             {group.name}
