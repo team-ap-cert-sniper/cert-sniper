@@ -166,13 +166,13 @@
 .demo-rec__card--2 {
   z-index: 1;
   opacity: 0.55;
-  transform: translateX(56%) scale(0.84);
+  transform: translateX(40%) scale(0.84);
 }
 
 .demo-rec__card--3 {
   z-index: 1;
   opacity: 0.55;
-  transform: translateX(-56%) scale(0.84);
+  transform: translateX(-40%) scale(0.84);
 }
 
 .demo-rec__rank {

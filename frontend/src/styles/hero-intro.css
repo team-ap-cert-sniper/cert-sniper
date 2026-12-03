@@ -1,13 +1,13 @@
 /*
  * 메인 히어로 애니메이션 (HeroIntro.jsx, 담당: 유다연)
  * - 헤더 · 스크롤 진행 바는 덮지 않고 첫 화면(히어로 배너) 안에서만 진행. 메인 페이지에 들어올 때마다 재생
- * - 글자가 한 줄씩 올라옴 → 흰 다트가 떨어짐 → 가로선이 올라오며 다트가 돌며 박혀 들어감 → 위에서 본 과녁 마크로 바뀌어 남음
- * - 흐름 전체 --hero-time 기준 %로 맞춤. 움직임 줄이기 설정: 애니메이션 없이 마지막 모습(글자 + 과녁 마크)만
+ * - 글자가 한 줄씩 올라옴 → 과녁 원이 하나씩 그려짐 → 조준선이 따라가다 가운데에 맞춰짐 → 명중(분홍 반짝 + 물결) → 과녁이 남음
+ * - 흐름 전체 --hero-time 기준 %로 맞춤. 움직임 줄이기 설정: 애니메이션 없이 마지막 모습(글자 + 과녁)만
  * - 크기 · 위치는 배너 가로 기준 cqw (배너가 container)
  */
 
 .main-hero__banner {
-  --hero-time: 6s;
+  --hero-time: 5s;
   position: relative;
   overflow: hidden;
   container-type: inline-size;
@@ -27,68 +27,83 @@
   animation-name: hero-word3;
 }
 
-/* 무대: 글자 오른쪽. 다트 · 선 · 마크가 모두 이 안의 % 좌표로 움직임 */
-.hero-dart {
+/* 무대: 글자 오른쪽 */
+.hero-target {
   position: absolute;
-  top: 36%;
-  left: 58%;
-  width: 9cqw;
-  height: 20.5cqw;
+  top: 38%;
+  left: 62%;
+  width: 22cqw;
+  height: 22cqw;
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
 
-/* 가로선: 무대 아래(105%)에서 깃 아래(30%)까지 올라옴. 화면 양옆 끝까지 이어짐 */
-.hero-dart__line {
-  position: absolute;
-  top: 105%;
-  left: -300cqw;
-  width: 600cqw;
-  height: 1px;
-  background: rgba(255, 255, 255, 0.9);
-  opacity: 0;
-  animation: hero-line var(--hero-time) cubic-bezier(0.45, 0, 0.35, 1) both;
-}
-
-/* 선 아래로 들어간 다트는 잘림: 아래쪽 잘리는 양 = 100% - 선 높이 (선과 같은 박자) */
-.hero-dart__clip {
-  position: absolute;
-  inset: 0;
-  clip-path: inset(-60% -50% 70% -50%);
-  animation: hero-clip var(--hero-time) cubic-bezier(0.45, 0, 0.35, 1) both;
-}
-
-.hero-dart__body {
+.hero-target__svg {
   display: block;
   width: 100%;
   height: 100%;
-  opacity: 0;
-  animation: hero-drop var(--hero-time) cubic-bezier(0.3, 1.3, 0.5, 1) both;
+  overflow: visible;
 }
 
-/* 나선 무늬가 위로 흘러감 → 다트가 도는 것처럼 (박혀 들어가는 동안만) */
-.hero-dart__stripes {
-  animation: hero-turn 0.45s linear calc(var(--hero-time) * 0.38) 7 both;
+/* 과녁 원: 바깥부터 하나씩 선이 그어지듯 그려짐 (12시 방향에서 시작) */
+.hero-target__ring {
+  transform: rotate(-90deg);
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  animation: hero-ring1 var(--hero-time) cubic-bezier(0.6, 0, 0.3, 1) both;
 }
 
-/* 깃: 마지막에 작아지며 사라지고 그 자리에 과녁 마크가 나타남 */
-.hero-dart__flights {
+.hero-target__ring--2 {
+  animation-name: hero-ring2;
+}
+
+.hero-target__ring--3 {
+  animation-name: hero-ring3;
+}
+
+/* 가운데 점: 원이 다 그려지면 나타나고, 명중하는 순간 분홍으로 반짝 */
+.hero-target__dot {
+  fill: #ffffff;
   transform-box: fill-box;
   transform-origin: center;
+  animation: hero-dot var(--hero-time) ease both;
 }
 
-.hero-dart__mark {
+/* 명중 물결: 가운데에서 퍼지며 사라짐 (끝나면 안 보임) */
+.hero-target__ripple {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hero-ripple var(--hero-time) ease-out both;
+}
+
+/* 조준선: 가는 흰 선. 가로선은 왼쪽에서, 세로선은 위에서 들어와 흔들리다 가운데에 맞춰짐 */
+.hero-target__aim {
   position: absolute;
-  top: 12%;
-  left: 50%;
-  width: 7cqw;
-  height: 7cqw;
-  transform: translate(-50%, -50%);
-  animation: hero-mark var(--hero-time) cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  background: rgba(255, 255, 255, 0.85);
+  opacity: 0.6;
 }
 
-/* 타이밍 (--hero-time = 6초 기준 %)
- * 0~16 글자 · 12~28 다트가 떨어짐 · 30~36 선 나타남 · 38~78 선이 올라오며 박혀 들어감 · 78~90 과녁 마크로 바뀜 */
+.hero-target__aim--x {
+  top: 50%;
+  left: -20%;
+  width: 140%;
+  height: 1.5px;
+  margin-top: -0.75px;
+  animation: hero-aim-x var(--hero-time) cubic-bezier(0.45, 0, 0.3, 1) both;
+}
+
+.hero-target__aim--y {
+  top: -20%;
+  left: 50%;
+  width: 1.5px;
+  height: 140%;
+  margin-left: -0.75px;
+  animation: hero-aim-y var(--hero-time) cubic-bezier(0.45, 0, 0.3, 1) both;
+}
+
+/* 타이밍 (--hero-time = 5초 기준 %)
+ * 0~18 글자 · 12~44 과녁 원 · 40 가운데 점 · 44~72 조준선이 따라가다 맞춰짐 · 72~80 명중 · 이후 그대로 */
 @keyframes hero-word {
   0% {
     opacity: 0;
@@ -127,91 +142,135 @@
   }
 }
 
-@keyframes hero-drop {
+@keyframes hero-ring1 {
   0%,
   12% {
-    opacity: 0;
-    transform: translateY(-60%);
-  }
-  16% {
-    opacity: 1;
+    stroke-dashoffset: 100;
   }
   28%,
-  80% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-  86%,
   100% {
-    opacity: 0;
-    transform: translateY(0);
+    stroke-dashoffset: 0;
   }
 }
 
-@keyframes hero-line {
+@keyframes hero-ring2 {
   0%,
-  30% {
-    opacity: 0;
-    top: 105%;
+  20% {
+    stroke-dashoffset: 100;
   }
   36%,
-  38% {
-    opacity: 1;
-    top: 105%;
+  100% {
+    stroke-dashoffset: 0;
   }
-  78% {
+}
+
+@keyframes hero-ring3 {
+  0%,
+  28% {
+    stroke-dashoffset: 100;
+  }
+  44%,
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes hero-dot {
+  0%,
+  40% {
+    fill: #ffffff;
+    transform: scale(0);
+  }
+  46% {
+    fill: #ffffff;
+    transform: scale(1);
+  }
+  72% {
+    fill: #ffffff;
+    transform: scale(1);
+  }
+  76% {
+    fill: #d4719a;
+    transform: scale(1.6);
+  }
+  84%,
+  100% {
+    fill: #d4719a;
+    transform: scale(1);
+  }
+}
+
+@keyframes hero-ripple {
+  0%,
+  72% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  74% {
     opacity: 1;
-    top: 30%;
+    transform: scale(1);
   }
   90%,
   100% {
     opacity: 0;
-    top: 30%;
+    transform: scale(7);
   }
 }
 
-@keyframes hero-clip {
+/* 조준선: 들어와서 → 살짝 지나쳤다 → 반대로 → 가운데 고정 → 명중 후 은은하게 남음 */
+@keyframes hero-aim-x {
   0%,
-  38% {
-    clip-path: inset(-60% -50% -5% -50%);
+  44% {
+    opacity: 0;
+    transform: translateY(-13cqw);
   }
-  78%,
+  50% {
+    opacity: 0.6;
+    transform: translateY(-4cqw);
+  }
+  58% {
+    transform: translateY(2.6cqw);
+  }
+  64% {
+    transform: translateY(-1.1cqw);
+  }
+  70%,
   100% {
-    clip-path: inset(-60% -50% 70% -50%);
-  }
-}
-
-@keyframes hero-turn {
-  from {
+    opacity: 0.6;
     transform: translateY(0);
   }
-  to {
-    transform: translateY(-22px);
-  }
 }
 
-@keyframes hero-mark {
+@keyframes hero-aim-y {
   0%,
-  80% {
+  44% {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.3) rotate(-90deg);
+    transform: translateX(-13cqw);
   }
-  90%,
+  50% {
+    opacity: 0.6;
+    transform: translateX(4.4cqw);
+  }
+  58% {
+    transform: translateX(-2.2cqw);
+  }
+  64% {
+    transform: translateX(0.9cqw);
+  }
+  70%,
   100% {
-    opacity: 1;
-    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+    opacity: 0.6;
+    transform: translateX(0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .main-hero__words span,
-  .hero-dart *,
-  .hero-dart__body {
+  .hero-target * {
     animation: none !important;
   }
 
-  .hero-dart__body,
-  .hero-dart__line {
-    opacity: 0;
+  .hero-target__dot {
+    fill: #d4719a;
   }
 }

@@ -56,7 +56,7 @@ const TIMELINE_MS = 10000;
  * 화면 한 장 내리면 REC_TURNS칸. 왼쪽 카드는 가운데 카드 뒤로 작게 돌아서 오른쪽으로 감 (위로 스크롤하면 거꾸로)
  */
 const REC_TURNS = 1.6;
-const REC_RADIUS = 65; // 고리 반지름 (카드 폭의 %): 양옆 자리가 가운데서 약 56% 떨어짐
+const REC_RADIUS = 46; // 고리 반지름 (카드 폭의 %): 양옆 자리가 가운데서 약 40% → 돌 때도 카드끼리 겹쳐 붙어 있음
 
 // 스크롤 진행 → 몇 칸 돌았는지 (화면 맨 위 장면일 때 정보처리기사가 가운데)
 const recStep = (progress) => progress * REC_TURNS;
