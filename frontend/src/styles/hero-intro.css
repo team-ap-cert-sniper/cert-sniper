@@ -1,6 +1,6 @@
 /*
  * 메인 히어로 인트로 (HeroIntro.jsx, 담당: 유다연) - 스파이 영화 오프닝 느낌
- * - 색: 연분홍 바탕 + 얇은 흰 소용돌이 + 가운데 부드러운 빛 속 자줏빛 과녁 → 흰 화면. 탭을 연 뒤 메인에 처음 들어올 때 한 번만 재생 (--intro-time)
+ * - 색: 연분홍 바탕 + 가운데 흰 원에서 뻗는 얇은 흰 소용돌이 + 원 안 자줏빛 과녁 → 흰 화면. 탭을 연 뒤 메인에 처음 들어올 때 한 번만 재생 (--intro-time)
  * - 소용돌이가 서서히 나타나 돌며 조여 듦 → 가운데 빛 안에 과녁 → 조준 완료 → 가운데서 하얗게 번짐 → 블라인드로 빠짐 → 문구 등장
  * - 조준 완료 위치: 화면 가로 62% · 세로 45% (hero-intro-aim, hero-intro-flash의 62cqw 45cqh)
  * - 움직임 줄이기 설정: 인트로 없이 문구만 바로 보임
@@ -65,26 +65,6 @@
   animation: hero-intro-swirl var(--intro-time) cubic-bezier(0.45, 0, 0.3, 1) 1 both;
 }
 
-/* 가운데 빛: 바깥 테두리(투명)에서 안쪽으로 갈수록 점점 하얘지는 원. 이 안에 과녁이 보임 */
-.hero-intro__glow {
-  --glow-size: clamp(320px, 34cqw, 520px);
-  position: absolute;
-  top: calc(var(--glow-size) / -2);
-  left: calc(var(--glow-size) / -2);
-  width: var(--glow-size);
-  height: var(--glow-size);
-  border-radius: 50%;
-  background: radial-gradient(
-    circle closest-side,
-    rgba(255, 255, 255, 0.95) 0%,
-    rgba(255, 255, 255, 0.8) 35%,
-    rgba(255, 255, 255, 0.35) 70%,
-    rgba(255, 255, 255, 0) 100%
-  );
-  opacity: 0;
-  animation: hero-intro-glow var(--intro-time) ease 1 both;
-}
-
 /* ③ 가운데에서 하얀색이 번져 화면 전체가 하얘짐 (블라인드가 이어받을 때까지 하얀 채로) */
 .hero-intro__whiteout {
   position: absolute;
@@ -103,7 +83,7 @@
   width: var(--lens-size);
   height: var(--lens-size);
   overflow: visible;
-  color: #6d3b5e; /* 가운데 빛 위 자줏빛 과녁 */
+  color: #6d3b5e; /* 가운데 흰 원 위 자줏빛 과녁 */
   opacity: 0;
   animation: hero-intro-lens var(--intro-time) cubic-bezier(0.3, 1.4, 0.5, 1) 1 both;
 }
@@ -191,7 +171,7 @@ body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
 }
 
 /* 타이밍 (한 바퀴 5.6초 기준 %)
- * 0~16 소용돌이 서서히 나타남 · 0~44 돌며 조여 듦 · 8~30 가운데 빛 · 22~40 과녁 그려짐 · 40~46 과녁 조여짐
+ * 0~16 소용돌이(가운데 흰 원 + 선 4개) 서서히 나타남 · 0~44 돌며 조여 듦 · 22~40 과녁 그려짐 · 40~46 과녁 조여짐
  * 44~54 가운데서 하얗게 번짐 · 59~ 블라인드가 빠지며 메인 등장 */
 @keyframes hero-intro-vortex-bg {
   0% {
@@ -226,24 +206,6 @@ body:has(> .hero-intro) .main-hero__words span:nth-child(3) {
   100% {
     opacity: 0;
     transform: rotate(20deg) scale(1.1);
-  }
-}
-
-@keyframes hero-intro-glow {
-  0%,
-  8% {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-  30%,
-  52% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  54%,
-  100% {
-    opacity: 0;
-    transform: scale(1);
   }
 }
 
