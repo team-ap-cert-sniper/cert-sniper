@@ -1,14 +1,14 @@
 /*
  * 메인 히어로 인트로 (HeroIntro.jsx, 담당: 유다연) - 처음 디자인(스파이 영화 오프닝)을 픽셀(도트) 스타일로
  * - 헤더 · 스크롤 진행 바는 덮지 않고 첫 화면(히어로) 안에서만 진행. 메인 페이지에 들어올 때마다 재생
- * - 픽셀 조준선 → 교차점 추적 → 픽셀 렌즈 원 → 조준 완료 → 타일이 하나씩 하얘짐 → 블라인드로 빠짐 → 문구 등장
- * - 움직임은 전부 steps()로 끊어서 도트 게임 느낌. 흐름 전체 --intro-time(5.6초) 기준 %
+ * - 픽셀 렌즈 원이 한 칸씩 켜짐 → 조여지며 조준 완료 → 타일이 하나씩 하얘짐 → 블라인드로 빠짐 → 문구 등장
+ * - 움직임은 전부 steps()로 끊어서 도트 게임 느낌. 흐름 전체 --intro-time(3.8초) 기준 %
  * - 조준 완료 위치: 히어로 가로 62% · 세로 45%
  * - 움직임 줄이기 설정: 인트로 없이 문구만 바로 보임
  */
 
 .main-hero {
-  --intro-time: 5.6s;
+  --intro-time: 3.8s;
   position: relative;
   overflow: hidden;
 }
@@ -24,38 +24,14 @@
   animation: hero-intro-done var(--intro-time) steps(1, end) both;
 }
 
-/* 조준선 교차점: 이 점이 뚝뚝 끊기며 옮겨 다님 */
+/* 렌즈 자리: 히어로 가로 62% · 세로 45%에 고정 */
 .hero-intro__aim {
   position: absolute;
   top: 0;
   left: 0;
   width: 0;
   height: 0;
-  animation: hero-intro-aim var(--intro-time) steps(4, end) both;
-}
-
-/* 픽셀 조준선: 6px 굵기, 칸 단위로 뻗음 */
-.hero-intro__line {
-  position: absolute;
-  background: #ffffff;
-}
-
-.hero-intro__line--h {
-  top: -3px;
-  left: -150cqw;
-  width: 300cqw;
-  height: 6px;
-  transform-origin: 0 50%;
-  animation: hero-intro-line-h var(--intro-time) steps(10, end) both;
-}
-
-.hero-intro__line--v {
-  top: -150cqh;
-  left: -3px;
-  width: 6px;
-  height: 300cqh;
-  transform-origin: 50% 0;
-  animation: hero-intro-line-v var(--intro-time) steps(10, end) both;
+  transform: translate(62cqw, 45cqh);
 }
 
 /* 픽셀 렌즈 원 */
@@ -165,81 +141,28 @@
   }
 }
 
-/* 교차점: 처음 자리 → 휙 → 휙 → 조준 자리 (각 구간 4칸으로 끊김) */
-@keyframes hero-intro-aim {
-  0%,
-  14% {
-    transform: translate(30cqw, 62cqh);
-  }
-  24% {
-    transform: translate(74cqw, 28cqh);
-  }
-  32% {
-    transform: translate(52cqw, 52cqh);
-  }
-  38%,
-  100% {
-    transform: translate(62cqw, 45cqh);
-  }
-}
-
-@keyframes hero-intro-line-h {
-  0% {
-    opacity: 1;
-    transform: scaleX(0);
-  }
-  8%,
-  46% {
-    opacity: 1;
-    transform: scaleX(1);
-  }
-  48%,
-  100% {
-    opacity: 0;
-    transform: scaleX(1);
-  }
-}
-
-@keyframes hero-intro-line-v {
-  0%,
-  6% {
-    opacity: 1;
-    transform: scaleY(0);
-  }
-  14%,
-  46% {
-    opacity: 1;
-    transform: scaleY(1);
-  }
-  48%,
-  100% {
-    opacity: 0;
-    transform: scaleY(1);
-  }
-}
-
 /* 렌즈: 크게 → 제 크기 → 조여짐(작게) → 사라짐, 뚝뚝 끊기며 */
 @keyframes hero-intro-lens {
   0% {
     opacity: 1;
     transform: scale(1.3);
   }
-  40% {
+  11.6% {
     transform: scale(1.15);
   }
-  42%,
-  44% {
+  14.5%,
+  17.5% {
     transform: scale(1);
   }
-  45% {
+  18.9% {
     transform: scale(0.8);
   }
-  46%,
-  48% {
+  20.4%,
+  23.4% {
     opacity: 1;
     transform: scale(0.62);
   }
-  52%,
+  29.3%,
   100% {
     opacity: 0;
     transform: scale(0.62);
@@ -248,10 +171,10 @@
 
 @keyframes hero-intro-tiles {
   0%,
-  58% {
+  38.1% {
     opacity: 1;
   }
-  59%,
+  39.6%,
   100% {
     opacity: 0;
   }
@@ -259,28 +182,28 @@
 
 @keyframes hero-intro-bar1 {
   0%,
-  57.9% {
+  38% {
     opacity: 0;
     transform: translateX(0);
   }
-  58%,
-  60.0% {
+  38.1%,
+  41.1% {
     opacity: 1;
     transform: translateX(0);
   }
-  62.4% {
+  44.6% {
     transform: translateX(-20.2cqw);
   }
-  64.8% {
+  48.1% {
     transform: translateX(-40.4cqw);
   }
-  67.2% {
+  51.7% {
     transform: translateX(-60.6cqw);
   }
-  69.6% {
+  55.2% {
     transform: translateX(-80.8cqw);
   }
-  72.0%,
+  58.7%,
   100% {
     opacity: 1;
     transform: translateX(-101cqw);
@@ -289,28 +212,28 @@
 
 @keyframes hero-intro-bar2 {
   0%,
-  57.9% {
+  38% {
     opacity: 0;
     transform: translateX(0);
   }
-  58%,
-  61.2% {
+  38.1%,
+  42.8% {
     opacity: 1;
     transform: translateX(0);
   }
-  63.6% {
+  46.4% {
     transform: translateX(20.2cqw);
   }
-  66.0% {
+  49.9% {
     transform: translateX(40.4cqw);
   }
-  68.4% {
+  53.4% {
     transform: translateX(60.6cqw);
   }
-  70.8% {
+  57% {
     transform: translateX(80.8cqw);
   }
-  73.2%,
+  60.5%,
   100% {
     opacity: 1;
     transform: translateX(101cqw);
@@ -319,28 +242,28 @@
 
 @keyframes hero-intro-bar3 {
   0%,
-  57.9% {
+  38% {
     opacity: 0;
     transform: translateX(0);
   }
-  58%,
-  62.4% {
+  38.1%,
+  44.6% {
     opacity: 1;
     transform: translateX(0);
   }
-  64.8% {
+  48.1% {
     transform: translateX(-20.2cqw);
   }
-  67.2% {
+  51.7% {
     transform: translateX(-40.4cqw);
   }
-  69.6% {
+  55.2% {
     transform: translateX(-60.6cqw);
   }
-  72.0% {
+  58.7% {
     transform: translateX(-80.8cqw);
   }
-  74.4%,
+  62.3%,
   100% {
     opacity: 1;
     transform: translateX(-101cqw);
@@ -349,28 +272,28 @@
 
 @keyframes hero-intro-bar4 {
   0%,
-  57.9% {
+  38% {
     opacity: 0;
     transform: translateX(0);
   }
-  58%,
-  63.6% {
+  38.1%,
+  46.4% {
     opacity: 1;
     transform: translateX(0);
   }
-  66.0% {
+  49.9% {
     transform: translateX(20.2cqw);
   }
-  68.4% {
+  53.4% {
     transform: translateX(40.4cqw);
   }
-  70.8% {
+  57% {
     transform: translateX(60.6cqw);
   }
-  73.2% {
+  60.5% {
     transform: translateX(80.8cqw);
   }
-  75.6%,
+  64%,
   100% {
     opacity: 1;
     transform: translateX(101cqw);
@@ -379,28 +302,28 @@
 
 @keyframes hero-intro-bar5 {
   0%,
-  57.9% {
+  38% {
     opacity: 0;
     transform: translateX(0);
   }
-  58%,
-  64.8% {
+  38.1%,
+  48.1% {
     opacity: 1;
     transform: translateX(0);
   }
-  67.2% {
+  51.7% {
     transform: translateX(-20.2cqw);
   }
-  69.6% {
+  55.2% {
     transform: translateX(-40.4cqw);
   }
-  72.0% {
+  58.7% {
     transform: translateX(-60.6cqw);
   }
-  74.4% {
+  62.3% {
     transform: translateX(-80.8cqw);
   }
-  76.8%,
+  65.8%,
   100% {
     opacity: 1;
     transform: translateX(-101cqw);
@@ -409,28 +332,28 @@
 
 @keyframes hero-intro-bar6 {
   0%,
-  57.9% {
+  38% {
     opacity: 0;
     transform: translateX(0);
   }
-  58%,
-  66.0% {
+  38.1%,
+  49.9% {
     opacity: 1;
     transform: translateX(0);
   }
-  68.4% {
+  53.4% {
     transform: translateX(20.2cqw);
   }
-  70.8% {
+  57% {
     transform: translateX(40.4cqw);
   }
-  73.2% {
+  60.5% {
     transform: translateX(60.6cqw);
   }
-  75.6% {
+  64% {
     transform: translateX(80.8cqw);
   }
-  78.0%,
+  67.6%,
   100% {
     opacity: 1;
     transform: translateX(101cqw);
@@ -439,18 +362,18 @@
 
 @keyframes hero-intro-word1 {
   0%,
-  66% {
+  49.9% {
     opacity: 0;
     transform: translateY(60%);
   }
-  69% {
+  54.3% {
     opacity: 1;
     transform: translateY(40%);
   }
-  72% {
+  58.7% {
     transform: translateY(20%);
   }
-  75%,
+  63.2%,
   100% {
     opacity: 1;
     transform: translateY(0);
@@ -459,18 +382,18 @@
 
 @keyframes hero-intro-word2 {
   0%,
-  69% {
+  54.3% {
     opacity: 0;
     transform: translateY(60%);
   }
-  72% {
+  58.7% {
     opacity: 1;
     transform: translateY(40%);
   }
-  75% {
+  63.2% {
     transform: translateY(20%);
   }
-  78%,
+  67.6%,
   100% {
     opacity: 1;
     transform: translateY(0);
@@ -479,18 +402,18 @@
 
 @keyframes hero-intro-word3 {
   0%,
-  72% {
+  58.7% {
     opacity: 0;
     transform: translateY(60%);
   }
-  75% {
+  63.2% {
     opacity: 1;
     transform: translateY(40%);
   }
-  78% {
+  67.6% {
     transform: translateY(20%);
   }
-  81%,
+  72%,
   100% {
     opacity: 1;
     transform: translateY(0);
