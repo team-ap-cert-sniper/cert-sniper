@@ -80,33 +80,35 @@ export default function QualificationDetailPage() {
 
   return (
     <section className="qualification-page" ref={pageRef}>
-      <form
-        className="qualification-search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setSearchOpen(true);
-        }}
-      >
-        {/* 칸을 누르면 종목 검색 팝업이 열리고, 검색어는 팝업에서 입력 */}
-        <input
-          readOnly
-          aria-label="종목 검색 열기"
-          placeholder="종목명을 검색하세요."
-          onClick={() => setSearchOpen(true)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              setSearchOpen(true);
-            }
+      {/* 검색 + 종목 탐색: 추천 페이지처럼 연보라 바탕 위 흰 영역 */}
+      <div className="qualification-finder">
+        <form
+          className="qualification-search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setSearchOpen(true);
           }}
-        />
-        <button type="submit" className="qualification-button">
-          검색하기
-        </button>
-      </form>
+        >
+          {/* 칸을 누르면 종목 검색 팝업이 열리고, 검색어는 팝업에서 입력 */}
+          <input
+            readOnly
+            aria-label="종목 검색 열기"
+            placeholder="종목명을 검색하세요."
+            onClick={() => setSearchOpen(true)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setSearchOpen(true);
+              }
+            }}
+          />
+          <button type="submit" className="qualification-button">
+            검색
+          </button>
+        </form>
+        <QualificationBrowser current={loaded.detail?.qualification} onSelect={open} />
+      </div>
       {searchOpen && <QualificationSearchModal onSelect={open} onClose={() => setSearchOpen(false)} />}
-
-      <QualificationBrowser selectedJmcd={loaded.detail?.jmcd} onSelect={open} />
 
       {jmcd && renderDetail()}
     </section>

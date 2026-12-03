@@ -15,7 +15,8 @@ export default function PassStoryPreview({ stories }) {
         <li key={story.id}>
           <Link className="story-preview__item" to={`/pass-stories/${story.id}`}>
             <span className="story-preview__writer">
-              {story.nickname} · <RankBadge rank={story.current_rank} />
+              <RankBadge rank={story.current_rank} iconOnly />
+              {story.nickname}
             </span>
             <strong className="story-preview__title">{story.jmfldnm}</strong>
             <span className="story-preview__body">{preview(story.body_preview)}</span>

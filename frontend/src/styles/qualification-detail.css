@@ -1,17 +1,38 @@
+/* 자격증 상세가 화면에 있을 때만 페이지 배경 전체를 연보라로 (카드는 흰색 그대로) */
+body:has(.qualification-page) {
+  background: var(--color-brand-lavender);
+}
+
 .qualification-page {
+  /* 색·테두리·모서리는 추천 페이지와 같은 값 (연보라 바탕 · 흰 영역 · 영역 안 강조 칸은 연보라) */
+  --color-border: #d5d9ee;
+  --color-text-sub: #59535e;
+  --radius: 15px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  color: #1e1b1c;
+}
+
+/* 검색 + 종목 탐색 영역 */
+.qualification-finder {
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
-  color: var(--color-brand-navy);
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
 }
 
 .qualification-button {
   border: 0;
   border-radius: var(--radius);
   background: var(--color-brand-pink);
-  color: var(--color-brand-navy);
+  color: #000;
   font-weight: 500;
-  padding: var(--space-sm) var(--space-md);
+  padding: var(--space-sm) var(--space-lg);
 }
 
 .qualification-button:hover {
@@ -30,6 +51,7 @@
   padding: var(--space-sm) var(--space-md);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
+  background: var(--color-brand-lavender);
   cursor: pointer;
 }
 
@@ -37,7 +59,7 @@
 .qualification-search-modal {
   width: min(640px, calc(100% - 32px));
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: 15px;
   background: var(--color-bg);
 }
 
@@ -93,6 +115,7 @@
   padding: var(--space-sm) var(--space-md);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
+  background: var(--color-brand-lavender);
 }
 
 .qualification-search-modal__hint {
@@ -226,7 +249,7 @@
   grid-template-columns: 150px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
   min-height: 280px;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: var(--radius);
   overflow: hidden;
 }
 
@@ -260,7 +283,9 @@
 }
 
 .qualification-browser__column.is-empty {
-  background: var(--color-bg-sub);
+  /* 안내 문구는 한 줄로 (칸 폭은 아래 grid-template-columns에서 문구 길이에 맞춤) */
+  white-space: nowrap;
+  background: var(--color-brand-lavender);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -294,11 +319,11 @@
   }
 
   .qualification-browser:has(> :nth-child(4):is(.is-empty, .is-loading)) {
-    grid-template-columns: 150px minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 0.7fr);
+    grid-template-columns: 150px minmax(0, 2fr) minmax(0, 1.4fr) minmax(224px, 0.7fr);
   }
 
   .qualification-browser:has(> :nth-child(3):is(.is-empty, .is-loading)) {
-    grid-template-columns: 150px minmax(0, 3fr) minmax(0, 0.8fr) minmax(0, 0.7fr);
+    grid-template-columns: 150px minmax(0, 3fr) minmax(248px, 0.8fr) minmax(224px, 0.7fr);
   }
 }
 
@@ -323,9 +348,28 @@
 
 .detail-skeleton__card {
   gap: 12px;
-  padding: var(--space-lg);
+  padding: 24px;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: var(--radius);
+  background: var(--color-bg);
+}
+
+.detail-skeleton__head {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.detail-skeleton__lines,
+.detail-skeleton__table {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.detail-skeleton__table {
+  gap: 2px;
 }
 
 .qualification-search-modal__skeleton > div {
@@ -336,9 +380,9 @@
 
 /* 상세 카드 */
 .qualification-card {
-  padding: var(--space-lg);
+  padding: 24px;
   border: 1px solid var(--color-border);
-  border-radius: 10px;
+  border-radius: var(--radius);
   background: var(--color-bg);
 }
 
@@ -388,7 +432,7 @@
   padding: 2px 12px;
   border-radius: 9999px;
   background: var(--color-brand-pink-light);
-  color: var(--color-brand-navy);
+  color: inherit;
   font-size: var(--font-size-sm);
 }
 
@@ -415,6 +459,7 @@
   gap: var(--space-md);
   padding: var(--space-md) var(--space-lg);
   border-left: 3px solid var(--color-brand-pink-dark);
+  border-radius: 0 var(--radius) var(--radius) 0;
   background: var(--color-brand-lavender);
 }
 
@@ -464,6 +509,7 @@
   margin: 0;
   padding: var(--space-md) var(--space-lg);
   list-style: none;
+  border-radius: var(--radius);
   background: var(--color-brand-lavender);
   font-size: var(--font-size-sm);
 }
@@ -511,6 +557,7 @@
 .qualification-notes {
   margin: var(--space-md) 0 0;
   padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius);
   background: var(--color-brand-lavender);
   font-size: var(--font-size-sm);
 }
@@ -519,6 +566,7 @@
 .qualification-guide {
   margin: 0;
   padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius);
   background: var(--color-brand-lavender);
 }
 
@@ -624,6 +672,7 @@
   height: 280px;
   margin-bottom: var(--space-md);
   padding: var(--space-md);
+  border-radius: var(--radius);
   background: var(--color-brand-lavender);
 }
 
@@ -684,11 +733,11 @@
     transform: none;
   }
 
-  .qualification-page > .qualification-card:nth-child(4) {
+  .qualification-page > .qualification-card:nth-child(3) {
     transition-delay: 0.08s;
   }
 
-  .qualification-page > .qualification-card:nth-child(5) {
+  .qualification-page > .qualification-card:nth-child(4) {
     transition-delay: 0.16s;
   }
 }

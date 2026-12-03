@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Skeleton, SkeletonGroup } from '@/components/common/Skeleton';
 import { QUALIFICATION_TYPES } from '@/constants/qualification';
 import useOptions from '@/hooks/useOptions';
 
 const LIMIT = 100;
+// 직무분야·분류가 없는 종목은 탐색에서 '기타'로 모임
+const ETC = 'ETC';
 
 function Column({ items, emptyMessage, selected, onSelect, wide = false, labelOf = (item) => item.name, keyOf }) {
   if (items === null) {
@@ -17,7 +19,26 @@ function Column({ items, emptyMessage, selected, onSelect, wide = false, labelOf
   }
   if (items.length === 0) return <div className="qualification-browser__column is-empty">ⓘ {emptyMessage}</div>;
   return (
-    <ul className={wide ? 'qualification-browser__column is-wide' : 'qualification-browser__column'}>
+    <ColumnList items={items} selected={selected} onSelect={onSelect} wide={wide} labelOf={labelOf} keyOf={keyOf} />
+  );
+}
+
+function ColumnList({ items, selected, onSelect, wide, labelOf, keyOf }) {
+  const listRef = useRef(null);
+
+  // 고른 항목이 칸 밖(스크롤 아래)에 있으면 칸 안에서만 보이게 스크롤 (페이지는 움직이지 않음)
+  useEffect(() => {
+    const list = listRef.current;
+    const active = list?.querySelector('.is-active');
+    if (!active) return;
+    const top = active.offsetTop - list.offsetTop;
+    if (top < list.scrollTop || top + active.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTop = top - (list.clientHeight - active.offsetHeight) / 2;
+    }
+  }, [selected, items]);
+
+  return (
+    <ul ref={listRef} className={wide ? 'qualification-browser__column is-wide' : 'qualification-browser__column'}>
       {items.map((item) => (
         <li key={keyOf(item)}>
           <button
@@ -34,10 +55,20 @@ function Column({ items, emptyMessage, selected, onSelect, wide = false, labelOf
 }
 
 // 자격증 탐색: 자격구분 → 직무분야 → 분류 → 종목 (직무분야·분류가 없는 종목은 기타)
-export default function QualificationBrowser({ selectedJmcd, onSelect }) {
+// current: 열려 있는 자격증 기본정보. 새로고침·다른 페이지에서 상세로 들어와도 탐색이 그 자격증 위치(구분 → 직무분야 → 분류)를 고른 채로 열림
+export default function QualificationBrowser({ current, onSelect }) {
   const [qualgbcd, setQualgbcd] = useState('T');
   const [field, setField] = useState(null);
   const [job, setJob] = useState(null);
+  const [shownJmcd, setShownJmcd] = useState(null);
+
+  // 열린 자격증이 바뀔 때만 맞춤 (그 뒤에 탐색을 직접 바꾸는 건 그대로 둠)
+  if (current && current.jmcd !== shownJmcd) {
+    setShownJmcd(current.jmcd);
+    setQualgbcd(current.qualgbcd);
+    setField(current.obligfldcd || ETC);
+    setJob(current.mdobligfldcd || ETC);
+  }
 
   const fields = useOptions('interest_fields', { qualgbcd, include_etc: true, limit: LIMIT });
   const jobs = useOptions(
@@ -87,7 +118,7 @@ export default function QualificationBrowser({ selectedJmcd, onSelect }) {
         key={`qualifications-${job}`}
         items={job ? qualifications : []}
         emptyMessage="분류를 선택해주세요."
-        selected={selectedJmcd}
+        selected={current?.jmcd}
         onSelect={onSelect}
         keyOf={(item) => item.jmcd}
         labelOf={(item) => item.jmfldnm}
