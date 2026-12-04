@@ -13,6 +13,7 @@ const INTERACTIVE_SELECTOR = [
   'button:not(:disabled)',
   "[role='button']",
   "[role='tab']",
+  "[role='option']",
   'label[for]',
   'summary',
   'select',
@@ -20,6 +21,10 @@ const INTERACTIVE_SELECTOR = [
 ].join(',');
 
 const ROOT_CLASS = 'custom-hover-cursor';
+
+// 열린 select 목록은 브라우저가 따로 띄워서 그동안 마우스 움직임이 안 들어옴
+// → 목록이 열려 있는 동안은 움직이는 원을 숨기고 CSS 그림 커서로 되돌린다
+const isSelect = (el) => el instanceof HTMLSelectElement;
 
 export default function HoverCursor() {
   const ref = useRef(null);
@@ -29,10 +34,23 @@ export default function HoverCursor() {
     const root = document.documentElement;
     root.classList.add(ROOT_CLASS);
     let last = null;
+    let openSelect = null;
+
+    const pause = (select) => {
+      openSelect = select;
+      root.classList.remove(ROOT_CLASS);
+      ref.current?.classList.remove('hover-cursor--on');
+    };
+
+    const resume = () => {
+      if (!openSelect) return;
+      openSelect = null;
+      root.classList.add(ROOT_CLASS);
+    };
 
     const update = (x, y, target) => {
       const el = ref.current;
-      if (!el) return;
+      if (!el || openSelect) return;
       const over = target instanceof Element && target.closest(INTERACTIVE_SELECTOR);
       el.style.transform = `translate(${x}px, ${y}px)`;
       el.classList.toggle('hover-cursor--on', Boolean(over));
@@ -40,6 +58,8 @@ export default function HoverCursor() {
 
     const handleMove = (event) => {
       if (event.pointerType !== 'mouse') return;
+      // 목록을 닫고 select 밖으로 나가면 다시 움직이는 원으로
+      if (openSelect && !openSelect.contains(event.target)) resume();
       last = { x: event.clientX, y: event.clientY };
       update(last.x, last.y, event.target);
     };
@@ -51,14 +71,36 @@ export default function HoverCursor() {
 
     const handleLeave = () => ref.current?.classList.remove('hover-cursor--on');
 
+    const handleDown = (event) => {
+      const select = event.target instanceof Element && event.target.closest('select');
+      if (select) pause(select);
+    };
+
+    // 고르거나(change) 다른 곳으로 가거나(blur) Esc·Enter·Tab으로 닫으면 끝
+    const handleClose = (event) => {
+      if (isSelect(event.target) && event.target === openSelect) resume();
+    };
+
+    const handleKey = (event) => {
+      if (openSelect && ['Escape', 'Enter', 'Tab'].includes(event.key)) resume();
+    };
+
     window.addEventListener('pointermove', handleMove, { passive: true });
     window.addEventListener('scroll', handleScroll, { passive: true });
     document.addEventListener('pointerleave', handleLeave);
+    document.addEventListener('pointerdown', handleDown, true);
+    document.addEventListener('change', handleClose, true);
+    document.addEventListener('blur', handleClose, true);
+    document.addEventListener('keydown', handleKey, true);
     return () => {
       root.classList.remove(ROOT_CLASS);
       window.removeEventListener('pointermove', handleMove);
       window.removeEventListener('scroll', handleScroll);
       document.removeEventListener('pointerleave', handleLeave);
+      document.removeEventListener('pointerdown', handleDown, true);
+      document.removeEventListener('change', handleClose, true);
+      document.removeEventListener('blur', handleClose, true);
+      document.removeEventListener('keydown', handleKey, true);
     };
   }, []);
 
