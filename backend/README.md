@@ -223,7 +223,7 @@
 
 📁 targetexam/  [박준성]                   목표 자격증·목표 시험일                         CF-03-03, CF-04-04~06·09~11
 ├─ 📁 controller/  📄 TargetExamController.java     /api/v1/target-exams
-├─ 📁 service/     📄 TargetExamService.java        추가·수정(시험 회차·시험일·색상, 색은 다른 목표·개인 일정과 중복 금지)·삭제(일정·메모 같이)·AI 플랜용 목표 자동 추가(안 쓰는 색)
+├─ 📁 service/     📄 TargetExamService.java        추가·수정(시험 회차·시험일·색상, 색은 다른 목표·개인 일정과 중복 금지, 중복·색·개수는 목록을 한 번 읽어 메모리에서 검사)·삭제(일정·메모 같이)·AI 플랜용 목표 자동 추가(안 쓰는 색)
 ├─ 📁 repository/  📄 TargetExamRepository.java
 ├─ 📁 entity/      📄 TargetExam.java               target_exams
 └─ 📁 dto/
@@ -237,8 +237,8 @@
 │  └─ 📄 DailyIdiomController.java        GET /api/v1/daily-idiom (오늘의 사자성어, 로그인 무관)  CF-04-19
 ├─ 📁 service/
 │  ├─ 📄 PlannerService.java              타임라인 조회·일정바·세부 일정·개인 일정 등록·수정·삭제(같은 자격증 기간 겹침 금지·개인 일정 같은 날 5개까지), 그날의 일정(일정바 제목 + 그날 세부 일정, 목표 자격증 시험일 표시, 개인 일정 → 자격증 순·시험일 자격증 맨 위), AI 플랜 저장(그 자격증 일정 전체 교체)
-│  ├─ 📄 ScheduleLimitValidator.java      목표 자격증 최대 5개 + 개인 일정 1개 (targetexam도 사용)  CF-04-16
-│  └─ 📄 DailyIdiomService.java           오늘의 사자성어 (기준일부터 1~50번 하루 1개씩 순환, etl daily_idiom 이식)  CF-04-19
+│  ├─ 📄 ScheduleLimitValidator.java      목표 자격증 최대 5개 + 개인 일정 1개 (targetexam도 사용, 이미 읽은 개수로도 검사)  CF-04-16
+│  └─ 📄 DailyIdiomService.java           오늘의 사자성어 (기준일부터 1~50번 하루 1개씩 순환, etl daily_idiom 이식, 처음 한 번만 읽어 메모리에 둠)  CF-04-19
 ├─ 📁 repository/
 │  ├─ 📄 PlannerRepository.java
 │  ├─ 📄 PersonalScheduleRepository.java
@@ -395,10 +395,11 @@
 ├─ 📁 rank/  [최기완]
 │  └─ 📄 RankServiceTest.java              자격증 수별 등급 경계·승급 판정
 ├─ 📁 targetexam/  [박준성]
-│  └─ 📄 TargetExamServiceTest.java        추가·수정(시험일·색)·삭제·색 중복·5개 제한·AI 플랜용 자동 추가
+│  └─ 📄 TargetExamServiceTest.java        추가·수정(시험일·색)·삭제·색 중복(대소문자 무시)·5개 제한·AI 플랜용 자동 추가, 검사용 조회 횟수
 ├─ 📁 planner/  [박준성]
 │  ├─ 📄 PlannerServiceTest.java           일정바·세부 일정·개인 일정, 기간 겹침·개인 일정 5개 제한, AI 플랜 저장(전체 교체), 그날의 일정(일정바별 세부 일정·휴식 제외·시험일·순서)
-│  └─ 📄 ScheduleLimitValidatorTest.java   목표 자격증 5개·개인 일정 1개 제한
+│  ├─ 📄 ScheduleLimitValidatorTest.java   목표 자격증 5개·개인 일정 1개 제한
+│  └─ 📄 DailyIdiomServiceTest.java        사자성어 순환, 처음 한 번만 DB에서 읽기, 데이터 없으면 404
 ├─ 📁 memo/  [박준성]
 │  └─ 📄 MemoServiceTest.java              500자·30줄·서식 정리·버전 충돌·삭제 후 다시 쓰기·권한
 ├─ 📁 aiplanner/service/  [박준성]
