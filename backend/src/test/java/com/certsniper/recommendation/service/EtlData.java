@@ -2,6 +2,7 @@ package com.certsniper.recommendation.service;
 
 import com.certsniper.examschedule.entity.QualificationExamSchedule;
 import com.certsniper.qualification.entity.Qualification;
+import com.certsniper.qualification.entity.QualificationStatisticsYearly;
 import com.certsniper.recommendation.entity.MajorQualificationLink;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -17,12 +18,13 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.springframework.beans.BeanUtils;
 import org.springframework.test.util.ReflectionTestUtils;
 
-/** etl CSV를 DB 적재와 같은 규칙으로 읽은 추천 테스트 데이터 (ID는 CSV 순서대로 1부터) */
-final class EtlData {
+/** etl CSV를 DB 적재와 같은 규칙으로 읽은 테스트 데이터 (ID는 CSV 순서대로 1부터) */
+public final class EtlData {
 
     private static final Path ETL = Stream.of("../etl", "etl").map(Path::of).filter(Files::isDirectory).findFirst()
             .orElseThrow(() -> new IllegalStateException("etl 폴더를 찾을 수 없습니다."));
@@ -34,11 +36,13 @@ final class EtlData {
     /** 학부 ID → 소속 학과 ID */
     final Map<Long, List<Long>> collegeMajors = new HashMap<>();
     /** 종목코드 → 자격증 (종목코드 순) */
-    final Map<String, Qualification> qualifications;
+    public final Map<String, Qualification> qualifications;
     /** 학과 ID → 자격증 연결 */
     final Map<Long, List<MajorQualificationLink>> links;
     /** 종목코드 → 시험일정 (시험일 순) */
-    final Map<String, List<QualificationExamSchedule>> schedules;
+    public final Map<String, List<QualificationExamSchedule>> schedules;
+    /** 연도별 시험 통계 (CSV 순) */
+    public final List<QualificationStatisticsYearly> statistics;
 
     private EtlData() {
         for (Map<String, String> row : csv("schools")) {
@@ -62,19 +66,26 @@ final class EtlData {
                         "linkRank", Short.valueOf(row.get("link_rank")),
                         "basis", row.get("basis"))))
                 .collect(Collectors.groupingBy(MajorQualificationLink::getMajorId));
-        schedules = csv("exam_schedules").stream()
-                .map(EtlData::schedule)
+        List<Map<String, String>> scheduleRows = csv("exam_schedules");
+        schedules = IntStream.range(0, scheduleRows.size())
+                .mapToObj(i -> schedule(i + 1L, scheduleRows.get(i)))
                 .sorted(Comparator.comparing(QualificationExamSchedule::getExamStartDate))
                 .collect(Collectors.groupingBy(QualificationExamSchedule::getJmcd));
+        statistics = csv("pass_rates").stream().map(EtlData::statistic).toList();
     }
 
-    static EtlData get() {
+    public static EtlData get() {
         return Holder.DATA;
     }
 
     static JsonNode goldenRecommendations() {
+        return golden("golden_recommendations");
+    }
+
+    /** etl/tests의 기준 사례 JSON */
+    public static JsonNode golden(String name) {
         try {
-            return new ObjectMapper().readTree(Files.readString(ETL.resolve("tests/golden_recommendations.json")));
+            return new ObjectMapper().readTree(Files.readString(ETL.resolve("tests/" + name + ".json")));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -96,6 +107,7 @@ final class EtlData {
         values.put("mdobligfldcd", blankToNull(row.get("mdobligfldcd")));
         values.put("relatedMajors", blankToNull(row.get("related_majors")));
         values.put("eligibility", blankToNull(row.get("eligibility")));
+        values.put("eligibilityRequired", blankToNull(row.get("eligibility_required")));
         values.put("summary", row.get("summary"));
         return entity(Qualification.class, values);
     }
@@ -114,8 +126,9 @@ final class EtlData {
         return service ? "서비스" : row.get("seriesnm");
     }
 
-    private static QualificationExamSchedule schedule(Map<String, String> row) {
+    private static QualificationExamSchedule schedule(long id, Map<String, String> row) {
         Map<String, Object> values = new HashMap<>();
+        values.put("id", id);
         values.put("jmcd", row.get("jmcd"));
         values.put("examRound", row.get("exam_round"));
         values.put("examStage", row.get("exam_stage"));
@@ -127,6 +140,21 @@ final class EtlData {
         values.put("vacancyRegistrationEndDate", date(row.get("vacancy_registration_end_date")));
         values.put("passAnnouncementDate", date(row.get("pass_announcement_date")));
         return entity(QualificationExamSchedule.class, values);
+    }
+
+    private static QualificationStatisticsYearly statistic(Map<String, String> row) {
+        Map<String, Object> values = new HashMap<>();
+        values.put("jmcd", row.get("jmcd"));
+        values.put("year", Short.valueOf(row.get("exam_year")));
+        values.put("examStage", row.get("exam_stage"));
+        values.put("applicants", number(row.get("applicants")));
+        values.put("examinees", number(row.get("examinees")));
+        values.put("passers", number(row.get("passed")));
+        return entity(QualificationStatisticsYearly.class, values);
+    }
+
+    private static Integer number(String value) {
+        return value.isEmpty() ? null : Integer.valueOf(value);
     }
 
     private static LocalDate date(String value) {

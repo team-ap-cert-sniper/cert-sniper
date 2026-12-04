@@ -4,7 +4,7 @@
 
 * **DB 적재 원천**: `data/*.csv`를 공용 DB 테이블에 적재합니다 (CSV ↔ 테이블 대응은 `docs/DATA_TABLES.md`)
 * **백엔드 이식 기준**: `jeogyeokjeung/`의 함수 흐름과 [docs/API_CONTRACT.md](../docs/API_CONTRACT.md)의 입출력을 Spring Boot로 옮깁니다
-* **결과 검증 기준**: `tests/golden_recommendations.json`과 같은 입력을 넣어 Java 결과가 같은지 비교합니다
+* **결과 검증 기준**: `tests/golden_*.json`(전공 맞춤 추천·조건 선택 추천·시험 일정 상태·D-Day·자격증 상세)과 같은 입력을 넣어 Java 결과가 같은지 비교합니다
 
 Python 3.9 이상, 외부 라이브러리 없음. 담당: 이은아.
 
@@ -41,7 +41,11 @@ Python 3.9 이상, 외부 라이브러리 없음. 담당: 이은아.
 │  ├─ 📄 __init__.py
 │  ├─ 📄 test_data_integrity.py         테이블 PK·FK·행 수·체크섬 검사
 │  ├─ 📄 test_service.py                추천·상세·트렌드·D-Day·입력 검증
-│  └─ 📄 golden_recommendations.json    기준 추천 결과 (Java 이식 결과 비교용)
+│  ├─ 📄 golden_recommendations.json    기준 전공 맞춤 추천 결과 (Java 이식 결과 비교용)
+│  ├─ 📄 golden_condition_recommendations.json  기준 조건 선택 추천 결과
+│  ├─ 📄 golden_schedule_status.json    기준 시험·접수 상태 (날짜 경계별)
+│  ├─ 📄 golden_dday.json               기준 D-Day
+│  └─ 📄 golden_qualification_details.json  기준 자격증 상세 (일정·합격률·트렌드)
 │
 └─ 📁 docs/
    └─ 📄 DATA_TABLES.md                 테이블 컬럼·PK·FK·출처 (API 명세는 루트 docs/API_CONTRACT.md)
@@ -120,7 +124,7 @@ python run.py options majors --university-id <대학교 ID>   # 선택 목록
 python run.py check
 ```
 
-* 골든 결과(`tests/golden_recommendations.json`)가 달라지면 의도한 변경인지 확인한 뒤 갱신합니다
+* 골든 결과(`tests/golden_*.json`)가 달라지면 의도한 변경인지 확인한 뒤 갱신합니다
 * 자격증 한 줄 소개를 고칠 때는 원천 프로젝트 `tools/qualification_texts.csv`의 `summary`만 바꾸고 다시 빌드합니다
 
 ---

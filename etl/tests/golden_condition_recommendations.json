@@ -1,0 +1,2740 @@
+{
+ "note": "조건 선택 추천 기준 사례: 관심 분야 하나씩, 희망 직무 하나씩(국가기술), 여러 개·보유 자격 조합. items = [종목코드, 점수, 최근 1차 응시자]",
+ "today": "2026-11-11",
+ "cases": [
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "01"
+    ],
+    "job_category_codes": [],
+    "owned_jmcds": []
+   },
+   "total_candidates": 1,
+   "items": [
+    [
+     "9777",
+     35,
+     0
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "02"
+    ],
+    "job_category_codes": [],
+    "owned_jmcds": []
+   },
+   "total_candidates": 29,
+   "items": [
+    [
+     "9500",
+     35,
+     10238
+    ],
+    [
+     "0770",
+     30,
+     157
+    ],
+    [
+     "9641",
+     25,
+     18708
+    ],
+    [
+     "9521",
+     25,
+     11606
+    ],
+    [
+     "9721",
+     25,
+     6078
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "04"
+    ],
+    "job_category_codes": [],
+    "owned_jmcds": []
+   },
+   "total_candidates": 2,
+   "items": [
+    [
+     "9547",
+     25,
+     472
+    ],
+    [
+     "9660",
+     25,
+     0
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "06"
+    ],
+    "job_category_codes": [],
+    "owned_jmcds": []
+   },
+   "total_candidates": 3,
+   "items": [
+    [
+     "9540",
+     20,
+     9243
+    ],
+    [
+     "9539",
+     20,
+     2333
+    ],
+    [
+     "9105",
+     20,
+     195
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "07"
+    ],
+    "job_category_codes": [],
+    "owned_jmcds": []
+   },
+   "total_candidates": 9,
+   "items": [
+    [
+     "9751",
+     30,
+     0
+    ],
+    [
+     "9752",
+     30,
+     0
+    ],
+    [
+     "9753",
+     30,
+     0
+    ],
+    [
+     "9754",
+     30,
+     0
+    ],
+    [
+     "9755",
+     30,
+     0
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "08"
+    ],
+    "job_category_codes": [],
+    "owned_jmcds": []
+   },
+   "total_candidates": 11,
+   "items": [
+    [
+     "7796",
+     35,
+     9088
+    ],
+    [
+     "7798",
+     35,
+     4551
+    ],
+    [
+     "9659",
+     35,
+     384
+    ],
+    [
+     "6793",
+     25,
+     29
+    ],
+    [
+     "1982",
+     20,
+     1879
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "09"
+    ],
+    "job_category_codes": [],
+    "owned_jmcds": []
+   },
+   "total_candidates": 6,
+   "items": [
+    [
+     "6301",
+     35,
+     1354
+    ],
+    [
+     "9746",
+     25,
+     7948
+    ],
+    [
+     "9747",
+     25,
+     455
+    ],
+    [
+     "9749",
+     25,
+     319
+    ],
+    [
+     "9748",
+     25,
+     188
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "10"
+    ],
+    "job_category_codes": [],
+    "owned_jmcds": []
+   },
+   "total_candidates": 10,
+   "items": [
+    [
+     "9630",
+     25,
+     80387
+    ],
+    [
+     "9744",
+     25,
+     18683
+    ],
+    [
+     "9541",
+     25,
+     2784
+    ],
+    [
+     "9696",
+     25,
+     0
+    ],
+    [
+     "9697",
+     25,
+     0
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "12"
+    ],
+    "job_category_codes": [],
+    "owned_jmcds": []
+   },
+   "total_candidates": 24,
+   "items": [
+    [
+     "7937",
+     35,
+     53799
+    ],
+    [
+     "7947",
+     35,
+     31697
+    ],
+    [
+     "7957",
+     35,
+     28034
+    ],
+    [
+     "7967",
+     35,
+     22216
+    ],
+    [
+     "7908",
+     35,
+     6753
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "13"
+    ],
+    "job_category_codes": [],
+    "owned_jmcds": []
+   },
+   "total_candidates": 12,
+   "items": [
+    [
+     "7910",
+     35,
+     61122
+    ],
+    [
+     "7911",
+     35,
+     30185
+    ],
+    [
+     "7913",
+     35,
+     13037
+    ],
+    [
+     "7912",
+     35,
+     9766
+    ],
+    [
+     "7916",
+     35,
+     6535
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "14"
+    ],
+    "job_category_codes": [],
+    "owned_jmcds": []
+   },
+   "total_candidates": 135,
+   "items": [
+    [
+     "7875",
+     35,
+     110316
+    ],
+    [
+     "7862",
+     35,
+     34874
+    ],
+    [
+     "7900",
+     35,
+     16335
+    ],
+    [
+     "7061",
+     35,
+     13438
+    ],
+    [
+     "7866",
+     35,
+     6174
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "15"
+    ],
+    "job_category_codes": [],
+    "owned_jmcds": []
+   },
+   "total_candidates": 6,
+   "items": [
+    [
+     "7970",
+     35,
+     230
+    ],
+    [
+     "7371",
+     25,
+     0
+    ],
+    [
+     "7385",
+     25,
+     0
+    ],
+    [
+     "1140",
+     20,
+     360
+    ],
+    [
+     "2130",
+     20,
+     68
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "16"
+    ],
+    "job_category_codes": [],
+    "owned_jmcds": []
+   },
+   "total_candidates": 84,
+   "items": [
+    [
+     "7940",
+     35,
+     15451
+    ],
+    [
+     "6281",
+     35,
+     15303
+    ],
+    [
+     "6151",
+     35,
+     9752
+    ],
+    [
+     "6320",
+     35,
+     8931
+    ],
+    [
+     "6032",
+     35,
+     8772
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "17"
+    ],
+    "job_category_codes": [],
+    "owned_jmcds": []
+   },
+   "total_candidates": 34,
+   "items": [
+    [
+     "6223",
+     35,
+     11805
+    ],
+    [
+     "6224",
+     35,
+     6024
+    ],
+    [
+     "6225",
+     35,
+     5554
+    ],
+    [
+     "6500",
+     35,
+     1180
+    ],
+    [
+     "6515",
+     35,
+     1073
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "18"
+    ],
+    "job_category_codes": [],
+    "owned_jmcds": []
+   },
+   "total_candidates": 13,
+   "items": [
+    [
+     "6697",
+     35,
+     17438
+    ],
+    [
+     "6560",
+     35,
+     4590
+    ],
+    [
+     "9775",
+     35,
+     0
+    ],
+    [
+     "2121",
+     20,
+     30058
+    ],
+    [
+     "3360",
+     20,
+     7152
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "19"
+    ],
+    "job_category_codes": [],
+    "owned_jmcds": []
+   },
+   "total_candidates": 19,
+   "items": [
+    [
+     "7932",
+     35,
+     909
+    ],
+    [
+     "7960",
+     35,
+     524
+    ],
+    [
+     "7723",
+     35,
+     126
+    ],
+    [
+     "7931",
+     25,
+     108
+    ],
+    [
+     "7904",
+     25,
+     12
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "20"
+    ],
+    "job_category_codes": [],
+    "owned_jmcds": []
+   },
+   "total_candidates": 38,
+   "items": [
+    [
+     "7780",
+     35,
+     67010
+    ],
+    [
+     "7785",
+     35,
+     8094
+    ],
+    [
+     "6785",
+     35,
+     2230
+    ],
+    [
+     "6801",
+     35,
+     1455
+    ],
+    [
+     "6790",
+     35,
+     1443
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "21"
+    ],
+    "job_category_codes": [],
+    "owned_jmcds": []
+   },
+   "total_candidates": 9,
+   "items": [
+    [
+     "6921",
+     35,
+     13760
+    ],
+    [
+     "6892",
+     35,
+     2487
+    ],
+    [
+     "0601",
+     30,
+     1824
+    ],
+    [
+     "0622",
+     30,
+     79
+    ],
+    [
+     "9545",
+     25,
+     2143
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "22"
+    ],
+    "job_category_codes": [],
+    "owned_jmcds": []
+   },
+   "total_candidates": 13,
+   "items": [
+    [
+     "7893",
+     35,
+     47934
+    ],
+    [
+     "7892",
+     35,
+     46965
+    ],
+    [
+     "7992",
+     35,
+     6251
+    ],
+    [
+     "0800",
+     30,
+     201
+    ],
+    [
+     "7591",
+     25,
+     1929
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "23"
+    ],
+    "job_category_codes": [],
+    "owned_jmcds": []
+   },
+   "total_candidates": 20,
+   "items": [
+    [
+     "7795",
+     35,
+     1804
+    ],
+    [
+     "6791",
+     35,
+     728
+    ],
+    [
+     "7460",
+     35,
+     358
+    ],
+    [
+     "7480",
+     35,
+     288
+    ],
+    [
+     "7889",
+     35,
+     13
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "24"
+    ],
+    "job_category_codes": [],
+    "owned_jmcds": []
+   },
+   "total_candidates": 45,
+   "items": [
+    [
+     "7625",
+     35,
+     5371
+    ],
+    [
+     "6592",
+     35,
+     4877
+    ],
+    [
+     "7482",
+     35,
+     1629
+    ],
+    [
+     "7631",
+     35,
+     1001
+    ],
+    [
+     "7481",
+     35,
+     972
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "25"
+    ],
+    "job_category_codes": [],
+    "owned_jmcds": []
+   },
+   "total_candidates": 50,
+   "items": [
+    [
+     "6335",
+     35,
+     15459
+    ],
+    [
+     "7474",
+     35,
+     1606
+    ],
+    [
+     "7473",
+     35,
+     1383
+    ],
+    [
+     "0740",
+     30,
+     2960
+    ],
+    [
+     "0750",
+     30,
+     2871
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "26"
+    ],
+    "job_category_codes": [],
+    "owned_jmcds": []
+   },
+   "total_candidates": 38,
+   "items": [
+    [
+     "7761",
+     35,
+     9217
+    ],
+    [
+     "7918",
+     35,
+     7023
+    ],
+    [
+     "7114",
+     35,
+     3316
+    ],
+    [
+     "0938",
+     30,
+     207
+    ],
+    [
+     "0930",
+     30,
+     145
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "011"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 1,
+   "items": [
+    [
+     "9777",
+     45,
+     0
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "021"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 6,
+   "items": [
+    [
+     "9521",
+     35,
+     11606
+    ],
+    [
+     "9536",
+     35,
+     1255
+    ],
+    [
+     "9538",
+     35,
+     421
+    ],
+    [
+     "9520",
+     30,
+     150
+    ],
+    [
+     "9537",
+     30,
+     43
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "024"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 7,
+   "items": [
+    [
+     "0770",
+     40,
+     157
+    ],
+    [
+     "1500",
+     30,
+     4759
+    ],
+    [
+     "2420",
+     30,
+     454
+    ],
+    [
+     "1511",
+     30,
+     72
+    ],
+    [
+     "0760",
+     30,
+     69
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "041"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 1,
+   "items": [
+    [
+     "9547",
+     35,
+     472
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "061"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 3,
+   "items": [
+    [
+     "9540",
+     30,
+     9243
+    ],
+    [
+     "9539",
+     30,
+     2333
+    ],
+    [
+     "9105",
+     30,
+     195
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "071"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 2,
+   "items": [
+    [
+     "9511",
+     35,
+     15497
+    ],
+    [
+     "9510",
+     30,
+     483
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "082"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 10,
+   "items": [
+    [
+     "7796",
+     45,
+     9088
+    ],
+    [
+     "7798",
+     45,
+     4551
+    ],
+    [
+     "6793",
+     35,
+     29
+    ],
+    [
+     "1982",
+     30,
+     1879
+    ],
+    [
+     "2982",
+     30,
+     1633
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "091"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 2,
+   "items": [
+    [
+     "6301",
+     45,
+     1354
+    ],
+    [
+     "2045",
+     30,
+     1619
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "101"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 1,
+   "items": [
+    [
+     "9541",
+     35,
+     2784
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "121"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 7,
+   "items": [
+    [
+     "7937",
+     45,
+     53799
+    ],
+    [
+     "7947",
+     45,
+     31697
+    ],
+    [
+     "7957",
+     45,
+     28034
+    ],
+    [
+     "7967",
+     45,
+     22216
+    ],
+    [
+     "7908",
+     45,
+     6753
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "122"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 1,
+   "items": [
+    [
+     "9546",
+     35,
+     2626
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "131"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 12,
+   "items": [
+    [
+     "7910",
+     45,
+     61122
+    ],
+    [
+     "7911",
+     45,
+     30185
+    ],
+    [
+     "7913",
+     45,
+     13037
+    ],
+    [
+     "7912",
+     45,
+     9766
+    ],
+    [
+     "7916",
+     45,
+     6535
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "141"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 32,
+   "items": [
+    [
+     "7061",
+     45,
+     13438
+    ],
+    [
+     "7152",
+     45,
+     4363
+    ],
+    [
+     "7030",
+     45,
+     0
+    ],
+    [
+     "7080",
+     45,
+     0
+    ],
+    [
+     "7102",
+     45,
+     0
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "142"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 48,
+   "items": [
+    [
+     "7072",
+     45,
+     2463
+    ],
+    [
+     "6980",
+     45,
+     1912
+    ],
+    [
+     "7132",
+     45,
+     1312
+    ],
+    [
+     "7650",
+     45,
+     888
+    ],
+    [
+     "6981",
+     45,
+     166
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "143"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 4,
+   "items": [
+    [
+     "7900",
+     45,
+     16335
+    ],
+    [
+     "1370",
+     30,
+     5357
+    ],
+    [
+     "2320",
+     30,
+     1595
+    ],
+    [
+     "0670",
+     30,
+     222
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "144"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 5,
+   "items": [
+    [
+     "0650",
+     40,
+     482
+    ],
+    [
+     "0951",
+     40,
+     237
+    ],
+    [
+     "1350",
+     30,
+     2390
+    ],
+    [
+     "1751",
+     30,
+     1171
+    ],
+    [
+     "2751",
+     30,
+     26
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "145"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 3,
+   "items": [
+    [
+     "6213",
+     45,
+     1016
+    ],
+    [
+     "3081",
+     30,
+     1547
+    ],
+    [
+     "2041",
+     30,
+     104
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "146"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 13,
+   "items": [
+    [
+     "7875",
+     45,
+     110316
+    ],
+    [
+     "7862",
+     45,
+     34874
+    ],
+    [
+     "7866",
+     45,
+     6174
+    ],
+    [
+     "7871",
+     45,
+     3879
+    ],
+    [
+     "7861",
+     45,
+     3422
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "151"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 6,
+   "items": [
+    [
+     "7970",
+     45,
+     230
+    ],
+    [
+     "7371",
+     35,
+     0
+    ],
+    [
+     "7385",
+     35,
+     0
+    ],
+    [
+     "1140",
+     30,
+     360
+    ],
+    [
+     "2130",
+     30,
+     68
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "161"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 12,
+   "items": [
+    [
+     "6151",
+     45,
+     9752
+    ],
+    [
+     "6032",
+     45,
+     8772
+    ],
+    [
+     "6012",
+     45,
+     8697
+    ],
+    [
+     "6042",
+     45,
+     1681
+    ],
+    [
+     "6120",
+     35,
+     183
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "162"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 32,
+   "items": [
+    [
+     "7940",
+     45,
+     15451
+    ],
+    [
+     "6320",
+     45,
+     8931
+    ],
+    [
+     "6837",
+     45,
+     5910
+    ],
+    [
+     "6415",
+     45,
+     5648
+    ],
+    [
+     "6298",
+     45,
+     1796
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "163"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 8,
+   "items": [
+    [
+     "0431",
+     40,
+     62
+    ],
+    [
+     "6352",
+     35,
+     193
+    ],
+    [
+     "3150",
+     30,
+     120
+    ],
+    [
+     "1030",
+     30,
+     65
+    ],
+    [
+     "2030",
+     30,
+     20
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "164"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 7,
+   "items": [
+    [
+     "6910",
+     45,
+     26
+    ],
+    [
+     "6960",
+     35,
+     104
+    ],
+    [
+     "6920",
+     35,
+     42
+    ],
+    [
+     "1221",
+     30,
+     68
+    ],
+    [
+     "1222",
+     30,
+     66
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "165"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 6,
+   "items": [
+    [
+     "6289",
+     45,
+     942
+    ],
+    [
+     "0360",
+     40,
+     11
+    ],
+    [
+     "0370",
+     40,
+     9
+    ],
+    [
+     "6288",
+     35,
+     2640
+    ],
+    [
+     "2230",
+     30,
+     1307
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "166"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 9,
+   "items": [
+    [
+     "6281",
+     45,
+     15303
+    ],
+    [
+     "6836",
+     45,
+     2372
+    ],
+    [
+     "6285",
+     45,
+     1689
+    ],
+    [
+     "9774",
+     45,
+     0
+    ],
+    [
+     "0050",
+     40,
+     88
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "167"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 10,
+   "items": [
+    [
+     "6105",
+     45,
+     145
+    ],
+    [
+     "8070",
+     35,
+     0
+    ],
+    [
+     "8080",
+     35,
+     0
+    ],
+    [
+     "8090",
+     35,
+     0
+    ],
+    [
+     "0012",
+     30,
+     149
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "171"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 16,
+   "items": [
+    [
+     "6500",
+     45,
+     1180
+    ],
+    [
+     "6515",
+     45,
+     1073
+    ],
+    [
+     "6490",
+     45,
+     376
+    ],
+    [
+     "6543",
+     35,
+     1248
+    ],
+    [
+     "6420",
+     35,
+     707
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "172"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 3,
+   "items": [
+    [
+     "6175",
+     35,
+     9
+    ],
+    [
+     "3095",
+     30,
+     41
+    ],
+    [
+     "2012",
+     30,
+     21
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "173"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 3,
+   "items": [
+    [
+     "6461",
+     45,
+     66
+    ],
+    [
+     "3200",
+     30,
+     361
+    ],
+    [
+     "2105",
+     30,
+     26
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "174"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 7,
+   "items": [
+    [
+     "6223",
+     45,
+     11805
+    ],
+    [
+     "6224",
+     45,
+     6024
+    ],
+    [
+     "6225",
+     45,
+     5554
+    ],
+    [
+     "0011",
+     40,
+     110
+    ],
+    [
+     "2026",
+     30,
+     2064
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "175"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 5,
+   "items": [
+    [
+     "6480",
+     45,
+     231
+    ],
+    [
+     "7450",
+     45,
+     184
+    ],
+    [
+     "3210",
+     30,
+     116
+    ],
+    [
+     "2106",
+     30,
+     81
+    ],
+    [
+     "0120",
+     30,
+     8
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "181"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 10,
+   "items": [
+    [
+     "6560",
+     45,
+     4590
+    ],
+    [
+     "9775",
+     45,
+     0
+    ],
+    [
+     "1563",
+     30,
+     6157
+    ],
+    [
+     "1110",
+     30,
+     2705
+    ],
+    [
+     "1800",
+     30,
+     1730
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "182"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 3,
+   "items": [
+    [
+     "6697",
+     45,
+     17438
+    ],
+    [
+     "2121",
+     30,
+     30058
+    ],
+    [
+     "3360",
+     30,
+     7152
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "191"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 8,
+   "items": [
+    [
+     "7301",
+     35,
+     6
+    ],
+    [
+     "7302",
+     35,
+     1
+    ],
+    [
+     "1301",
+     30,
+     71
+    ],
+    [
+     "2277",
+     30,
+     18
+    ],
+    [
+     "2264",
+     30,
+     15
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "192"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 11,
+   "items": [
+    [
+     "7932",
+     45,
+     909
+    ],
+    [
+     "7960",
+     45,
+     524
+    ],
+    [
+     "7723",
+     45,
+     126
+    ],
+    [
+     "7931",
+     35,
+     108
+    ],
+    [
+     "7904",
+     35,
+     12
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "201"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 17,
+   "items": [
+    [
+     "7780",
+     45,
+     67010
+    ],
+    [
+     "0502",
+     40,
+     1798
+    ],
+    [
+     "0230",
+     40,
+     1526
+    ],
+    [
+     "0250",
+     40,
+     261
+    ],
+    [
+     "0432",
+     40,
+     104
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "202"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 21,
+   "items": [
+    [
+     "7785",
+     45,
+     8094
+    ],
+    [
+     "6785",
+     45,
+     2230
+    ],
+    [
+     "6801",
+     45,
+     1455
+    ],
+    [
+     "6790",
+     45,
+     1443
+    ],
+    [
+     "6176",
+     35,
+     252
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "211"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 9,
+   "items": [
+    [
+     "6921",
+     45,
+     13760
+    ],
+    [
+     "6892",
+     45,
+     2487
+    ],
+    [
+     "0601",
+     40,
+     1824
+    ],
+    [
+     "0622",
+     40,
+     79
+    ],
+    [
+     "9545",
+     35,
+     2143
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "221"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 7,
+   "items": [
+    [
+     "0800",
+     40,
+     201
+    ],
+    [
+     "7591",
+     35,
+     1929
+    ],
+    [
+     "1530",
+     30,
+     9130
+    ],
+    [
+     "2450",
+     30,
+     2031
+    ],
+    [
+     "1541",
+     30,
+     43
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "222"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 6,
+   "items": [
+    [
+     "7893",
+     45,
+     47934
+    ],
+    [
+     "7892",
+     45,
+     46965
+    ],
+    [
+     "7992",
+     45,
+     6251
+    ],
+    [
+     "4224",
+     30,
+     860
+    ],
+    [
+     "4223",
+     30,
+     826
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "231"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 6,
+   "items": [
+    [
+     "7795",
+     45,
+     1804
+    ],
+    [
+     "6791",
+     45,
+     728
+    ],
+    [
+     "7524",
+     35,
+     38
+    ],
+    [
+     "2391",
+     30,
+     23
+    ],
+    [
+     "1391",
+     30,
+     12
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "232"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 14,
+   "items": [
+    [
+     "7460",
+     45,
+     358
+    ],
+    [
+     "7480",
+     45,
+     288
+    ],
+    [
+     "7889",
+     45,
+     13
+    ],
+    [
+     "7140",
+     35,
+     1048
+    ],
+    [
+     "7890",
+     35,
+     706
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "241"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 14,
+   "items": [
+    [
+     "7625",
+     45,
+     5371
+    ],
+    [
+     "6592",
+     45,
+     4877
+    ],
+    [
+     "0950",
+     40,
+     19
+    ],
+    [
+     "7620",
+     35,
+     2948
+    ],
+    [
+     "7901",
+     35,
+     1051
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "242"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 5,
+   "items": [
+    [
+     "7482",
+     45,
+     1629
+    ],
+    [
+     "7481",
+     45,
+     972
+    ],
+    [
+     "1581",
+     30,
+     2102
+    ],
+    [
+     "2491",
+     30,
+     804
+    ],
+    [
+     "0851",
+     30,
+     20
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "243"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 15,
+   "items": [
+    [
+     "7631",
+     45,
+     1001
+    ],
+    [
+     "0801",
+     40,
+     159
+    ],
+    [
+     "7632",
+     35,
+     5864
+    ],
+    [
+     "7630",
+     35,
+     235
+    ],
+    [
+     "7645",
+     35,
+     29
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "244"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 8,
+   "items": [
+    [
+     "7700",
+     35,
+     120
+    ],
+    [
+     "1625",
+     30,
+     703
+    ],
+    [
+     "2631",
+     30,
+     93
+    ],
+    [
+     "2520",
+     30,
+     60
+    ],
+    [
+     "1633",
+     30,
+     43
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "251"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 27,
+   "items": [
+    [
+     "6335",
+     45,
+     15459
+    ],
+    [
+     "0740",
+     40,
+     2960
+    ],
+    [
+     "0750",
+     40,
+     2871
+    ],
+    [
+     "0730",
+     40,
+     343
+    ],
+    [
+     "0720",
+     40,
+     279
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "252"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 15,
+   "items": [
+    [
+     "7474",
+     45,
+     1606
+    ],
+    [
+     "7473",
+     45,
+     1383
+    ],
+    [
+     "7472",
+     35,
+     786
+    ],
+    [
+     "7471",
+     35,
+     366
+    ],
+    [
+     "1614",
+     30,
+     973
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "261"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 25,
+   "items": [
+    [
+     "7918",
+     45,
+     7023
+    ],
+    [
+     "0938",
+     40,
+     207
+    ],
+    [
+     "0930",
+     40,
+     145
+    ],
+    [
+     "0970",
+     40,
+     62
+    ],
+    [
+     "0940",
+     40,
+     55
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [],
+    "job_category_codes": [
+     "262"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 10,
+   "items": [
+    [
+     "7761",
+     45,
+     9217
+    ],
+    [
+     "7114",
+     45,
+     3316
+    ],
+    [
+     "1340",
+     30,
+     7704
+    ],
+    [
+     "2960",
+     30,
+     3182
+    ],
+    [
+     "1114",
+     30,
+     2523
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "S",
+    "interest_field_codes": [
+     "01",
+     "02",
+     "04",
+     "06",
+     "07"
+    ],
+    "job_category_codes": [],
+    "owned_jmcds": []
+   },
+   "total_candidates": 24,
+   "items": [
+    [
+     "9500",
+     35,
+     10238
+    ],
+    [
+     "9751",
+     30,
+     0
+    ],
+    [
+     "9752",
+     30,
+     0
+    ],
+    [
+     "9753",
+     30,
+     0
+    ],
+    [
+     "9754",
+     30,
+     0
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "21"
+    ],
+    "job_category_codes": [
+     "211"
+    ],
+    "owned_jmcds": [
+     "1320"
+    ]
+   },
+   "total_candidates": 7,
+   "items": [
+    [
+     "6921",
+     65,
+     13760
+    ],
+    [
+     "6892",
+     65,
+     2487
+    ],
+    [
+     "0601",
+     60,
+     1824
+    ],
+    [
+     "0622",
+     60,
+     79
+    ],
+    [
+     "9545",
+     55,
+     2143
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": null,
+    "interest_field_codes": [
+     "19"
+    ],
+    "job_category_codes": [
+     "191"
+    ],
+    "owned_jmcds": [
+     "1150",
+     "7780"
+    ]
+   },
+   "total_candidates": 19,
+   "items": [
+    [
+     "7301",
+     55,
+     6
+    ],
+    [
+     "7302",
+     55,
+     1
+    ],
+    [
+     "1301",
+     50,
+     71
+    ],
+    [
+     "2277",
+     50,
+     18
+    ],
+    [
+     "2264",
+     50,
+     15
+    ]
+   ]
+  },
+  {
+   "conditions": {
+    "qualgbcd": "T",
+    "interest_field_codes": [
+     "13",
+     "21"
+    ],
+    "job_category_codes": [
+     "131",
+     "211",
+     "231"
+    ],
+    "owned_jmcds": []
+   },
+   "total_candidates": 27,
+   "items": [
+    [
+     "7910",
+     65,
+     61122
+    ],
+    [
+     "7911",
+     65,
+     30185
+    ],
+    [
+     "6921",
+     65,
+     13760
+    ],
+    [
+     "7913",
+     65,
+     13037
+    ],
+    [
+     "7912",
+     65,
+     9766
+    ]
+   ]
+  }
+ ]
+}

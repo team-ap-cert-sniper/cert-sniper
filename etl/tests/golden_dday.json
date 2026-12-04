@@ -1,0 +1,14 @@
+{
+ "note": "D-Day 기준 사례: 하루·여러 날 시험, 시험일 전·당일·후, 응시일 미지정·기간 밖 오류",
+ "cases": [
+  {"jmcd": "0011", "exam_round": "138회", "exam_stage": "필기", "today": "2026-01-08", "exam_date": null, "days_remaining": 30, "label": "D-30", "state": "UPCOMING"},
+  {"jmcd": "0011", "exam_round": "138회", "exam_stage": "필기", "today": "2026-02-06", "exam_date": null, "days_remaining": 1, "label": "D-1", "state": "UPCOMING"},
+  {"jmcd": "0011", "exam_round": "138회", "exam_stage": "필기", "today": "2026-02-07", "exam_date": null, "days_remaining": 0, "label": "D-Day", "state": "TODAY"},
+  {"jmcd": "0011", "exam_round": "138회", "exam_stage": "필기", "today": "2026-02-08", "exam_date": null, "days_remaining": -1, "label": "종료", "state": "ENDED"},
+  {"jmcd": "0011", "exam_round": "138회", "exam_stage": "실기", "today": "2026-04-02", "exam_date": "2026-05-16", "days_remaining": 44, "label": "D-44", "state": "UPCOMING"},
+  {"jmcd": "0011", "exam_round": "138회", "exam_stage": "실기", "today": "2026-05-16", "exam_date": "2026-05-16", "days_remaining": 0, "label": "D-Day", "state": "TODAY"},
+  {"jmcd": "0011", "exam_round": "138회", "exam_stage": "실기", "today": "2026-05-17", "exam_date": "2026-05-16", "days_remaining": -1, "label": "종료", "state": "ENDED"},
+  {"jmcd": "0011", "exam_round": "138회", "exam_stage": "실기", "today": "2026-05-02", "exam_date": null, "error": "VALIDATION_ERROR"},
+  {"jmcd": "0011", "exam_round": "138회", "exam_stage": "실기", "today": "2026-05-02", "exam_date": "2026-05-17", "error": "VALIDATION_ERROR"}
+ ]
+}

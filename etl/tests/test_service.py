@@ -114,6 +114,53 @@ class Service(unittest.TestCase):
             self.assertEqual([[x['jmcd'], x['basis'], x['exam_window']['status'], x['score']] for x in r['recommended']],
                              c['recommended'], c['profile']['major_id'])
 
+    def test_golden_condition_cases(self):
+        g = json.loads((ROOT / 'tests/golden_condition_recommendations.json').read_text(encoding='utf-8'))
+        for c in g['cases']:
+            r = self.s.recommend_by_condition(c['conditions'], today=g['today'])
+            self.assertEqual(r['total_candidates'], c['total_candidates'], c['conditions'])
+            self.assertEqual([[x['jmcd'], x['score'], x['recent_examinees']['count']] for x in r['items']],
+                             c['items'], c['conditions'])
+
+    def test_golden_schedule_status(self):
+        from datetime import date
+        g = json.loads((ROOT / 'tests/golden_schedule_status.json').read_text(encoding='utf-8'))
+        for c in g['cases']:
+            r, = [x for x in self.s.db.schedules[c['jmcd']]
+                  if (x['exam_round'], x['exam_stage']) == (c['exam_round'], c['exam_stage'])]
+            st = self.s.schedule_status(r, date.fromisoformat(c['today']))
+            self.assertEqual([st['exam_status'], st['registration_status'], st['dday_label']],
+                             [c['exam_status'], c['registration_status'], c['dday_label']], c)
+
+    def test_golden_dday(self):
+        g = json.loads((ROOT / 'tests/golden_dday.json').read_text(encoding='utf-8'))
+        for c in g['cases']:
+            i, = [i for i, x in enumerate(self.s.db.schedules[c['jmcd']])
+                  if (x['exam_round'], x['exam_stage']) == (c['exam_round'], c['exam_stage'])]
+            if 'error' in c:
+                with self.assertRaises(ValidationError, msg=str(c)):
+                    self.s.dday(f"{c['jmcd']}:{i}", today=c['today'], exam_date=c['exam_date'])
+                continue
+            d = self.s.dday(f"{c['jmcd']}:{i}", today=c['today'], exam_date=c['exam_date'])
+            self.assertEqual([d['days_remaining'], d['label'], d['state']], [c['days_remaining'], c['label'], c['state']], c)
+
+    def test_golden_qualification_details(self):
+        g = json.loads((ROOT / 'tests/golden_qualification_details.json').read_text(encoding='utf-8'))
+        for c in g['cases']:
+            d = self.s.qualification_detail(c['jmcd'], today=c['today'])
+            t, nxt = d['trend'], d['next_registration']
+            self.assertEqual({
+                'schedules': [[x['exam_round'], x['exam_stage'], x['exam_status'], x['registration_status']]
+                              for x in d['schedules_2026']],
+                'next_schedule': [nxt['exam_round'], nxt['exam_stage']] if nxt else None,
+                'schedule_status': d['schedule_status'], 'pass_rate_years': d['pass_rate_years'],
+                'pass_rates': [[r['year'], r['exam_stage'], r['examinees'], r['passers'], r['attendance_rate_percent'],
+                                r['pass_rate_pct']] for r in d['pass_rates']],
+                'pass_rate_status': d['pass_rate_status'],
+                'trend': [t['rank_in_type'], t['type_total'], t['year'], t['examinees'], t['five_year_change_percent'],
+                          t['trend']] if t else None,
+            }, {k: v for k, v in c.items() if k not in ('jmcd', 'today')}, (c['jmcd'], c['today']))
+
     def test_not_found(self):
         for call in (lambda: self.s.qualification_detail('9999'), lambda: self.s.dday('1320:999')):
             with self.assertRaises(NotFoundError):
