@@ -396,6 +396,22 @@
   text-decoration: underline;
 }
 
+/* 줄 전체 누르면 이동: 제목 버튼의 누르는 영역을 줄 전체로 넓힘 (키보드는 제목 버튼 그대로) */
+.support-table--rowlink tbody tr {
+  position: relative;
+}
+
+.support-table--rowlink .support-table__link::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.support-table--rowlink tbody tr:hover .support-table__link {
+  color: var(--support-plum);
+  text-decoration: underline;
+}
+
 .support-table--inquiry th {
   background: rgba(241, 243, 255, 0.6);
   color: var(--support-ink-muted);
@@ -550,13 +566,18 @@
   text-align: left;
 }
 
+/* 질문 글씨는 답변(14px)과 같은 크기, 펼쳤을 때만 굵게 */
 .support-faq__q-text {
   display: flex;
   align-items: center;
   gap: 16px;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 26px;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 22px;
+}
+
+.support-faq__q[aria-expanded='true'] .support-faq__q-text {
+  font-weight: 600;
 }
 
 .support-faq__q-side {

@@ -82,7 +82,7 @@ function NoticeList({ page, onPage, onSelect }) {
   else {
     body = (
       <>
-        <table className="support-table">
+        <table className="support-table support-table--rowlink">
           <thead>
             <tr>
               <th className="support-table__center">번호</th>
