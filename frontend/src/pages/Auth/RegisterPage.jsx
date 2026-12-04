@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PopupModal from '@/components/common/PopupModal';
 import SearchSelect from '@/components/common/SearchSelect';
+import Select from '@/components/common/Select';
 import { checkNickname, register, sendEmailCode, verifyEmailCode } from '@/api/authApi';
 import { getOptions } from '@/api/optionApi';
 import { GRADES } from '@/constants/grades';
@@ -609,26 +610,19 @@ export default function RegisterPage() {
             <label className="register__label" htmlFor="register-grade">
               학년
             </label>
-            <div className="register__search">
-              <select
-                id="register-grade"
-                className="register__input register__input--full register__select"
-                value={grade}
-                disabled={noSchool}
-                onChange={(e) => {
-                  setGrade(e.target.value);
-                  setSchoolMsg(null);
-                }}
-              >
-                <option value="">학년 선택</option>
-                {GRADES.map((g) => (
-                  <option key={g.value} value={g.value}>
-                    {g.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronIcon />
-            </div>
+            {/* 공통 드롭박스: 목록을 페이지 안에 그려서 사이트 커서가 그대로 보임 */}
+            <Select
+              id="register-grade"
+              className="register__grade"
+              value={grade}
+              disabled={noSchool}
+              placeholder="학년 선택"
+              options={GRADES}
+              onChange={(value) => {
+                setGrade(value);
+                setSchoolMsg(null);
+              }}
+            />
             <FieldMessage message={schoolMsg} />
           </div>
 

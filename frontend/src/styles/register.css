@@ -228,19 +228,39 @@ main:has(> .register-page) {
   background: #f1f3ff;
 }
 
-/* ----- 검색 드롭다운 · 학년 선택 ----- */
+/* ----- 검색 드롭다운 ----- */
 .register__search {
   position: relative;
 }
 
-.register__search .search-select input,
-.register__select {
+.register__search .search-select input {
   padding-right: 56px;
 }
 
-.register__select {
-  appearance: none;
-  cursor: pointer;
+/* 학년 선택 (공통 Select): 다른 입력칸과 같은 크기 · 모양 */
+.register__grade .select__trigger {
+  height: 56px;
+  padding: 0 56px 0 24px;
+  border: 1.5px solid transparent;
+  border-radius: 28px;
+  background: #f1f3ff;
+  color: #454b5a;
+  font-size: 16px;
+}
+
+.register__grade .select__trigger[aria-expanded='true'],
+.register__grade .select__trigger:focus-visible {
+  border-color: var(--color-brand-pink-dark);
+  background: #f1f3ff;
+}
+
+.register__grade .select__placeholder {
+  color: #9aa0b4;
+}
+
+.register__grade .select__chevron {
+  top: 28px;
+  right: 24px;
 }
 
 .register__icon {
