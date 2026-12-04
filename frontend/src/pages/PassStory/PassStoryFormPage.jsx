@@ -6,7 +6,7 @@ import FieldError from '@/components/common/FieldError';
 import Loading from '@/components/common/Loading';
 import SearchSelect from '@/components/common/SearchSelect';
 import HiddenNotice from '@/components/passstory/HiddenNotice';
-import PsSelect from '@/components/passstory/PsSelect';
+import Select from '@/components/common/Select';
 import LeaveModal from '@/pages/PassStory/components/LeaveModal';
 import { ATTEMPT_LABELS, EXAMINEE_BASE_LABELS, PREP_PERIOD_LABELS } from '@/components/passstory/labels';
 import StoryEditor from '@/components/passstory/StoryEditor';
@@ -38,7 +38,7 @@ function CodeSelect({ id, label, value, labels, onChange }) {
       <label htmlFor={id} className="ps-field__label">
         {label}
       </label>
-      <PsSelect
+      <Select
         id={id}
         value={value}
         options={[

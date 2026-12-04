@@ -5,7 +5,7 @@ import { getOptions } from '@/api/optionApi';
 import { getMyProfile, updateMyProfile } from '@/api/userApi';
 import FieldError from '@/components/common/FieldError';
 import SearchSelect from '@/components/common/SearchSelect';
-import PsSelect from '@/components/passstory/PsSelect';
+import Select from '@/components/common/Select';
 import RankBadge from '@/components/passstory/RankBadge';
 import { errorMessage } from '@/components/passstory/utils';
 import { GRADES } from '@/constants/grades';
@@ -286,7 +286,7 @@ export default function ProfileTab() {
                   <label htmlFor="profile-grade" className="mypage-label">
                     학년
                   </label>
-                  <PsSelect
+                  <Select
                     id="profile-grade"
                     value={form.grade}
                     options={[{ value: '', label: '선택' }, ...GRADES]}
