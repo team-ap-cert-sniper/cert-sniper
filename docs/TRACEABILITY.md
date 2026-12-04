@@ -43,7 +43,7 @@
 | CF-03-04 | D-Day 계산 (목표 자격증 조회 응답의 `dday_label`) | 박준성 | VIEW-07 | pages/Planner | GET /api/v1/target-exams | targetexam, examschedule | target_exams |
 | CF-03-09 | 관심 자격증 조회 및 AI 플래너 만들기 | 최기완 | VIEW-11 | pages/MyPage | GET /api/v1/favorites | favorite | favorites |
 | CF-04-01 | 자격증별 메모 | 박준성 | VIEW-07 | pages/Planner | GET · PUT · DELETE /api/v1/target-exams/{id}/memo | memo | memos |
-| CF-04-03 | 작은 캘린더 날짜 선택 (그날의 일정: 일정바 제목 + 그날 세부 일정, 목표 자격증 시험일 표시, 타임라인이 그 주로 이동) | 박준성 | VIEW-07 | pages/Planner, components/planner | GET /api/v1/planner?from=&to= · GET /planner/today | planner | planner_bars, planner_milestones |
+| CF-04-03 | 작은 캘린더 날짜 선택 (그날의 일정: 일정바 제목 + 그날 세부 일정, 목표 자격증 시험일 표시, 개인 일정 → 자격증 순(시험일인 자격증은 맨 위), 타임라인이 그 주로 이동) | 박준성 | VIEW-07 | pages/Planner, components/planner | GET /api/v1/planner?from=&to= · GET /planner/today | planner | planner_bars, planner_milestones |
 | CF-04-04 | 목표 자격증 목록 | 박준성 | VIEW-07 | pages/Planner | GET /api/v1/target-exams | targetexam | target_exams |
 | CF-04-05 | 시험 날짜 표시 | 박준성 | VIEW-07 | pages/Planner | GET /api/v1/target-exams | targetexam | target_exams |
 | CF-04-06 | 시험 잔여기간(D-Day) (`dday_label`) | 박준성 | VIEW-07 | pages/Planner | GET /api/v1/target-exams | targetexam, examschedule | target_exams |
@@ -56,8 +56,8 @@
 | CF-04-13 | AI 일정 렌더링 (직접 만든 일정과 같은 자격증 줄에 함께 표시) | 박준성 | VIEW-07 | pages/Planner | GET /api/v1/planner | planner | planner_bars, planner_milestones |
 | CF-04-14 | 자격증 일정 등록·수정 팝업 (일정명 30자 · 세부 일정 50자, 수정 중 글자 수 표시) | 박준성 | VIEW-07 | pages/Planner | POST /api/v1/planner/bars · PATCH /planner/bars/{id} · POST /planner/bars/{id}/milestones | planner | planner_bars, planner_milestones |
 | CF-04-15 | 당일 일정(마일스톤) | 박준성 | VIEW-07 | pages/Planner | POST /api/v1/planner/bars/{id}/milestones · PATCH · DELETE /planner/milestones/{id} | planner | planner_milestones |
-| CF-04-16 | 일정 개수 제한 (목표 자격증 5개 + 개인 일정 1개, 자격증마다 학습 과목 5개, 같은 자격증 안에서 기간 겹침 금지, 개인 일정은 같은 날 최대 5개까지 겹침 허용) | 박준성 | VIEW-07·08 | pages/Planner, pages/AiPlanner | (목표 자격증·개인 일정 추가 API에서 검사, 409 LIMIT_EXCEEDED. 과목 수·기간 겹침은 화면에서 검사) | planner, targetexam | target_exams, personal_schedules, planner_bars |
-| CF-04-17 | 메모 편집·서식 (팝업 없이 같은 칸에서 편집, 500자 · 30줄 초과 입력 차단, 완료 · 취소 · 자격증 변경 모두 마지막 내용 저장, 서식 단축키 맥 ⌘·윈도우 Ctrl) | 박준성 | VIEW-07 | pages/Planner | PUT · DELETE /api/v1/target-exams/{id}/memo | memo | memos |
+| CF-04-16 | 일정 개수 제한 (목표 자격증 5개 + 개인 일정 1개, 자격증마다 학습 과목 5개, 같은 자격증 안에서 기간 겹침 금지, 개인 일정은 같은 날 최대 5개까지 겹침 허용) | 박준성 | VIEW-07·08 | pages/Planner, pages/AiPlanner | (목표 자격증·개인 일정 추가 API에서 검사, 409 LIMIT_EXCEEDED. 기간 겹침·개인 일정 5개는 화면과 일정바 추가·수정 API 모두 검사(400 VALIDATION_ERROR), 과목 수는 화면에서 검사) | planner, targetexam | target_exams, personal_schedules, planner_bars |
+| CF-04-17 | 메모 편집·서식 (팝업 없이 같은 칸에서 편집, 500자 · 30줄 초과 입력 차단, 완료를 눌러야 저장(저장 알림, 자동 저장 없음), 취소는 사라짐 확인 후 되돌림, 보기 중 삭제(확인), 수정 중 자격증 변경·메뉴 이동은 나가기 안내, 서식 단축키 맥 ⌘·윈도우 Ctrl) | 박준성 | VIEW-07 | pages/Planner | PUT · DELETE /api/v1/target-exams/{id}/memo | memo | memos |
 | CF-04-18 | 개인(일반) 일정 (회원당 1개, 타임라인 맨 위 한 줄, 겹치는 일정바는 위층으로 쌓음(최대 5층, 층마다 연하기를 섞어 구분, 일정 이름은 마우스를 올리면 표시). 개인 일정 삭제 API는 화면에서 사용 안 함, 일정바 삭제로 관리) | 박준성 | VIEW-07 | pages/Planner | POST /api/v1/planner/personal-schedules · PATCH /planner/personal-schedules/{id} | planner | personal_schedules |
 | CF-04-19 | 타임라인·사자성어 표시 | 박준성 | VIEW-07 | pages/Planner | GET /api/v1/daily-idiom | planner | daily_idioms |
 | CF-06-01 | AI 플래너 진입 (새 자격증이면 목표 자격증 5개 제한 검사) | 박준성 | VIEW-08 | pages/AiPlanner | GET /api/v1/target-exams · POST /api/v1/ai-planner | aiplanner, targetexam | target_exams |
