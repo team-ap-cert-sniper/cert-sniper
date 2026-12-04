@@ -15,7 +15,7 @@
   --lavender: #f1f3ff;
   --line: #e4e7f5;
   --rec-loop: 6s; /* 추천 카드 한 바퀴 (카드 1장당 2초) */
-  --plan-loop: 9s; /* AI 플래너 설문 → 만드는 중 → 플래너 한 바퀴 */
+  --plan-loop: 9s; /* AI 플래너 설문 → 플래너 한 바퀴 */
   --story-loop: 9s; /* 합격 후기 등록 → 등급 알림 → 목록 한 바퀴 */
   position: absolute;
   inset: 0;
@@ -111,7 +111,6 @@
 }
 
 .demo .demo-plan__form,
-.demo .demo-plan__loading,
 .demo .demo-plan__top,
 .demo .demo-plan__timeline,
 .demo .demo-story__form,
@@ -340,7 +339,7 @@
 
 /* ───────── ② 플래너 다이어리 (--plan-loop) ─────────
  * 실제 AI 학습 플래너 · 플래너 화면 모양 (라벤더 바탕 + 흰 카드 + 분홍 버튼)
- * 0~35% 설문 입력 · 37~50% 만드는 중 · 52~95% 플래너(일정 바가 차례로 그려짐)
+ * 0~35% 설문 입력 · 37~95% 플래너(일정 바가 차례로 그려짐, 만드는 중 화면 없이 바로 넘어감)
  */
 .demo-plan {
   /* 커서가 누르는 자리 (카드 기준 %, 화살표 끝이 닿도록 1%씩 당김): 입력 칸 · 기초 · 토 · 생성 버튼 */
@@ -479,27 +478,6 @@
   font-weight: 700;
   text-align: center;
   animation: demo-plan-press var(--plan-loop) ease infinite;
-}
-
-.demo-plan__loading {
-  inset: 22cqw 18cqw;
-  align-items: center;
-  justify-content: center;
-  gap: 1.6cqw;
-  text-align: center;
-  opacity: 0;
-  animation: demo-plan-loading var(--plan-loop) ease infinite;
-}
-
-.demo-plan__spinner {
-  width: 7cqw;
-  height: 7cqw;
-  margin-bottom: 1.4cqw;
-  box-sizing: border-box;
-  border: 0.7cqw solid #eef1ff;
-  border-top-color: #775464;
-  border-radius: 50%;
-  animation: demo-spin 0.9s linear infinite;
 }
 
 /* 플래너 화면 (움직임 없을 때는 이 장면만 보임) */
@@ -714,12 +692,6 @@
   animation: demo-plan-ripple var(--plan-loop) ease-out infinite;
 }
 
-@keyframes demo-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 @keyframes demo-plan-form {
   0%,
   34% {
@@ -734,27 +706,12 @@
   }
 }
 
-@keyframes demo-plan-loading {
+@keyframes demo-plan-diary {
   0%,
   35% {
     opacity: 0;
   }
-  38%,
-  49% {
-    opacity: 1;
-  }
-  52%,
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes demo-plan-diary {
-  0%,
-  50% {
-    opacity: 0;
-  }
-  54%,
+  39%,
   94% {
     opacity: 1;
   }
@@ -831,11 +788,11 @@
 
 @keyframes demo-plan-dday {
   0%,
-  56% {
+  43% {
     transform: scale(0.6);
     opacity: 0;
   }
-  62%,
+  49%,
   100% {
     transform: scale(1);
     opacity: 1;
@@ -844,10 +801,10 @@
 
 @keyframes demo-plan-bar1 {
   0%,
-  57% {
+  44% {
     transform: scaleX(0);
   }
-  68%,
+  55%,
   100% {
     transform: scaleX(1);
   }
@@ -855,10 +812,10 @@
 
 @keyframes demo-plan-bar2 {
   0%,
-  63% {
+  50% {
     transform: scaleX(0);
   }
-  74%,
+  61%,
   100% {
     transform: scaleX(1);
   }
@@ -866,11 +823,11 @@
 
 @keyframes demo-plan-dot {
   0%,
-  70% {
+  57% {
     opacity: 0;
     transform: rotate(45deg) scale(0);
   }
-  75%,
+  62%,
   100% {
     opacity: 1;
     transform: rotate(45deg) scale(1);

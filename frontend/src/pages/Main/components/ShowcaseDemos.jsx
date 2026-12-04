@@ -160,12 +160,6 @@ export function PlannerDemo() {
         <span className="demo-plan__submit">AI 학습 플래너 생성하기</span>
       </div>
 
-      <div className="demo-scene demo-plan__loading">
-        <span className="demo-plan__spinner" />
-        <p className="demo-heading">학습 플래너를 만드는 중입니다…</p>
-        <small>AI가 계획을 짜고 있어요</small>
-      </div>
-
       <div className="demo-scene demo-plan__diary">
         <div className="demo-plan__top">
           <div className="demo-plan__top-field">
