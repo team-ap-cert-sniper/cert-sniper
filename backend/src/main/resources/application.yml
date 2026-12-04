@@ -6,6 +6,9 @@ spring:
     import: "optional:file:.env[.properties],optional:file:../.env[.properties]"
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:local}
+  # 로그인은 JWT만 사용: 기본 계정(generated security password)을 만들지 않음
+  autoconfigure:
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
 
   # DB
   datasource:
