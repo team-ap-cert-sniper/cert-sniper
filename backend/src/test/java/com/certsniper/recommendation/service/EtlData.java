@@ -1,9 +1,31 @@
 package com.certsniper.recommendation.service;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import com.certsniper.examschedule.entity.QualificationExamSchedule;
+import com.certsniper.examschedule.repository.QualificationExamScheduleRepository;
+import com.certsniper.examschedule.service.ExamScheduleCatalog;
+import com.certsniper.job.entity.InterestField;
+import com.certsniper.job.entity.JobCategory;
+import com.certsniper.job.repository.InterestFieldRepository;
+import com.certsniper.job.repository.JobCategoryRepository;
 import com.certsniper.qualification.entity.Qualification;
 import com.certsniper.qualification.entity.QualificationStatisticsYearly;
+import com.certsniper.qualification.repository.QualificationRepository;
+import com.certsniper.qualification.repository.QualificationStatisticsYearlyRepository;
+import com.certsniper.qualification.service.QualificationCatalog;
+import com.certsniper.qualification.service.QualificationStatisticsCatalog;
 import com.certsniper.recommendation.entity.MajorQualificationLink;
+import com.certsniper.recommendation.repository.MajorQualificationLinkRepository;
+import com.certsniper.university.entity.College;
+import com.certsniper.university.entity.Major;
+import com.certsniper.university.entity.University;
+import com.certsniper.university.repository.CollegeRepository;
+import com.certsniper.university.repository.MajorRepository;
+import com.certsniper.university.repository.UniversityRepository;
+import com.certsniper.university.service.UniversityCatalog;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.IOException;
@@ -17,10 +39,12 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.springframework.beans.BeanUtils;
+import org.springframework.data.domain.Sort;
 import org.springframework.test.util.ReflectionTestUtils;
 
 /** etl CSV를 DB 적재와 같은 규칙으로 읽은 테스트 데이터 (ID는 CSV 순서대로 1부터) */
@@ -30,15 +54,23 @@ public final class EtlData {
             .orElseThrow(() -> new IllegalStateException("etl 폴더를 찾을 수 없습니다."));
 
     final Map<String, Long> universityIds = new HashMap<>();
-    final Map<Long, String> schoolTypes = new HashMap<>();
     final Map<String, Long> collegeIds = new HashMap<>();
     final Map<String, Long> majorIds = new HashMap<>();
     /** 학부 ID → 소속 학과 ID */
     final Map<Long, List<Long>> collegeMajors = new HashMap<>();
+    private final List<University> universities = new ArrayList<>();
+    private final List<College> colleges = new ArrayList<>();
+    /** 학과 ID → 대학교 ID */
+    private final Map<Long, Long> majorUniversities = new HashMap<>();
+    /** 학과 ID → 소속 학부 ID */
+    private final Map<Long, Long> majorColleges = new HashMap<>();
     /** 종목코드 → 자격증 (종목코드 순) */
     public final Map<String, Qualification> qualifications;
-    /** 학과 ID → 자격증 연결 */
-    final Map<Long, List<MajorQualificationLink>> links;
+    /** 관심 분야(직무분야 대분류)·희망 직무(중분류) 코드 → 이름 */
+    private final Map<String, String> interestFields = new TreeMap<>();
+    private final Map<String, String> jobCategories = new TreeMap<>();
+    /** 학과-자격증 연결 (CSV 순) */
+    private final List<MajorQualificationLink> links;
     /** 종목코드 → 시험일정 (시험일 순) */
     public final Map<String, List<QualificationExamSchedule>> schedules;
     /** 연도별 시험 통계 (CSV 순) */
@@ -48,30 +80,57 @@ public final class EtlData {
         for (Map<String, String> row : csv("schools")) {
             long id = universityIds.size() + 1L;
             universityIds.put(row.get("school_id"), id);
-            schoolTypes.put(id, row.get("school_type"));
+            universities.add(entity(University.class, Map.of("id", id, "name", row.get("school_name"),
+                    "campusName", row.get("campus"), "schoolType", row.get("school_type"))));
         }
-        csv("faculties").forEach(row -> collegeIds.put(row.get("faculty_scope_id"), collegeIds.size() + 1L));
-        csv("majors").forEach(row -> majorIds.put(row.get("major_id"), majorIds.size() + 1L));
-        csv("faculty_majors").forEach(row -> collegeMajors
-                .computeIfAbsent(collegeIds.get(row.get("faculty_scope_id")), id -> new ArrayList<>())
-                .add(majorIds.get(row.get("major_id"))));
-        qualifications = csv("qualifications").stream()
+        for (Map<String, String> row : csv("faculties")) {
+            long id = collegeIds.size() + 1L;
+            collegeIds.put(row.get("faculty_scope_id"), id);
+            colleges.add(entity(College.class, Map.of("id", id, "universityId", universityIds.get(row.get("school_id")),
+                    "name", row.get("faculty_name"))));
+        }
+        for (Map<String, String> row : csv("majors")) {
+            long id = majorIds.size() + 1L;
+            majorIds.put(row.get("major_id"), id);
+            majorUniversities.put(id, universityIds.get(row.get("school_id")));
+        }
+        csv("faculty_majors").forEach(row -> {
+            Long college = collegeIds.get(row.get("faculty_scope_id"));
+            Long major = majorIds.get(row.get("major_id"));
+            collegeMajors.computeIfAbsent(college, id -> new ArrayList<>()).add(major);
+            majorColleges.put(major, college);
+        });
+        List<Map<String, String>> qualificationRows = csv("qualifications");
+        qualifications = qualificationRows.stream()
                 .sorted(Comparator.comparing(row -> row.get("jmcd")))
                 .map(EtlData::qualification)
                 .collect(Collectors.toMap(Qualification::getJmcd, q -> q, (a, b) -> a, LinkedHashMap::new));
-        links = csv("major_qualifications").stream()
-                .map(row -> entity(MajorQualificationLink.class, Map.of(
-                        "majorId", majorIds.get(row.get("major_id")),
-                        "jmcd", row.get("jmcd"),
-                        "linkRank", Short.valueOf(row.get("link_rank")),
-                        "basis", row.get("basis"))))
-                .collect(Collectors.groupingBy(MajorQualificationLink::getMajorId));
+        qualificationRows.forEach(row -> {
+            if (!row.get("obligfldcd").isEmpty()) {
+                interestFields.put(row.get("obligfldcd"), row.get("obligfldnm"));
+            }
+            if (!row.get("mdobligfldcd").isEmpty()) {
+                jobCategories.put(row.get("mdobligfldcd"), row.get("mdobligfldnm"));
+            }
+        });
+        List<Map<String, String>> linkRows = csv("major_qualifications");
+        links = IntStream.range(0, linkRows.size())
+                .mapToObj(i -> entity(MajorQualificationLink.class, Map.of(
+                        "id", i + 1L,
+                        "majorId", majorIds.get(linkRows.get(i).get("major_id")),
+                        "jmcd", linkRows.get(i).get("jmcd"),
+                        "linkRank", Short.valueOf(linkRows.get(i).get("link_rank")),
+                        "basis", linkRows.get(i).get("basis"))))
+                .toList();
         List<Map<String, String>> scheduleRows = csv("exam_schedules");
         schedules = IntStream.range(0, scheduleRows.size())
                 .mapToObj(i -> schedule(i + 1L, scheduleRows.get(i)))
                 .sorted(Comparator.comparing(QualificationExamSchedule::getExamStartDate))
                 .collect(Collectors.groupingBy(QualificationExamSchedule::getJmcd));
-        statistics = csv("pass_rates").stream().map(EtlData::statistic).toList();
+        List<Map<String, String>> statisticRows = csv("pass_rates");
+        statistics = IntStream.range(0, statisticRows.size())
+                .mapToObj(i -> statistic(i + 1L, statisticRows.get(i)))
+                .toList();
     }
 
     public static EtlData get() {
@@ -91,7 +150,63 @@ public final class EtlData {
         }
     }
 
-    static <T> T entity(Class<T> type, Map<String, ?> values) {
+    /* ---------- DB 대신 CSV를 읽는 기준 데이터 캐시 ---------- */
+
+    public QualificationCatalog qualificationCatalog() {
+        QualificationRepository qualificationRepository = mock(QualificationRepository.class);
+        when(qualificationRepository.findAll(any(Sort.class))).thenReturn(List.copyOf(qualifications.values()));
+        InterestFieldRepository interestFieldRepository = mock(InterestFieldRepository.class);
+        when(interestFieldRepository.findAll()).thenReturn(interestFields.entrySet().stream()
+                .map(e -> entity(InterestField.class, Map.of("code", e.getKey(), "name", e.getValue()))).toList());
+        JobCategoryRepository jobCategoryRepository = mock(JobCategoryRepository.class);
+        when(jobCategoryRepository.findAll()).thenReturn(jobCategories.entrySet().stream()
+                .map(e -> entity(JobCategory.class, Map.of("code", e.getKey(), "name", e.getValue()))).toList());
+        return new QualificationCatalog(qualificationRepository, interestFieldRepository, jobCategoryRepository);
+    }
+
+    public QualificationStatisticsCatalog statisticsCatalog() {
+        QualificationStatisticsYearlyRepository repository = mock(QualificationStatisticsYearlyRepository.class);
+        when(repository.findAll(any(Sort.class))).thenReturn(statistics);
+        return new QualificationStatisticsCatalog(repository);
+    }
+
+    public ExamScheduleCatalog scheduleCatalog() {
+        QualificationExamScheduleRepository repository = mock(QualificationExamScheduleRepository.class);
+        when(repository.findAll(any(Sort.class))).thenReturn(schedules.values().stream()
+                .flatMap(List::stream)
+                .sorted(Comparator.comparing(QualificationExamSchedule::getExamStartDate)
+                        .thenComparing(QualificationExamSchedule::getId))
+                .toList());
+        return new ExamScheduleCatalog(repository);
+    }
+
+    MajorLinkCatalog linkCatalog() {
+        MajorQualificationLinkRepository repository = mock(MajorQualificationLinkRepository.class);
+        when(repository.findAll(any(Sort.class))).thenReturn(links);
+        return new MajorLinkCatalog(repository);
+    }
+
+    /** aggregateColleges: 학부 합산 학과 ID → 학부 ID (처음 조회할 때 읽으므로 그 전에 채우면 반영됨) */
+    UniversityCatalog universityCatalog(Map<Long, Long> aggregateColleges) {
+        UniversityRepository universityRepository = mock(UniversityRepository.class);
+        when(universityRepository.findAll(any(Sort.class))).thenReturn(universities);
+        CollegeRepository collegeRepository = mock(CollegeRepository.class);
+        when(collegeRepository.findAll(any(Sort.class))).thenReturn(colleges);
+        MajorRepository majorRepository = mock(MajorRepository.class);
+        when(majorRepository.findAll(any(Sort.class))).thenAnswer(call -> majorIds.values().stream().sorted()
+                .map(id -> {
+                    Map<String, Object> values = new HashMap<>();
+                    values.put("id", id);
+                    values.put("universityId", majorUniversities.get(id));
+                    values.put("collegeId", majorColleges.get(id));
+                    values.put("aggregateCollegeId", aggregateColleges.get(id));
+                    return entity(Major.class, values);
+                })
+                .toList());
+        return new UniversityCatalog(universityRepository, collegeRepository, majorRepository);
+    }
+
+    public static <T> T entity(Class<T> type, Map<String, ?> values) {
         T entity = BeanUtils.instantiateClass(type);
         values.forEach((name, value) -> ReflectionTestUtils.setField(entity, name, value));
         return entity;
@@ -142,8 +257,9 @@ public final class EtlData {
         return entity(QualificationExamSchedule.class, values);
     }
 
-    private static QualificationStatisticsYearly statistic(Map<String, String> row) {
+    private static QualificationStatisticsYearly statistic(long id, Map<String, String> row) {
         Map<String, Object> values = new HashMap<>();
+        values.put("id", id);
         values.put("jmcd", row.get("jmcd"));
         values.put("year", Short.valueOf(row.get("exam_year")));
         values.put("examStage", row.get("exam_stage"));

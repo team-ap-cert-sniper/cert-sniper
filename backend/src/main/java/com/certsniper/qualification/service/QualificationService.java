@@ -2,24 +2,24 @@ package com.certsniper.qualification.service;
 
 import com.certsniper.examschedule.dto.ExamScheduleResponse;
 import com.certsniper.examschedule.service.ExamScheduleService;
+import com.certsniper.global.util.LoadOnce;
 import com.certsniper.qualification.dto.EligibilityResponse;
 import com.certsniper.qualification.dto.PassRateResponse;
 import com.certsniper.qualification.dto.QualificationDetailResponse;
 import com.certsniper.qualification.dto.QualificationDetailResponse.QualificationInfo;
 import com.certsniper.qualification.entity.Qualification;
+import com.certsniper.qualification.entity.QualificationEligibilityRule;
 import com.certsniper.qualification.repository.QualificationEligibilityRuleRepository;
-import com.certsniper.qualification.repository.QualificationStatisticsYearlyRepository;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import lombok.RequiredArgsConstructor;
+import java.util.Map;
+import java.util.stream.Collectors;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /** 자격증 상세 (etl service.qualification_detail과 같은 규칙) */
 @Service
-@RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class QualificationService {
 
     private static final String ELIGIBILITY_SOURCE_URL = "https://www.q-net.or.kr/crf006.do?id=crf00603";
@@ -27,10 +27,22 @@ public class QualificationService {
     private static final String NOT_ACQUIRED = "NOT_ACQUIRED";
 
     private final QualificationCatalog qualificationCatalog;
-    private final QualificationStatisticsYearlyRepository qualificationStatisticsYearlyRepository;
-    private final QualificationEligibilityRuleRepository qualificationEligibilityRuleRepository;
+    private final QualificationStatisticsCatalog statisticsCatalog;
     private final ExamScheduleService examScheduleService;
     private final TrendService trendService;
+    /** 응시 조건 규칙 키 → 조건 (표시 순서) */
+    private final LoadOnce<Map<String, List<QualificationEligibilityRule>>> eligibilityRules;
+
+    public QualificationService(QualificationCatalog qualificationCatalog, QualificationStatisticsCatalog statisticsCatalog,
+            QualificationEligibilityRuleRepository eligibilityRuleRepository, ExamScheduleService examScheduleService,
+            TrendService trendService) {
+        this.qualificationCatalog = qualificationCatalog;
+        this.statisticsCatalog = statisticsCatalog;
+        this.examScheduleService = examScheduleService;
+        this.trendService = trendService;
+        this.eligibilityRules = new LoadOnce<>(() -> eligibilityRuleRepository.findAll(Sort.by("ruleKey", "seq")).stream()
+                .collect(Collectors.groupingBy(QualificationEligibilityRule::getRuleKey)));
+    }
 
     public QualificationDetailResponse getQualificationDetail(String jmcd) {
         Qualification q = qualificationCatalog.get(normalize(jmcd));
@@ -41,8 +53,7 @@ public class QualificationService {
                 .map(ExamScheduleResponse::scheduleId)
                 .findFirst()
                 .orElse(null);
-        List<PassRateResponse> passRates = qualificationStatisticsYearlyRepository
-                .findByJmcdInOrderByIdAsc(List.of(q.getJmcd())).stream()
+        List<PassRateResponse> passRates = statisticsCatalog.byJmcd(q.getJmcd()).stream()
                 .map(PassRateResponse::of)
                 .sorted(Comparator.comparing(PassRateResponse::year)
                         .thenComparingInt(r -> PassRateResponse.stageOrder(r.examStage()))
@@ -88,7 +99,7 @@ public class QualificationService {
 
     private EligibilityResponse eligibility(Qualification q) {
         List<EligibilityResponse.Condition> conditions = q.getEligibilityRuleKey() == null ? List.of()
-                : qualificationEligibilityRuleRepository.findByRuleKeyOrderBySeqAsc(q.getEligibilityRuleKey()).stream()
+                : eligibilityRules.get().getOrDefault(q.getEligibilityRuleKey(), List.of()).stream()
                         .map(r -> new EligibilityResponse.Condition(r.getConditionType(), r.getConditionText()))
                         .toList();
         Boolean required = "Y".equals(q.getEligibilityRequired()) ? Boolean.TRUE

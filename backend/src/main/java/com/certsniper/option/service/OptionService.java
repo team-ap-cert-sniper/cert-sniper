@@ -2,23 +2,15 @@ package com.certsniper.option.service;
 
 import com.certsniper.global.exception.BusinessException;
 import com.certsniper.global.exception.ErrorCode;
-import com.certsniper.job.entity.InterestField;
-import com.certsniper.job.entity.JobCategory;
-import com.certsniper.job.repository.InterestFieldRepository;
-import com.certsniper.job.repository.JobCategoryRepository;
 import com.certsniper.option.dto.OptionItem;
 import com.certsniper.option.dto.OptionResponse;
 import com.certsniper.option.dto.SchoolInfoResponse;
 import com.certsniper.qualification.entity.Qualification;
-import com.certsniper.qualification.repository.QualificationRepository;
-import com.certsniper.qualification.repository.QualificationRepository.FieldCount;
 import com.certsniper.qualification.service.QualificationCatalog;
 import com.certsniper.university.entity.College;
 import com.certsniper.university.entity.Major;
 import com.certsniper.university.entity.University;
-import com.certsniper.university.repository.CollegeRepository;
-import com.certsniper.university.repository.MajorRepository;
-import com.certsniper.university.repository.UniversityRepository;
+import com.certsniper.university.service.UniversityCatalog;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -30,11 +22,9 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class OptionService {
 
     private static final String SCOPE_MAJOR = "MAJOR";
@@ -56,13 +46,8 @@ public class OptionService {
         GRADES.put("NOT_ENROLLED", "비재학");
     }
 
-    private final UniversityRepository universityRepository;
-    private final CollegeRepository collegeRepository;
-    private final MajorRepository majorRepository;
-    private final QualificationRepository qualificationRepository;
+    private final UniversityCatalog universityCatalog;
     private final QualificationCatalog qualificationCatalog;
-    private final InterestFieldRepository interestFieldRepository;
-    private final JobCategoryRepository jobCategoryRepository;
 
     public OptionResponse getOptions(
             String kind,
@@ -78,7 +63,7 @@ public class OptionService {
         if (offset < 0 || limit < 1 || limit > 100) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "offset은 0 이상, limit은 1~100이어야 합니다.");
         }
-        if (universityId != null && !universityRepository.existsById(universityId)) {
+        if (universityId != null && universityCatalog.university(universityId) == null) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "대학교를 다시 확인해 주세요.");
         }
         String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
@@ -107,20 +92,18 @@ public class OptionService {
         if (!GRADES.containsKey(grade)) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, SCHOOL_MESSAGE);
         }
-        if (!universityRepository.existsById(universityId)) {
+        if (universityCatalog.university(universityId) == null) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, SCHOOL_MESSAGE);
         }
         if (collegeId != null) {
-            College college = collegeRepository.findById(collegeId)
-                    .orElseThrow(() -> new BusinessException(ErrorCode.VALIDATION_ERROR, SCHOOL_MESSAGE));
-            if (!college.getUniversityId().equals(universityId)) {
+            College college = universityCatalog.college(collegeId);
+            if (college == null || !college.getUniversityId().equals(universityId)) {
                 throw new BusinessException(ErrorCode.VALIDATION_ERROR, SCHOOL_MESSAGE);
             }
         }
         if (majorId != null) {
-            Major major = majorRepository.findById(majorId)
-                    .orElseThrow(() -> new BusinessException(ErrorCode.VALIDATION_ERROR, SCHOOL_MESSAGE));
-            if (!major.getUniversityId().equals(universityId)) {
+            Major major = universityCatalog.major(majorId);
+            if (major == null || !major.getUniversityId().equals(universityId)) {
                 throw new BusinessException(ErrorCode.VALIDATION_ERROR, SCHOOL_MESSAGE);
             }
             if (collegeId != null && major.getCollegeId() != null && !major.getCollegeId().equals(collegeId)) {
@@ -131,19 +114,19 @@ public class OptionService {
 
     /** user 회원정보: 대학·학부·학과 표시명 */
     public SchoolInfoResponse getSchoolNames(Long universityId, Long collegeId, Long majorId) {
-        String universityName = universityId == null ? null
-                : universityRepository.findById(universityId).map(OptionService::universityLabel).orElse(null);
-        String collegeName = collegeId == null ? null
-                : collegeRepository.findById(collegeId).map(College::getName).orElse(null);
-        String majorName = majorId == null ? null
-                : majorRepository.findById(majorId).map(Major::getName).orElse(null);
+        University university = universityCatalog.university(universityId);
+        College college = universityCatalog.college(collegeId);
+        Major major = universityCatalog.major(majorId);
+        String universityName = university == null ? null : universityLabel(university);
+        String collegeName = college == null ? null : college.getName();
+        String majorName = major == null ? null : major.getName();
         return new SchoolInfoResponse(universityName, collegeName, majorName);
     }
 
     /* ---------- 목록별 조회 ---------- */
 
     private List<OptionItem> universities(String q) {
-        return universityRepository.findAll().stream()
+        return universityCatalog.universities().stream()
                 .filter(u -> contains(u.getName(), q) || contains(u.getCampusName(), q))
                 .sorted(Comparator.comparing(University::getName).thenComparing(University::getCampusName))
                 .map(u -> item(String.valueOf(u.getId()), u.getName(), u.getCampusName(), u.getSchoolType(),
@@ -161,7 +144,7 @@ public class OptionService {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "university_id가 필요합니다.");
         }
         List<Sortable> rows = new ArrayList<>();
-        for (Major m : majorRepository.findByUniversityId(universityId)) {
+        for (Major m : universityCatalog.majorsOfUniversity(universityId)) {
             if (m.getAggregateCollegeId() != null) {
                 rows.add(new Sortable(m.getName(), 0, faculty(m.getAggregateCollegeId(), m.getName(), m.getParentName())));
             } else {
@@ -171,7 +154,7 @@ public class OptionService {
                         m.getParentName(), SCOPE_MAJOR, label)));
             }
         }
-        for (College c : collegeRepository.findByUniversityIdAndIsListItemTrue(universityId)) {
+        for (College c : universityCatalog.listItemColleges(universityId)) {
             rows.add(new Sortable(c.getName(), 0, faculty(c.getId(), c.getName(), null)));
         }
         Predicate<OptionItem> match = i -> contains(i.name(), q) || contains(i.parentName(), q);
@@ -216,16 +199,13 @@ public class OptionService {
     private List<OptionItem> fields(
             String q, String qualgbcd, String interestFieldCode, boolean large, boolean includeEtc) {
         requireQualgbcd(qualgbcd);
-        Function<FieldCount, String> code = large ? FieldCount::getObligfldcd : FieldCount::getMdobligfldcd;
-        Function<FieldCount, String> key = c -> isBlank(code.apply(c)) ? ETC_CODE : code.apply(c);
-        Map<String, Long> counts = qualificationRepository.countByField(isBlank(qualgbcd) ? null : qualgbcd).stream()
-                .filter(c -> large || matchesCode(interestFieldCode, c.getObligfldcd()))
-                .collect(Collectors.groupingBy(key, Collectors.summingLong(FieldCount::getTotal)));
-        Map<String, String> names = large
-                ? interestFieldRepository.findAll().stream()
-                        .collect(Collectors.toMap(InterestField::getCode, InterestField::getName))
-                : jobCategoryRepository.findAll().stream()
-                        .collect(Collectors.toMap(JobCategory::getCode, JobCategory::getName));
+        Function<Qualification, String> code = large ? Qualification::getObligfldcd : Qualification::getMdobligfldcd;
+        Map<String, Long> counts = qualificationCatalog.all().values().stream()
+                .filter(x -> isBlank(qualgbcd) || qualgbcd.equals(x.getQualgbcd()))
+                .filter(x -> large || matchesCode(interestFieldCode, x.getObligfldcd()))
+                .collect(Collectors.groupingBy(x -> isBlank(code.apply(x)) ? ETC_CODE : code.apply(x),
+                        Collectors.counting()));
+        Map<String, String> names = large ? qualificationCatalog.interestFields() : qualificationCatalog.jobCategories();
         List<OptionItem> items = new ArrayList<>(names.entrySet().stream()
                 .filter(e -> counts.containsKey(e.getKey()) && contains(e.getValue(), q))
                 .sorted(Map.Entry.<String, String>comparingByValue().thenComparing(Map.Entry.comparingByKey()))

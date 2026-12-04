@@ -3,13 +3,11 @@ package com.certsniper.examschedule.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import com.certsniper.examschedule.dto.DdayResponse;
 import com.certsniper.examschedule.entity.QualificationExamSchedule;
-import com.certsniper.examschedule.repository.QualificationExamScheduleRepository;
 import com.certsniper.global.exception.BusinessException;
 import com.certsniper.global.exception.ErrorCode;
 import com.certsniper.global.util.DateUtils;
@@ -17,7 +15,6 @@ import com.certsniper.recommendation.service.EtlData;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -43,9 +40,7 @@ class ExamScheduleServiceTest {
         assertThat(matched).hasSize(1);
         QualificationExamSchedule schedule = matched.get(0);
 
-        QualificationExamScheduleRepository repository = mock(QualificationExamScheduleRepository.class);
-        when(repository.findById(schedule.getId())).thenReturn(Optional.of(schedule));
-        ExamScheduleService service = new ExamScheduleService(repository, new DdayCalculator());
+        ExamScheduleService service = new ExamScheduleService(DATA.scheduleCatalog(), new DdayCalculator());
         LocalDate examDate = c.get("exam_date").isNull() ? null : LocalDate.parse(c.get("exam_date").asText());
 
         try (MockedStatic<DateUtils> dates = mockStatic(DateUtils.class, CALLS_REAL_METHODS)) {

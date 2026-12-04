@@ -1,16 +1,15 @@
 package com.certsniper.recommendation.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.Mockito.when;
 
-import com.certsniper.examschedule.repository.QualificationExamScheduleRepository;
+import com.certsniper.examschedule.service.ExamScheduleCatalog;
 import com.certsniper.favorite.repository.FavoriteRepository;
 import com.certsniper.qualification.dto.PassRateResponse;
 import com.certsniper.qualification.entity.Qualification;
 import com.certsniper.qualification.entity.QualificationStatisticsYearly;
-import com.certsniper.qualification.repository.QualificationStatisticsYearlyRepository;
 import com.certsniper.qualification.service.QualificationCatalog;
+import com.certsniper.qualification.service.QualificationStatisticsCatalog;
 import com.certsniper.recommendation.dto.CardInfo.PassRateLatest;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -28,9 +27,9 @@ class RecommendationCardsTest {
     private static final String JMCD = "7650";
 
     @Mock
-    private QualificationExamScheduleRepository scheduleRepository;
+    private ExamScheduleCatalog examScheduleCatalog;
     @Mock
-    private QualificationStatisticsYearlyRepository statisticsRepository;
+    private QualificationStatisticsCatalog statisticsCatalog;
     @Mock
     private QualificationCatalog qualificationCatalog;
     @Mock
@@ -41,7 +40,7 @@ class RecommendationCardsTest {
 
     @Test
     void 카드_합격률은_가장_최근_연도를_단계_순서대로_인원수로_계산한다() {
-        when(statisticsRepository.findByJmcdInOrderByIdAsc(anyCollection())).thenReturn(List.of(
+        when(statisticsCatalog.byJmcd(JMCD)).thenReturn(List.of(
                 statistics(2012, "필기", 100, 10, "10.00"),
                 statistics(2013, "실기", 581, 333, "57.32"),
                 statistics(2013, "필기", 724, 420, "58.01")));

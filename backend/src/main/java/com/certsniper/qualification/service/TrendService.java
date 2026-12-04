@@ -5,12 +5,12 @@ import static com.certsniper.global.util.PercentUtils.percent;
 import com.certsniper.global.exception.BusinessException;
 import com.certsniper.global.exception.ErrorCode;
 import com.certsniper.global.util.DateUtils;
+import com.certsniper.global.util.LoadOnce;
 import com.certsniper.qualification.dto.TrendResponse;
 import com.certsniper.qualification.dto.TrendResponse.TrendItem;
 import com.certsniper.qualification.dto.TrendResponse.YearExaminees;
 import com.certsniper.qualification.entity.Qualification;
 import com.certsniper.qualification.entity.QualificationStatisticsYearly;
-import com.certsniper.qualification.repository.QualificationStatisticsYearlyRepository;
 import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.Comparator;
@@ -20,9 +20,7 @@ import java.util.Map;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 주목받는 자격증 트렌드 (etl service.trends와 같은 규칙).
@@ -30,8 +28,6 @@ import org.springframework.transaction.annotation.Transactional;
  * 기준연도 포함 5개 연도 첫해 대비 증감률이 ±10%를 넘으면 UP/DOWN, 안이면 STEADY, 첫해 자료가 없거나 0명이면 NEW_OR_SHORT_HISTORY.
  */
 @Service
-@RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class TrendService {
 
     /** 1차 시험 단계 (앞에 있을수록 우선) */
@@ -39,8 +35,18 @@ public class TrendService {
     private static final int TREND_YEARS = 5;
     private static final BigDecimal THRESHOLD = BigDecimal.TEN;
 
-    private final QualificationStatisticsYearlyRepository statisticsRepository;
+    private final QualificationStatisticsCatalog statisticsCatalog;
     private final QualificationCatalog qualificationCatalog;
+    /** 종목코드 → 연도 → 그 해 1차 통계 */
+    private final LoadOnce<Map<String, Map<Short, QualificationStatisticsYearly>>> firstStages;
+
+    public TrendService(QualificationStatisticsCatalog statisticsCatalog, QualificationCatalog qualificationCatalog) {
+        this.statisticsCatalog = statisticsCatalog;
+        this.qualificationCatalog = qualificationCatalog;
+        this.firstStages = new LoadOnce<>(() -> firstStages(statisticsCatalog.all().stream()
+                .filter(r -> FIRST_STAGES.contains(r.getExamStage()))
+                .toList()));
+    }
 
     public TrendResponse getTrends(String qualgbcd, String gradeLevel, String interestFieldCode, Short year, int limit) {
         String grade = blankToNull(gradeLevel);
@@ -52,7 +58,7 @@ public class TrendService {
         }
         String basis = baseYear + "년 1차(필기·1차·단일시험) 실제 응시자 수";
 
-        Map<String, Map<Short, QualificationStatisticsYearly>> stats = windowStats(baseYear);
+        Map<String, Map<Short, QualificationStatisticsYearly>> stats = firstStages.get();
         List<Qualification> ranked = ranked(stats, baseYear, q -> qualgbcd.equals(q.getQualgbcd())
                 && (grade == null || grade.equals(q.getGradeLevel()))
                 && (field == null || field.equals(q.getObligfldcd())));
@@ -71,7 +77,7 @@ public class TrendService {
         if (baseYear == null) {
             return null;
         }
-        Map<String, Map<Short, QualificationStatisticsYearly>> stats = windowStats(baseYear);
+        Map<String, Map<Short, QualificationStatisticsYearly>> stats = firstStages.get();
         Map<Short, QualificationStatisticsYearly> own = stats.get(q.getJmcd());
         if (own == null || !own.containsKey(baseYear)) {
             return null;
@@ -80,13 +86,6 @@ public class TrendService {
         int mine = examinees(own.get(baseYear));
         long higher = sameType.stream().filter(x -> examinees(stats.get(x.getJmcd()).get(baseYear)) > mine).count();
         return new DetailTrend(item((int) higher + 1, q, own, baseYear), sameType.size());
-    }
-
-    /** 기준연도 포함 5개 연도의 종목별·연도별 1차 통계 */
-    private Map<String, Map<Short, QualificationStatisticsYearly>> windowStats(short baseYear) {
-        short firstYear = (short) (baseYear - TREND_YEARS + 1);
-        return firstStages(
-                statisticsRepository.findByYearBetweenAndExamStageInOrderByIdAsc(firstYear, baseYear, FIRST_STAGES));
     }
 
     /** 조건에 맞고 기준연도 자료가 있는 종목을 응시자 많은 순 → 종목코드 순으로 */
@@ -101,8 +100,11 @@ public class TrendService {
 
     /** 최근 완결 연도: 올해 이전 중 통계가 있는 마지막 해 (올해는 집계 중) */
     public Short latestYear() {
-        return statisticsRepository.findFirstByYearLessThanOrderByYearDesc((short) DateUtils.today().getYear())
+        int thisYear = DateUtils.today().getYear();
+        return statisticsCatalog.all().stream()
                 .map(QualificationStatisticsYearly::getYear)
+                .filter(y -> y < thisYear)
+                .max(Comparator.naturalOrder())
                 .orElse(null);
     }
 
@@ -111,10 +113,11 @@ public class TrendService {
         if (jmcds.isEmpty() || year == null) {
             return Map.of();
         }
-        return statisticsRepository.findByJmcdInAndYearAndExamStageInOrderByIdAsc(jmcds, year, FIRST_STAGES).stream()
-                .collect(Collectors.toMap(QualificationStatisticsYearly::getJmcd, r -> r, TrendService::firstStage))
-                .entrySet().stream()
-                .collect(Collectors.toMap(Map.Entry::getKey, e -> examinees(e.getValue())));
+        Map<String, Map<Short, QualificationStatisticsYearly>> stats = firstStages.get();
+        return jmcds.stream()
+                .distinct()
+                .filter(jmcd -> stats.getOrDefault(jmcd, Map.of()).containsKey(year))
+                .collect(Collectors.toMap(jmcd -> jmcd, jmcd -> examinees(stats.get(jmcd).get(year))));
     }
 
     private void validate(String qualgbcd, String grade, String field, int limit) {

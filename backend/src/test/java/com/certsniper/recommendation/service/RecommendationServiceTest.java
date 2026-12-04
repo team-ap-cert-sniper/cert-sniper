@@ -2,43 +2,26 @@ package com.certsniper.recommendation.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyCollection;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
-import com.certsniper.examschedule.repository.QualificationExamScheduleRepository;
 import com.certsniper.favorite.repository.FavoriteRepository;
 import com.certsniper.global.exception.BusinessException;
 import com.certsniper.global.exception.ErrorCode;
 import com.certsniper.global.util.DateUtils;
-import com.certsniper.job.repository.InterestFieldRepository;
-import com.certsniper.job.repository.JobCategoryRepository;
 import com.certsniper.option.service.OptionService;
-import com.certsniper.qualification.repository.QualificationRepository;
-import com.certsniper.qualification.repository.QualificationStatisticsYearlyRepository;
 import com.certsniper.qualification.service.QualificationCatalog;
 import com.certsniper.recommendation.dto.RecommendationItem;
 import com.certsniper.recommendation.dto.RecommendationRequest;
 import com.certsniper.recommendation.dto.RecommendationResponse;
-import com.certsniper.recommendation.entity.MajorQualificationLink;
-import com.certsniper.recommendation.repository.MajorQualificationLinkRepository;
-import com.certsniper.university.entity.Major;
-import com.certsniper.university.entity.University;
-import com.certsniper.university.repository.MajorRepository;
-import com.certsniper.university.repository.UniversityRepository;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Collection;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,7 +30,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.MockedStatic;
-import org.springframework.data.domain.Sort;
 
 /** etl service.recommend와 같은 입력에 같은 결과가 나오는지 확인 (DB 대신 etl CSV 사용) */
 class RecommendationServiceTest {
@@ -66,36 +48,11 @@ class RecommendationServiceTest {
 
     @BeforeEach
     void setUp() {
-        QualificationRepository qualificationRepository = mock(QualificationRepository.class);
-        when(qualificationRepository.findAll(any(Sort.class))).thenReturn(List.copyOf(DATA.qualifications.values()));
-        QualificationCatalog catalog = new QualificationCatalog(qualificationRepository,
-                mock(InterestFieldRepository.class), mock(JobCategoryRepository.class));
-
-        UniversityRepository universityRepository = mock(UniversityRepository.class);
-        when(universityRepository.findById(anyLong())).thenAnswer(call -> Optional.of(
-                EtlData.entity(University.class, Map.of("schoolType", DATA.schoolTypes.get(call.<Long>getArgument(0))))));
-
-        MajorRepository majorRepository = mock(MajorRepository.class);
-        when(majorRepository.findById(anyLong())).thenAnswer(call -> Optional.of(major(call.getArgument(0))));
-        when(majorRepository.findByCollegeId(anyLong())).thenAnswer(call ->
-                DATA.collegeMajors.get(call.<Long>getArgument(0)).stream().map(this::major).toList());
-
-        MajorQualificationLinkRepository linkRepository = mock(MajorQualificationLinkRepository.class);
-        when(linkRepository.findByMajorIdInOrderByLinkRankAscIdAsc(anyCollection())).thenAnswer(call ->
-                call.<Collection<Long>>getArgument(0).stream()
-                        .flatMap(id -> DATA.links.getOrDefault(id, List.of()).stream())
-                        .sorted(Comparator.comparing(MajorQualificationLink::getLinkRank))
-                        .toList());
-
-        QualificationExamScheduleRepository scheduleRepository = mock(QualificationExamScheduleRepository.class);
-        when(scheduleRepository.findByJmcdInOrderByExamStartDateAscIdAsc(anyCollection())).thenAnswer(call ->
-                call.<Collection<String>>getArgument(0).stream()
-                        .flatMap(jmcd -> DATA.schedules.getOrDefault(jmcd, List.of()).stream())
-                        .toList());
-
-        recommendationService = new RecommendationService(mock(OptionService.class), catalog, universityRepository,
-                majorRepository, linkRepository, new RecommendationCards(scheduleRepository,
-                        mock(QualificationStatisticsYearlyRepository.class), catalog, mock(FavoriteRepository.class)));
+        QualificationCatalog catalog = DATA.qualificationCatalog();
+        recommendationService = new RecommendationService(mock(OptionService.class), catalog,
+                DATA.universityCatalog(aggregateColleges), DATA.linkCatalog(),
+                new RecommendationCards(DATA.scheduleCatalog(), DATA.statisticsCatalog(), catalog,
+                        mock(FavoriteRepository.class)));
     }
 
     static Stream<Arguments> goldenCases() {
@@ -241,13 +198,6 @@ class RecommendationServiceTest {
             dates.when(DateUtils::today).thenReturn(TODAY);
             return recommendationService.recommend(null, request);
         }
-    }
-
-    private Major major(Long id) {
-        Map<String, Object> values = new HashMap<>();
-        values.put("id", id);
-        values.put("aggregateCollegeId", aggregateColleges.get(id));
-        return EtlData.entity(Major.class, values);
     }
 
     private static List<List<Object>> rows(RecommendationResponse response) {

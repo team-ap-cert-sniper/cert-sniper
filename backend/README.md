@@ -68,6 +68,7 @@
    │  └─ 📄 PageResponse.java         ★ 목록 응답 {items, total, page, size}
    └─ 📁 util/
       ├─ 📄 DateUtils.java            ★ 오늘 날짜(Asia/Seoul), LocalDate 변환                   CF-03-04
+      ├─ 📄 LoadOnce.java             ★ 기준 데이터를 처음 쓸 때 한 번만 읽어 두기 (원격 DB 왕복 줄이기)
       ├─ 📄 PercentUtils.java         ★ 비율(%) 계산                                        CF-01-10, CF-02-04·08
       └─ 📄 HtmlSanitizer.java        ★ 메모·게시글 허용 태그만 남기기 (XSS 방지)               CF-04-17, CF-05-06
 ```
@@ -132,6 +133,8 @@
    └─ 📄 SchoolInfoResponse.java
 
 📁 university/  [이은아]                   대학·학부·전공 (조회 전용, ETL 적재)           CF-01-01·07
+├─ 📁 service/
+│  └─ 📄 UniversityCatalog.java           대학·학부·전공 (처음 조회할 때 한 번만 읽음)
 ├─ 📁 repository/
 │  ├─ 📄 UniversityRepository.java
 │  ├─ 📄 CollegeRepository.java
@@ -156,7 +159,8 @@
 │  ├─ 📄 RecommendationService.java       전공 맞춤 추천(대학교·전공·학년)·최대 5개, 0개면 needs_school_info로 안내 구분  CF-01-05
 │  ├─ 📄 ConditionRecommendationService.java 조건 선택 추천(학교·전공·학년 제외)        CF-01-09
 │  ├─ 📄 ExamWindowRules.java             응시 시점 판정·학년 시작 등급·하위 등급 (etl eligibility.py와 같은 규칙)  CF-01-04
-│  └─ 📄 RecommendationCards.java         카드 정보 (한 줄 소개·최근 합격률·다음 접수·시험일·찜)  CF-01-10
+│  ├─ 📄 RecommendationCards.java         카드 정보 (한 줄 소개·최근 합격률·다음 접수·시험일·찜)  CF-01-10
+│  └─ 📄 MajorLinkCatalog.java            학과-자격증 연결 (처음 조회할 때 한 번만 읽음)
 ├─ 📁 repository/
 │  └─ 📄 MajorQualificationLinkRepository.java
 ├─ 📁 entity/
@@ -175,6 +179,7 @@
 │  └─ 📄 TrendController.java             GET /api/v1/trends
 ├─ 📁 service/
 │  ├─ 📄 QualificationCatalog.java        자격증 613종·직무분야 이름 (처음 조회할 때 한 번만 읽음)
+│  ├─ 📄 QualificationStatisticsCatalog.java 연도별 시험 통계 (처음 조회할 때 한 번만 읽음)
 │  ├─ 📄 QualificationService.java        기본정보·시험과목·응시자격·합격률
 │  └─ 📄 TrendService.java                최근 완결 연도 1차 응시자 순위·5년 증감
 ├─ 📁 repository/
@@ -195,6 +200,7 @@
 ├─ 📁 controller/
 │  └─ 📄 ExamScheduleController.java      GET /api/v1/exam-schedules/{id}/dday
 ├─ 📁 service/
+│  ├─ 📄 ExamScheduleCatalog.java         시험일정 (처음 조회할 때 한 번만 읽음)
 │  ├─ 📄 ExamScheduleService.java         회차 상태(정기·빈자리 접수 포함)·다음 회차
 │  └─ 📄 DdayCalculator.java              D-n · D-Day · 종료 (planner·targetexam도 사용)
 ├─ 📁 repository/
@@ -433,11 +439,11 @@
 | global/security | `UserRepository` (최기완) | 정지·탈퇴 계정 차단 (필터에서 직접 조회) | AUTH-02, ADMIN-07 |
 | user | `RankService.getCurrentRank` (최기완) | 회원정보의 저격 등급 | AUTH-03 |
 | user, report | `QualificationService.getInfo` (이은아) | 보유 자격증·신고내역의 자격증 이름 | AUTH-03, CF-05-13 |
-| option | university · job 리포지토리, `QualificationCatalog.all`, `QualificationRepository.countByField` (이은아) | 선택 목록 | CF-01-01·02·07, CF-02-09 |
+| option | `UniversityCatalog`, `QualificationCatalog.all` · `interestFields` · `jobCategories` (이은아) | 선택 목록 | CF-01-01·02·07, CF-02-09 |
 | recommendation | `OptionService.validateSchoolInfo` (이은아) | 학력 묶음 검증 | CF-01-03 |
-| recommendation | `QualificationCatalog.all` · `owned` · `interestFieldName` · `jobCategoryName`, `TrendService.latestYear` · `firstStageExaminees`, university · qualification · examschedule 리포지토리 (이은아) | 보유 자격 검증, 후보·점수·카드 정보 | CF-01-03~10 |
+| recommendation | `QualificationCatalog.all` · `owned` · `interestFieldName` · `jobCategoryName`, `TrendService.latestYear` · `firstStageExaminees`, `UniversityCatalog`, `ExamScheduleCatalog`, `QualificationStatisticsCatalog` (이은아) | 보유 자격 검증, 후보·점수·카드 정보 | CF-01-03~10 |
 | recommendation | `FavoriteRepository.findByUserId` (최기완) | 카드의 찜 상태 | CF-03-01·02 |
-| qualification | `ExamScheduleService.getSchedules`, job 리포지토리 (이은아) | 상세의 시험일정, 직무분야 이름 | CF-02-01·10 |
+| qualification | `ExamScheduleService.getSchedules`, `QualificationStatisticsCatalog` (이은아) | 상세의 시험일정, 직무분야 이름 | CF-02-01·10 |
 | favorite, passstory, aiplanner | `QualificationService.getInfo` (이은아) | 자격증 이름·등급·한 줄 소개·시험과목 | CF-03-09, CF-05-06, CF-06-02 |
 | targetexam | `QualificationService.getInfo` (이은아) | 종목 확인·자격증 이름 | CF-03-03, CF-04-04·09·10, CF-06-05 |
 | targetexam | `ExamScheduleService.getSchedules`, `DdayCalculator.label` (이은아) | 시험일 회차 선택·D-Day | CF-03-03·04, CF-04-05·06, CF-06-02 |

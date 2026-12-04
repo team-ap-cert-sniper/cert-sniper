@@ -23,11 +23,8 @@ import com.certsniper.recommendation.dto.RecommendationRequest;
 import com.certsniper.recommendation.dto.RecommendationResponse;
 import com.certsniper.recommendation.dto.ScoreBreakdown;
 import com.certsniper.recommendation.entity.MajorQualificationLink;
-import com.certsniper.recommendation.repository.MajorQualificationLinkRepository;
 import com.certsniper.university.entity.Major;
-import com.certsniper.university.entity.University;
-import com.certsniper.university.repository.MajorRepository;
-import com.certsniper.university.repository.UniversityRepository;
+import com.certsniper.university.service.UniversityCatalog;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -36,11 +33,11 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 전공 맞춤 추천 (etl service.recommend와 같은 규칙).
@@ -48,7 +45,6 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class RecommendationService {
 
     static final int RESULT_LIMIT = 5;
@@ -67,9 +63,8 @@ public class RecommendationService {
 
     private final OptionService optionService;
     private final QualificationCatalog qualificationCatalog;
-    private final UniversityRepository universityRepository;
-    private final MajorRepository majorRepository;
-    private final MajorQualificationLinkRepository majorQualificationLinkRepository;
+    private final UniversityCatalog universityCatalog;
+    private final MajorLinkCatalog majorLinkCatalog;
     private final RecommendationCards recommendationCards;
 
     @Value("${app.schema-version}")
@@ -93,16 +88,16 @@ public class RecommendationService {
         }
 
         Long facultyId = request.collegeId() != null ? request.collegeId()
-                : majorRepository.findById(request.majorId()).map(Major::getAggregateCollegeId).orElse(null);
+                : universityCatalog.major(request.majorId()).getAggregateCollegeId();
         List<Long> majorIds = facultyId == null ? List.of(request.majorId())
-                : majorRepository.findByCollegeId(facultyId).stream().map(Major::getId).toList();
+                : universityCatalog.majorsOfCollege(facultyId).stream().map(Major::getId).toList();
         List<Candidate> candidates = candidates(majorIds, facultyId != null);
 
         Set<String> excluded = ExamWindowRules.excluded(owned, catalog.values());
         List<Candidate> kept = candidates.stream().filter(c -> !excluded.contains(c.jmcd())).toList();
 
-        String schoolType = universityRepository.findById(request.universityId())
-                .map(University::getSchoolType).orElse("");
+        String schoolType = Objects.requireNonNullElse(
+                universityCatalog.university(request.universityId()).getSchoolType(), "");
         Profile profile = new Profile(request.grade(), ExamWindowRules.startLevel(schoolType, request.grade()),
                 facultyId == null ? 0 : majorIds.size(), today);
         Map<String, List<QualificationExamSchedule>> schedules =
@@ -149,8 +144,7 @@ public class RecommendationService {
      */
     private List<Candidate> candidates(List<Long> majorIds, boolean faculty) {
         Map<String, Candidate> result = new LinkedHashMap<>();
-        List<MajorQualificationLink> links = majorIds.isEmpty() ? List.of()
-                : majorQualificationLinkRepository.findByMajorIdInOrderByLinkRankAscIdAsc(majorIds);
+        List<MajorQualificationLink> links = majorLinkCatalog.links(majorIds);
         for (MajorQualificationLink link : links) {
             if (faculty) {
                 result.merge(link.getJmcd(), new Candidate(link.getJmcd(), FACULTY_AGGREGATE, 1, link.getLinkRank()),

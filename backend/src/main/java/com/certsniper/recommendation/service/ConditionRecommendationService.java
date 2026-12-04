@@ -4,8 +4,6 @@ import com.certsniper.examschedule.entity.QualificationExamSchedule;
 import com.certsniper.global.exception.BusinessException;
 import com.certsniper.global.exception.ErrorCode;
 import com.certsniper.global.util.DateUtils;
-import com.certsniper.job.repository.InterestFieldRepository;
-import com.certsniper.job.repository.JobCategoryRepository;
 import com.certsniper.qualification.entity.Qualification;
 import com.certsniper.qualification.service.QualificationCatalog;
 import com.certsniper.qualification.service.TrendService;
@@ -25,9 +23,7 @@ import java.util.Map;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 조건 선택 추천 (etl service.recommend_by_condition과 같은 규칙). 대학교·전공·학년은 쓰지 않는다.
@@ -36,12 +32,9 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class ConditionRecommendationService {
 
     private final QualificationCatalog qualificationCatalog;
-    private final InterestFieldRepository interestFieldRepository;
-    private final JobCategoryRepository jobCategoryRepository;
     private final TrendService trendService;
     private final RecommendationCards recommendationCards;
 
@@ -53,8 +46,8 @@ public class ConditionRecommendationService {
 
     public RecommendationResponse recommendByCondition(Long userId, ConditionRecommendationRequest request) {
         LocalDate today = DateUtils.today();
-        Set<String> jobs = codes(request.jobCategoryCodes(), jobCategoryRepository);
-        Set<String> fields = codes(request.interestFieldCodes(), interestFieldRepository);
+        Set<String> jobs = codes(request.jobCategoryCodes(), qualificationCatalog.jobCategories().keySet());
+        Set<String> fields = codes(request.interestFieldCodes(), qualificationCatalog.interestFields().keySet());
         if (jobs.isEmpty() && fields.isEmpty()) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "관심 분야 또는 희망 직무를 하나 이상 선택해 주세요.");
         }
@@ -99,10 +92,10 @@ public class ConditionRecommendationService {
     }
 
     /** 선택 코드 검증: 중복 없음, 목록에 있는 코드 */
-    private static Set<String> codes(List<String> values, JpaRepository<?, String> repository) {
+    private static Set<String> codes(List<String> values, Set<String> known) {
         List<String> codes = values == null ? List.of() : values;
         Set<String> unique = new HashSet<>(codes);
-        if (unique.size() != codes.size() || unique.contains(null) || repository.findAllById(unique).size() != unique.size()) {
+        if (unique.size() != codes.size() || unique.contains(null) || !known.containsAll(unique)) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "관심 분야·희망 직무를 다시 확인해 주세요.");
         }
         return unique;

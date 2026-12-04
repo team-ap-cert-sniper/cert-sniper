@@ -2,15 +2,15 @@ package com.certsniper.recommendation.service;
 
 import com.certsniper.examschedule.dto.ExamScheduleResponse;
 import com.certsniper.examschedule.entity.QualificationExamSchedule;
-import com.certsniper.examschedule.repository.QualificationExamScheduleRepository;
+import com.certsniper.examschedule.service.ExamScheduleCatalog;
 import com.certsniper.favorite.entity.Favorite;
 import com.certsniper.favorite.repository.FavoriteRepository;
 import com.certsniper.global.util.PercentUtils;
 import com.certsniper.qualification.dto.PassRateResponse;
 import com.certsniper.qualification.entity.Qualification;
 import com.certsniper.qualification.entity.QualificationStatisticsYearly;
-import com.certsniper.qualification.repository.QualificationStatisticsYearlyRepository;
 import com.certsniper.qualification.service.QualificationCatalog;
+import com.certsniper.qualification.service.QualificationStatisticsCatalog;
 import com.certsniper.recommendation.dto.CardInfo;
 import com.certsniper.recommendation.dto.CardInfo.PassRateLatest;
 import com.certsniper.recommendation.dto.ScoreBreakdown;
@@ -29,16 +29,14 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 class RecommendationCards {
 
-    private final QualificationExamScheduleRepository scheduleRepository;
-    private final QualificationStatisticsYearlyRepository statisticsRepository;
+    private final ExamScheduleCatalog examScheduleCatalog;
+    private final QualificationStatisticsCatalog statisticsCatalog;
     private final QualificationCatalog qualificationCatalog;
     private final FavoriteRepository favoriteRepository;
 
     /** 종목코드 → 시험일정 (시험일 순) */
     Map<String, List<QualificationExamSchedule>> schedules(Collection<String> jmcds) {
-        return jmcds.isEmpty() ? Map.of()
-                : scheduleRepository.findByJmcdInOrderByExamStartDateAscIdAsc(jmcds).stream()
-                        .collect(Collectors.groupingBy(QualificationExamSchedule::getJmcd));
+        return examScheduleCatalog.byJmcds(jmcds);
     }
 
     /** 기준일 이후 남은 시험 점수 (없으면 null) */
@@ -62,9 +60,6 @@ class RecommendationCards {
         if (qualifications.isEmpty()) {
             return Map.of();
         }
-        Map<String, List<QualificationStatisticsYearly>> stats = statisticsRepository
-                .findByJmcdInOrderByIdAsc(qualifications.stream().map(Qualification::getJmcd).toList()).stream()
-                .collect(Collectors.groupingBy(QualificationStatisticsYearly::getJmcd));
         return qualifications.stream().collect(Collectors.toMap(Qualification::getJmcd, q -> {
             List<ExamScheduleResponse> active = schedules.getOrDefault(q.getJmcd(), List.of()).stream()
                     .map(s -> ExamScheduleResponse.of(s, today))
@@ -77,7 +72,7 @@ class RecommendationCards {
             return new CardInfo(q.getQualgbcd(), QualificationCatalog.qualgbnm(q.getQualgbcd()), q.getGradeLevel(),
                     qualificationCatalog.jobCategoryName(q.getMdobligfldcd()),
                     qualificationCatalog.interestFieldName(q.getObligfldcd()), q.getSummary(),
-                    passRateLatest(stats.getOrDefault(q.getJmcd(), List.of())),
+                    passRateLatest(statisticsCatalog.byJmcd(q.getJmcd())),
                     nextRegistration, active.isEmpty() ? null : active.get(0));
         }));
     }
