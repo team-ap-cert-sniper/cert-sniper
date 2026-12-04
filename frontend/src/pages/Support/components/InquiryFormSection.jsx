@@ -3,10 +3,10 @@ import { useBlocker, useSearchParams } from 'react-router-dom';
 import { createInquiry } from '@/api/supportApi';
 import AlertModal from '@/components/common/AlertModal';
 import FieldError from '@/components/common/FieldError';
+import Select from '@/components/common/Select';
 import { INQUIRY_TYPES } from '@/constants/inquiry';
 import LeaveConfirmModal from '@/pages/Support/components/LeaveConfirmModal';
 import { PageHead } from '@/pages/Support/components/SupportParts';
-import SupportSelect from '@/pages/Support/components/SupportSelect';
 import { errorMessage } from '@/pages/Support/supportShared';
 import iconGuide from '@/pages/Support/assets/form-guide.svg';
 import iconSend from '@/pages/Support/assets/send.svg';
@@ -107,7 +107,7 @@ export default function InquiryFormSection() {
         <form className="support-form" onSubmit={submit} noValidate>
           <div className="support-field">
             <FieldLabel htmlFor="inquiry-type" label="문의 유형" hint="필수 선택" />
-            <SupportSelect
+            <Select
               id="inquiry-type"
               value={form.inquiryType}
               options={INQUIRY_TYPES}

@@ -19,7 +19,7 @@ import {
   SKELETON_COL,
   toOptions,
 } from '@/pages/Admin/adminShared';
-import AdminSelect from '@/pages/Admin/components/AdminSelect';
+import Select from '@/components/common/Select';
 import { formatDate } from '@/utils/date';
 import { AdminDetailSkeleton, AdminTableSkeleton } from '@/pages/Admin/components/AdminSkeleton';
 
@@ -110,9 +110,9 @@ function SearchForm({ keyword, status, onSearch }) {
         <label htmlFor="user-status" className="admin-field__label">
           상태
         </label>
-        <AdminSelect id="user-status" value={s} options={STATUS_OPTIONS} onChange={setS} />
+        <Select id="user-status" value={s} options={STATUS_OPTIONS} onChange={setS} />
       </div>
-      <button type="submit" className="admin-btn admin-btn--plum">
+      <button type="submit" className="admin-btn admin-btn--primary">
         검색
       </button>
     </form>
@@ -402,7 +402,7 @@ function CorrectionForm({ user, onDone }) {
           <label htmlFor="correct-grade" className="admin-field__label">
             학년
           </label>
-          <AdminSelect
+          <Select
             id="correct-grade"
             value={form.grade}
             options={GRADE_OPTIONS}
@@ -487,7 +487,7 @@ function SuspendForm({ user, onDone }) {
           <label htmlFor="suspend-period" className="admin-field__label">
             기간
           </label>
-          <AdminSelect id="suspend-period" value={period} options={PERIOD_OPTIONS} onChange={setPeriod} />
+          <Select id="suspend-period" value={period} options={PERIOD_OPTIONS} onChange={setPeriod} />
         </div>
         {period === 'custom' && (
           <div className="admin-field">
@@ -562,7 +562,7 @@ function UnsuspendButton({ userId, onDone }) {
         </p>
       )}
       <div className="admin-actions">
-        <button type="button" className="admin-btn admin-btn--plum" onClick={() => setConfirming(true)}>
+        <button type="button" className="admin-btn admin-btn--primary" onClick={() => setConfirming(true)}>
           정지 해제
         </button>
       </div>

@@ -79,13 +79,13 @@ export function AdminFormSkeleton() {
         {[0, 1].map((i) => (
           <div key={i} className="admin-skeleton__block">
             <Skeleton width={48} height={14} />
-            <Skeleton height={40} radius={4} />
+            <Skeleton height={40} radius={10} />
           </div>
         ))}
       </div>
       <div className="admin-skeleton__block">
         <Skeleton width={48} height={14} />
-        <Skeleton height={320} radius={4} />
+        <Skeleton height={320} radius={10} />
       </div>
     </SkeletonGroup>
   );
@@ -102,7 +102,7 @@ export function DashboardSkeleton() {
             <div key={i} className="admin-card admin-dash__todo">
               <div className="admin-dash__todo-head">
                 <Skeleton width={72} height={16} />
-                <Skeleton width={72} height={24} radius={12} />
+                <Skeleton width={72} height={26} radius={13} />
               </div>
               <Skeleton width={64} height={40} />
               <div className="admin-dash__todo-foot">
@@ -142,7 +142,7 @@ export function DashboardSkeleton() {
                     <Skeleton width={180} height={16} />
                     <Skeleton width={120} height={12} />
                   </div>
-                  <Skeleton width={64} height={24} radius={12} />
+                  <Skeleton width={64} height={26} radius={13} />
                 </div>
               ))}
             </div>

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useBlocker, useSearchParams } from 'react-router-dom';
 import { createNotice, deleteNotice, updateNotice } from '@/api/adminApi';
 import { getNotice, getNotices } from '@/api/supportApi';
 import AlertModal from '@/components/common/AlertModal';
@@ -8,8 +8,9 @@ import EmptyState from '@/components/common/EmptyState';
 import FieldError from '@/components/common/FieldError';
 import Pagination from '@/components/common/Pagination';
 import NoticeEditor from '@/pages/Admin/components/NoticeEditor';
+import NoticeLeaveModal from '@/pages/Admin/components/NoticeLeaveModal';
 import { ADMIN_PAGE_SIZE, errorMessage, parsePage, SKELETON_COL, toOptions } from '@/pages/Admin/adminShared';
-import AdminSelect from '@/pages/Admin/components/AdminSelect';
+import Select from '@/components/common/Select';
 import { NOTICE_TYPE_LABELS } from '@/pages/Support/supportShared';
 import { formatDate } from '@/utils/date';
 import { AdminFormSkeleton, AdminTableSkeleton } from '@/pages/Admin/components/AdminSkeleton';
@@ -27,7 +28,7 @@ const NOTICE_COLUMNS = [
   SKELETON_COL.pill('유형', 44),
   SKELETON_COL.text('제목', 240),
   SKELETON_COL.date('작성일', 72),
-  { label: '관리', cell: 'admin-table__actions', width: 104, height: 30, radius: 4 },
+  { label: '관리', cell: 'admin-table__actions', width: 104, height: 32, radius: 10 },
 ];
 
 export default function AdminNoticePage() {
@@ -207,16 +208,21 @@ function NoticeList({ page, onPage, onEdit, onDeleted }) {
 function NoticeForm({ noticeId, onCancel, onSaved }) {
   const editing = Boolean(noticeId);
   const [form, setForm] = useState(editing ? null : EMPTY_FORM);
+  const [original, setOriginal] = useState(editing ? null : EMPTY_FORM);
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const saved = useRef(false);
 
   useEffect(() => {
     if (!editing) return undefined;
     let ignore = false;
     getNotice(noticeId)
       .then((n) => {
-        if (!ignore) setForm({ noticeType: n.notice_type, title: n.title, content: n.content, contentText: n.content });
+        if (ignore) return;
+        const loaded = { noticeType: n.notice_type, title: n.title, content: n.content, contentText: n.content };
+        setForm(loaded);
+        setOriginal(loaded);
       })
       .catch((e) => {
         if (!ignore) setSubmitError(errorMessage(e, '공지사항을 찾을 수 없습니다.'));
@@ -225,6 +231,28 @@ function NoticeForm({ noticeId, onCancel, onSaved }) {
       ignore = true;
     };
   }, [editing, noticeId]);
+
+  // 등록은 입력한 게 있으면, 수정은 불러온 내용과 달라졌으면 다른 메뉴·목록으로 갈 때 확인 팝업
+  // 저장 후 목록으로 갈 때는 띄우지 않음
+  const dirty =
+    Boolean(form && original) &&
+    (editing
+      ? form.noticeType !== original.noticeType || form.title !== original.title || form.content !== original.content
+      : form.noticeType !== original.noticeType || Boolean(form.title.trim() || form.contentText.trim()));
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      dirty &&
+      !saved.current &&
+      (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search),
+  );
+
+  // 새로고침·탭 닫기는 브라우저 기본 확인창 (문구는 브라우저가 정함)
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const warn = (e) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
 
   if (!form) {
     return submitError ? (
@@ -264,6 +292,7 @@ function NoticeForm({ noticeId, onCancel, onSaved }) {
     try {
       if (editing) await updateNotice(noticeId, request);
       else await createNotice(request);
+      saved.current = true;
       onSaved();
     } catch (err) {
       setSubmitError(errorMessage(err));
@@ -279,7 +308,7 @@ function NoticeForm({ noticeId, onCancel, onSaved }) {
           <label htmlFor="notice-type" className="admin-field__label">
             유형
           </label>
-          <AdminSelect
+          <Select
             id="notice-type"
             value={form.noticeType}
             options={TYPE_OPTIONS}
@@ -331,6 +360,9 @@ function NoticeForm({ noticeId, onCancel, onSaved }) {
           {editing ? '수정 저장' : '등록'}
         </button>
       </div>
+      {blocker.state === 'blocked' && (
+        <NoticeLeaveModal onLeave={() => blocker.proceed()} onStay={() => blocker.reset()} />
+      )}
     </form>
   );
 }

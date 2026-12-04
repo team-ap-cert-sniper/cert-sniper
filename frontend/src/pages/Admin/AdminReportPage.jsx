@@ -155,7 +155,7 @@ export default function AdminReportPage() {
 }
 
 // 신고 처리 상태: 검토 대기(빨강) · 숨김 확정(자주) · 기각(회색)
-const REPORT_PILL = { PENDING: 'admin-pill--waiting', CONFIRMED: 'admin-pill--plum' };
+const REPORT_PILL = { PENDING: 'admin-pill--waiting', CONFIRMED: 'admin-pill--done' };
 
 export function ReportStatusPill({ status }) {
   return <span className={`admin-pill ${REPORT_PILL[status] ?? ''}`}>{REPORT_STATUS[status] ?? status}</span>;
@@ -360,7 +360,7 @@ function ReviewDetail({ selected, onBack, onAction }) {
               <button
                 key={action}
                 type="button"
-                className={`admin-btn${action === 'CONFIRM_HIDE' ? ' admin-btn--danger' : ' admin-btn--plum'}`}
+                className={`admin-btn${action === 'CONFIRM_HIDE' ? ' admin-btn--danger' : ' admin-btn--primary'}`}
                 onClick={() => onAction({ kind, id: targetId, action, title })}
               >
                 {label}
@@ -431,7 +431,7 @@ function ActionForm({ target, onCancel, onDone }) {
           </button>
           <button
             type="submit"
-            className={`admin-btn${target.action === 'CONFIRM_HIDE' ? ' admin-btn--danger' : ' admin-btn--plum'}`}
+            className={`admin-btn${target.action === 'CONFIRM_HIDE' ? ' admin-btn--danger' : ' admin-btn--primary'}`}
             disabled={submitting}
           >
             {action.label}

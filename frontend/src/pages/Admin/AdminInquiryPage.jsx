@@ -14,7 +14,7 @@ import {
   SKELETON_COL,
   toOptions,
 } from '@/pages/Admin/adminShared';
-import AdminSelect from '@/pages/Admin/components/AdminSelect';
+import Select from '@/components/common/Select';
 import { inquiryTypeLabel } from '@/pages/Support/supportShared';
 import { AdminDetailSkeleton, AdminTableSkeleton } from '@/pages/Admin/components/AdminSkeleton';
 
@@ -60,7 +60,7 @@ export default function AdminInquiryPage() {
           <label htmlFor="inquiry-status" className="admin-field__label">
             상태
           </label>
-          <AdminSelect
+          <Select
             id="inquiry-status"
             value={status}
             options={STATUS_OPTIONS}

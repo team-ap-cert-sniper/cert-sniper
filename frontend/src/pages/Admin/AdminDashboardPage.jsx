@@ -158,7 +158,7 @@ function TodoCard({ card, count }) {
       </span>
       <div className="admin-dash__todo-foot">
         {alert ? (
-          <Link to={card.actionTo} className="admin-btn admin-btn--plum">
+          <Link to={card.actionTo} className="admin-btn admin-btn--primary">
             {card.actionLabel}
           </Link>
         ) : (

@@ -50,12 +50,12 @@ export function daysLater(days, from = new Date()) {
 export const SKELETON_COL = {
   id: (label = 'ID') => ({ label, cell: 'admin-table__num', width: 24 }),
   text: (label, width = 120) => ({ label, cell: 'admin-table__nowrap', width }),
-  pill: (label, width = 56) => ({ label, width, height: 24, radius: 12 }),
+  pill: (label, width = 56) => ({ label, width, height: 26, radius: 13 }),
   date: (label, width = 104) => ({ label, cell: 'admin-table__date', width, height: 12 }),
   preview: (label = '미리보기') => ({ label, cell: 'admin-table__preview', width: 240, height: 12 }),
 };
 
-// 드롭박스(AdminSelect) 항목: { 값: 이름 } → [{ value, label }]. all을 주면 맨 앞에 빈 값("전체" 등) 추가
+// 드롭박스(공통 Select) 항목: { 값: 이름 } → [{ value, label }]. all을 주면 맨 앞에 빈 값("전체" 등) 추가
 export const toOptions = (labels, all) => [
   ...(all ? [{ value: '', label: all }] : []),
   ...Object.entries(labels).map(([value, label]) => ({ value, label })),

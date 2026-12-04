@@ -13,7 +13,7 @@ import {
   SKELETON_COL,
   toOptions,
 } from '@/pages/Admin/adminShared';
-import AdminSelect from '@/pages/Admin/components/AdminSelect';
+import Select from '@/components/common/Select';
 import StoryDetail, { StoryStatusPill } from '@/pages/Admin/components/StoryDetail';
 import { AdminTableSkeleton } from '@/pages/Admin/components/AdminSkeleton';
 
@@ -66,7 +66,7 @@ export default function AdminPassStoryPage() {
             story.status === 'REVIEW_PENDING' && (
               <div className="admin-actions admin-actions--between">
                 <p className="admin-note">작성자가 고친 뒤 재검토를 기다리는 글입니다.</p>
-                <Link to="/admin/reports" className="admin-btn admin-btn--plum">
+                <Link to="/admin/reports" className="admin-btn admin-btn--primary">
                   신고 관리에서 처리
                 </Link>
               </div>
@@ -125,9 +125,9 @@ function SearchForm({ nickname, status, onSearch }) {
         <label htmlFor="story-status" className="admin-field__label">
           상태
         </label>
-        <AdminSelect id="story-status" value={s} options={STATUS_OPTIONS} onChange={setS} />
+        <Select id="story-status" value={s} options={STATUS_OPTIONS} onChange={setS} />
       </div>
-      <button type="submit" className="admin-btn admin-btn--plum">
+      <button type="submit" className="admin-btn admin-btn--primary">
         검색
       </button>
     </form>
