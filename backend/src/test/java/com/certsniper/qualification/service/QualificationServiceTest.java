@@ -7,7 +7,6 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import com.certsniper.examschedule.dto.ExamScheduleResponse;
-import com.certsniper.examschedule.service.DdayCalculator;
 import com.certsniper.examschedule.service.ExamScheduleService;
 import com.certsniper.global.util.DateUtils;
 import com.certsniper.qualification.dto.QualificationDetailResponse;
@@ -41,7 +40,7 @@ class QualificationServiceTest {
         QualificationStatisticsCatalog statisticsCatalog = DATA.statisticsCatalog();
         qualificationService = new QualificationService(catalog, statisticsCatalog,
                 mock(QualificationEligibilityRuleRepository.class),
-                new ExamScheduleService(DATA.scheduleCatalog(), new DdayCalculator()),
+                new ExamScheduleService(DATA.scheduleCatalog()),
                 new TrendService(statisticsCatalog, catalog));
     }
 

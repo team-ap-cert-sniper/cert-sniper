@@ -1,4 +1,4 @@
-"""추천·선택목록·자격증 상세·D-Day. 모든 반환값은 json.dumps 가능한 dict다."""
+"""추천·선택목록·자격증 상세·트렌드·오늘의 사자성어. 모든 반환값은 json.dumps 가능한 dict다."""
 from __future__ import annotations
 import json
 from decimal import Decimal, ROUND_HALF_UP
@@ -21,7 +21,7 @@ class ValidationError(ValueError):
 
 
 class NotFoundError(ValidationError):
-    """없는 종목코드·시험 회차. 백엔드에서는 HTTP 404 NOT_FOUND 로 매핑한다."""
+    """없는 종목코드. 백엔드에서는 HTTP 404 NOT_FOUND 로 매핑한다."""
 
 
 IDIOM_CYCLE_START = date(2026, 1, 1)   # 사자성어 순환 기준일: 이날이 1번
@@ -549,23 +549,3 @@ class JeogyeokjeungService:
         r = items[index]
         return {'date': current.isoformat(), 'display_order': int(r['display_order']), 'idiom': r['idiom'],
                 'hanja': r['hanja'], 'meaning': r['meaning'], 'cycle_days': len(items)}
-
-    # ---------- D-Day ----------
-    def dday(self, schedule_id: str, today: str | None = None, exam_date: str | None = None) -> dict:
-        code, _, idx = str(schedule_id).partition(':')
-        rows = self.db.schedules.get(code, [])
-        if not idx.isdigit() or int(idx) >= len(rows):
-            raise NotFoundError('schedule_id 는 qualification_detail 의 schedules_2026[].schedule_id 값이어야 함')
-        r = rows[int(idx)]
-        start, end = date.fromisoformat(r['exam_start_date']), date.fromisoformat(r['exam_end_date'])
-        if not exam_date and start != end:
-            raise ValidationError('시험 기간이 여러 날이면 실제 응시일(exam_date)을 지정해야 함')
-        chosen = date.fromisoformat(exam_date) if exam_date else start
-        if not start <= chosen <= end:
-            raise ValidationError('응시일이 시험 기간 밖')
-        current = date.fromisoformat(today) if today else date.today()
-        days = (chosen - current).days
-        return {'schedule_id': schedule_id, 'jmcd': code, 'exam_stage': r['exam_stage'], 'exam_date': chosen.isoformat(),
-                'today': current.isoformat(), 'days_remaining': days,
-                'label': f'D-{days}' if days > 0 else 'D-Day' if days == 0 else '종료',
-                'state': 'UPCOMING' if days > 0 else 'TODAY' if days == 0 else 'ENDED'}

@@ -196,9 +196,7 @@
    ├─ 📄 PassRateResponse.java
    └─ 📄 TrendResponse.java
 
-📁 examschedule/  [이은아]                 시험일정·회차 상태·D-Day                        CF-02-10, CF-03-04
-├─ 📁 controller/
-│  └─ 📄 ExamScheduleController.java      GET /api/v1/exam-schedules/{id}/dday
+📁 examschedule/  [이은아]                 시험일정·회차 상태·D-Day 계산                   CF-02-10, CF-03-04
 ├─ 📁 service/
 │  ├─ 📄 ExamScheduleCatalog.java         시험일정 (처음 조회할 때 한 번만 읽음)
 │  ├─ 📄 ExamScheduleService.java         회차 상태(정기·빈자리 접수 포함)·다음 회차
@@ -208,8 +206,7 @@
 ├─ 📁 entity/
 │  └─ 📄 QualificationExamSchedule.java   qualification_exam_schedules (정기·빈자리 접수)
 └─ 📁 dto/
-   ├─ 📄 ExamScheduleResponse.java
-   └─ 📄 DdayResponse.java
+   └─ 📄 ExamScheduleResponse.java
 ```
 
 ### 4. 기능 패키지 (개인화 · 저격왕 · 고객센터 · 관리자)
@@ -476,7 +473,7 @@
 | 클래스 | 대문자로 시작, 역할을 뒤에 붙임 | `PassStoryController`, `PassStoryService` |
 | 엔티티 | 테이블 이름의 단수형 | `pass_stories` → `PassStory` |
 | DTO | 요청 `~Request`, 응답 `~Response` | `RegisterRequest`, `RecommendationResponse` |
-| API 경로 | `/api/v1/` + 복수형 소문자, 단어 사이 `-` | `/api/v1/pass-stories`, `/api/v1/exam-schedules` |
+| API 경로 | `/api/v1/` + 복수형 소문자, 단어 사이 `-` | `/api/v1/pass-stories`, `/api/v1/target-exams` |
 
 ## 뼈대 사용법
 

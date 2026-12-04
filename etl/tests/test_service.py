@@ -132,18 +132,6 @@ class Service(unittest.TestCase):
             self.assertEqual([st['exam_status'], st['registration_status'], st['dday_label']],
                              [c['exam_status'], c['registration_status'], c['dday_label']], c)
 
-    def test_golden_dday(self):
-        g = json.loads((ROOT / 'tests/golden_dday.json').read_text(encoding='utf-8'))
-        for c in g['cases']:
-            i, = [i for i, x in enumerate(self.s.db.schedules[c['jmcd']])
-                  if (x['exam_round'], x['exam_stage']) == (c['exam_round'], c['exam_stage'])]
-            if 'error' in c:
-                with self.assertRaises(ValidationError, msg=str(c)):
-                    self.s.dday(f"{c['jmcd']}:{i}", today=c['today'], exam_date=c['exam_date'])
-                continue
-            d = self.s.dday(f"{c['jmcd']}:{i}", today=c['today'], exam_date=c['exam_date'])
-            self.assertEqual([d['days_remaining'], d['label'], d['state']], [c['days_remaining'], c['label'], c['state']], c)
-
     def test_golden_qualification_details(self):
         g = json.loads((ROOT / 'tests/golden_qualification_details.json').read_text(encoding='utf-8'))
         for c in g['cases']:
@@ -162,9 +150,8 @@ class Service(unittest.TestCase):
             }, {k: v for k, v in c.items() if k not in ('jmcd', 'today')}, (c['jmcd'], c['today']))
 
     def test_not_found(self):
-        for call in (lambda: self.s.qualification_detail('9999'), lambda: self.s.dday('1320:999')):
-            with self.assertRaises(NotFoundError):
-                call()
+        with self.assertRaises(NotFoundError):
+            self.s.qualification_detail('9999')
 
     def test_validation_errors(self):
         bad = [dict(EXAMPLE, grade='7'), dict(EXAMPLE, unknown=1), dict(EXAMPLE, major_id='nope'),
@@ -256,8 +243,6 @@ class Service(unittest.TestCase):
         early = self.s.qualification_detail('1320', today='2026-01-01')
         self.assertEqual(early['schedules_2026'][0]['dday_label'], 'D-29')
         self.assertEqual(early['schedules_2026'][0]['registration_status'], 'NOT_OPEN')
-        past = self.s.dday(d['schedules_2026'][-1]['schedule_id'], today='2026-11-11', exam_date='2026-01-30')   # 맨 뒤 = 가장 오래된 1회 필기
-        self.assertEqual((past['label'], past['state']), ('종료', 'ENDED'))
 
     def test_trends_match_official_yearbook(self):
         # 2026 국가기술자격 통계연보(2025년 기준) 응시 상위 종목과 수치 일치(컴퓨터활용능력은 대한상의 시행이라 613 밖)
@@ -337,19 +322,13 @@ class Service(unittest.TestCase):
         with self.assertRaises(ValidationError):
             self.s.options('universities', limit=101)
 
-    def test_qualification_detail_and_dday(self):
+    def test_qualification_detail(self):
         d = self.s.qualification_detail('QNET:1320')
         self.assertEqual(d['qualification']['jmfldnm'], '정보처리기사')
         self.assertEqual(d['schedule_status'], 'AVAILABLE')
         self.assertTrue(all(r['examinees'] > 0 for r in d['pass_rates']))
-        sid = d['schedules_2026'][0]['schedule_id']
-        s = d['schedules_2026'][0]
-        r = self.s.dday(sid, today='2026-01-01', exam_date=s['exam_start_date'])
-        self.assertTrue(r['label'].startswith('D-'))
         with self.assertRaises(ValidationError):
             self.s.qualification_detail('0000')
-        with self.assertRaises(ValidationError):
-            self.s.dday('1320:9999')
 
     def test_exam_window_rules(self):
         q = lambda name, series, gb='국가기술자격': {'name': name, 'seriesnm': series, 'qualgbnm': gb}

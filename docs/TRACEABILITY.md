@@ -40,13 +40,13 @@
 | CF-03-01 | 찜 등록 | 이은아 | VIEW-05 | pages/Recommend | POST /api/v1/favorites/{jmcd} | favorite | favorites |
 | CF-03-02 | 찜 해제 | 이은아 · 최기완 | VIEW-05·11 | pages/Recommend, pages/MyPage | DELETE /api/v1/favorites/{jmcd} | favorite | favorites |
 | CF-03-03 | 목표 시험일 설정 | 박준성 | VIEW-07·08 | pages/Planner, pages/AiPlanner | POST /api/v1/target-exams · PATCH /target-exams/{id} | targetexam, examschedule | qualification_exam_schedules, target_exams |
-| CF-03-04 | D-Day 계산 (목표 자격증 조회 응답의 `dday_label`. `/exam-schedules/{id}/dday`는 화면에서 사용 안 함) | 박준성 | VIEW-07 | pages/Planner | GET /api/v1/target-exams | targetexam, examschedule | target_exams |
+| CF-03-04 | D-Day 계산 (목표 자격증 조회 응답의 `dday_label`) | 박준성 | VIEW-07 | pages/Planner | GET /api/v1/target-exams | targetexam, examschedule | target_exams |
 | CF-03-09 | 관심 자격증 조회 및 AI 플래너 만들기 | 최기완 | VIEW-11 | pages/MyPage | GET /api/v1/favorites | favorite | favorites |
 | CF-04-01 | 자격증별 메모 | 박준성 | VIEW-07 | pages/Planner | GET · PUT · DELETE /api/v1/target-exams/{id}/memo | memo | memos |
 | CF-04-03 | 작은 캘린더 날짜 선택 (그날의 일정: 일정바 제목 + 그날 세부 일정, 목표 자격증 시험일 표시, 타임라인이 그 주로 이동) | 박준성 | VIEW-07 | pages/Planner, components/planner | GET /api/v1/planner?from=&to= · GET /planner/today | planner | planner_bars, planner_milestones |
 | CF-04-04 | 목표 자격증 목록 | 박준성 | VIEW-07 | pages/Planner | GET /api/v1/target-exams | targetexam | target_exams |
 | CF-04-05 | 시험 날짜 표시 | 박준성 | VIEW-07 | pages/Planner | GET /api/v1/target-exams | targetexam | target_exams |
-| CF-04-06 | 시험 잔여기간(D-Day) (`dday_label`. `/exam-schedules/{id}/dday`는 화면에서 사용 안 함) | 박준성 | VIEW-07 | pages/Planner | GET /api/v1/target-exams | targetexam, examschedule | target_exams |
+| CF-04-06 | 시험 잔여기간(D-Day) (`dday_label`) | 박준성 | VIEW-07 | pages/Planner | GET /api/v1/target-exams | targetexam, examschedule | target_exams |
 | CF-04-07 | 자격증 일정 수정·삭제 | 박준성 | VIEW-07 | pages/Planner | PATCH · DELETE /api/v1/planner/bars/{id} | planner | planner_bars |
 | CF-04-08 | 메모 표시 (축소·확장 삭제, 항상 펼침·높이 고정) | 박준성 | VIEW-07 | pages/Planner | (API 없음, 화면 동작) | memo | memos |
 | CF-04-09 | 목표 자격증 추가 | 박준성 | VIEW-07 | pages/Planner | POST /api/v1/target-exams | targetexam | target_exams |

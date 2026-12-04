@@ -11,8 +11,7 @@
 | 2-2 | 추천 (현재 선택 조건에서 직접 고름) | `POST /api/v1/recommendations/conditions` | `recommend_by_condition(conditions)` | 본문 = 자격구분·관심 분야·희망 직무(2-2장). 응답 `items` 최대 5개 |
 | 3 | 자격증 상세 · 시험일정 · 합격률 | `GET /api/v1/qualifications/{jmcd}` | `qualification_detail(jmcd)` | 경로 `jmcd`(`1320` 또는 `QNET:1320`) |
 | 4 | 트렌드 조회 | `GET /api/v1/trends` | `trends(qualgbcd, grade_level, interest_field_code, year, limit)` | 쿼리 `qualgbcd`(T 기본 · S) · `grade_level` · `interest_field_code` · `year` · `limit`(기본 20, 최대 100) |
-| 5 | 내 시험 D-Day | `GET /api/v1/exam-schedules/{schedule_id}/dday` | `dday(schedule_id, exam_date=)` | 경로 `schedule_id`(상세의 `schedules[].schedule_id`) / 쿼리 `exam_date`(시험 기간이 여러 날이면 필수) |
-| 7 | 오늘의 사자성어 (메인·플래너 공통, 로그인 불필요) | `GET /api/v1/daily-idiom` | `daily_idiom(today)` | 입력 없음. 서버의 한국시간 오늘 날짜로 계산 |
+| 5 | 오늘의 사자성어 (메인·플래너 공통, 로그인 불필요) | `GET /api/v1/daily-idiom` | `daily_idiom(today)` | 입력 없음. 서버의 한국시간 오늘 날짜로 계산 |
 | 6 | 서버 상태 확인 | `GET /api/v1/health` | (없음) | 응답 `{"status": "ok", "schema_version": "3"}` |
 
 공통 규칙
@@ -192,14 +191,7 @@
 - `trend`는 소수 첫째 자리 증감률이 +10%를 넘으면 `UP`, −10% 미만이면 `DOWN`, 그 범위에 있으면 `STEADY`다.
 - 자격증 상세(`qualification_detail`)의 `trend`에도 같은 항목이 있다. etl 함수는 여기에 `rank_in_type`(같은 유형 안 순위)·`type_total`을 더한다.
 
-## 4. D-Day — `service.dday(schedule_id, today=None, exam_date=None)`
-경로: `GET /api/v1/exam-schedules/1320:0/dday?exam_date=2026-01-30`
-- `schedule_id`: 이 구현은 `종목코드:순번` 문자열이고, Java에서는 `qualification_exam_schedules.id`(BIGINT)를 씁니다. 플래너의 목표 시험일 D-Day는 `target_exams.exam_date`로 같은 계산(`DdayCalculator`)을 씁니다.
-
-- 시험 기간이 하루가 아니면 `exam_date`(기간 안의 실제 응시일) 필수.
-- 응답: `{schedule_id, jmcd, exam_stage, exam_date, today, days_remaining, label, state}` — `label` = `D-5` / `D-Day` / `종료`(지난 시험은 응시 불가), `state` = UPCOMING / TODAY / ENDED.
-
-## 5. 오늘의 사자성어 — `service.daily_idiom(today=None)`
+## 4. 오늘의 사자성어 — `service.daily_idiom(today=None)`
 경로: `GET /api/v1/daily-idiom` (메인 사이드바 CF-00-04, 플래너 CF-04-19 공통)
 
 - 기준일(설정값, 현재 2026-01-01)에 1번, 그다음 날 2번 … 50번 다음 날 다시 1번. `display_order` 순서로 하루 1개씩, 목록 길이(50)를 주기로 돈다.

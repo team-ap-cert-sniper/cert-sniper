@@ -10,7 +10,6 @@
   python run.py options job_categories --qualgbcd T --interest 21                   # 상세 탐색: 자격구분 → 직무분야 → 종목
   python run.py qualification 1320                      # 자격증 상세(2026 일정·합격률)
   python run.py trends --qualgbcd T --limit 10           # 트렌드: 2025 응시자 순위(국가기술). --qualgbcd S, --grade-level 기사, --interest 21
-  python run.py dday 1320:5 --today 2026-11-10 --exam-date 2026-11-13  # D-Day
 """
 import argparse, json, sys, unittest
 from pathlib import Path
@@ -43,7 +42,6 @@ def main():
     tr.add_argument('--qualgbcd', default='T', choices=['T', 'S'])
     tr.add_argument('--grade-level'); tr.add_argument('--interest'); tr.add_argument('--year', type=int)
     tr.add_argument('--limit', type=int, default=20); tr.add_argument('--today')
-    d = sub.add_parser('dday', help='D-Day'); d.add_argument('schedule_id'); d.add_argument('--today'); d.add_argument('--exam-date')
     a = ap.parse_args()
 
     if a.cmd == 'check':
@@ -66,8 +64,6 @@ def main():
             out(svc.qualification_detail(a.jmcd, today=a.today))
         elif a.cmd == 'trends':
             out(svc.trends(a.qualgbcd, grade_level=a.grade_level, interest_field_code=a.interest, year=a.year, limit=a.limit, today=a.today))
-        elif a.cmd == 'dday':
-            out(svc.dday(a.schedule_id, today=a.today, exam_date=a.exam_date))
     except ValidationError as e:
         out({'code': 'NOT_FOUND' if isinstance(e, NotFoundError) else 'VALIDATION_ERROR', 'message': str(e)}); sys.exit(2)
 
