@@ -10,6 +10,7 @@ import com.certsniper.auth.repository.UserTokenRepository;
 import com.certsniper.global.exception.BusinessException;
 import com.certsniper.global.exception.ErrorCode;
 import com.certsniper.global.security.JwtTokenProvider;
+import com.certsniper.global.security.TokenRevocationStore;
 import com.certsniper.global.util.DateUtils;
 import com.certsniper.option.service.OptionService;
 import com.certsniper.qualification.service.QualificationCatalog;
@@ -38,6 +39,8 @@ public class AuthService {
     private final QualificationCatalog qualificationCatalog;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
+    private final LoginAttemptStore loginAttemptStore;
+    private final TokenRevocationStore tokenRevocationStore;
 
     private static final String STATUS_SUSPENDED = "SUSPENDED";
     private static final String STATUS_WITHDRAWN = "WITHDRAWN";
@@ -91,30 +94,58 @@ public class AuthService {
      * 이메일이 없거나 비밀번호가 틀리거나 탈퇴 확정 계정이면 같은 문구(LOGIN_FAILED)로 막는다.
      * 정지 기간이 끝났으면 ACTIVE로 되돌린 뒤, 아직 정지 중이면 정지 종료 일시를 안내한다.
      * 탈퇴 대기(7일 유예) 중에 로그인하면 탈퇴 신청을 철회한다.
+     * 5회 연속 실패하면 5분 동안 로그인을 막는다 (LoginAttemptStore, 없는 이메일도 똑같이 셈).
      */
     @Transactional
     public LoginResponse login(LoginRequest request) {
-        User user = userService.findByEmail(AuthRules.normalizeEmail(request.email()));
+        String email = AuthRules.normalizeEmail(request.email());
+        requireNotLocked(email);
+        User user = userService.findByEmail(email);
         if (user == null
                 || STATUS_WITHDRAWN.equals(user.getStatus())
                 || !passwordEncoder.matches(request.password(), user.getPassword())) {
+            if (email != null && loginAttemptStore.recordFailure(email)) {
+                requireNotLocked(email);
+            }
             throw new BusinessException(ErrorCode.LOGIN_FAILED);
         }
+        loginAttemptStore.reset(email);
         userService.releaseExpiredSuspension(user.getId());
         requireNotSuspended(user);
         userService.cancelWithdrawal(user.getId());
         return issueTokens(user, UUID.randomUUID().toString());
     }
 
+    private void requireNotLocked(String email) {
+        Duration locked = email == null ? null : loginAttemptStore.lockedFor(email);
+        if (locked != null) {
+            long minutes = Math.max(1, (locked.getSeconds() + 59) / 60);
+            throw new BusinessException(ErrorCode.TOO_MANY_REQUESTS,
+                    "비밀번호를 " + LoginAttemptStore.MAX_FAILURES + "회 잘못 입력해 로그인이 잠시 제한됐어요.\n"
+                            + minutes + "분 후에 다시 시도해 주세요.");
+        }
+    }
+
     /**
      * 토큰 재발급. Refresh Token은 한 번 쓰면 폐기하고 새 것을 준다(같은 로그인 = 같은 family).
      * 없거나 만료된 토큰은 INVALID_TOKEN → 화면은 로그아웃 처리.
+     * 이미 쓴 토큰이 다시 들어오면(탈취 의심) 그 로그인(family)의 토큰을 전부 끊는다.
      */
-    @Transactional
+    @Transactional(noRollbackFor = BusinessException.class)
     public LoginResponse refreshToken(TokenRefreshRequest request) {
-        UserToken saved = userTokenRepository.findByTokenHash(jwtTokenProvider.hash(request.refreshToken()))
-                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_TOKEN));
+        String hash = jwtTokenProvider.hash(request.refreshToken());
+        UserToken saved = userTokenRepository.findByTokenHash(hash).orElse(null);
+        if (saved == null) {
+            String reused = tokenRevocationStore.reusedFamily(hash);
+            if (reused != null) {
+                userTokenRepository.deleteByTokenFamily(reused);
+                tokenRevocationStore.revokeFamily(reused);
+            }
+            throw new BusinessException(ErrorCode.INVALID_TOKEN);
+        }
         userTokenRepository.delete(saved);
+        tokenRevocationStore.markUsed(hash, saved.getTokenFamily(),
+                saved.getExpiresAt().atZone(DateUtils.ZONE).toInstant());
         if (saved.isExpired(DateUtils.now())) {
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }
@@ -127,16 +158,21 @@ public class AuthService {
         return issueTokens(user, saved.getTokenFamily());
     }
 
-    /** 로그아웃: 이 기기의 Refresh Token만 폐기 (이미 없으면 그냥 성공) */
+    /** 로그아웃: 이 기기의 Refresh Token 폐기 + 이 기기 Access Token도 바로 막음 (이미 없으면 그냥 성공) */
     @Transactional
     public void logout(TokenRefreshRequest request) {
         userTokenRepository.findByTokenHash(jwtTokenProvider.hash(request.refreshToken()))
-                .ifPresent(userTokenRepository::delete);
+                .ifPresent(token -> {
+                    tokenRevocationStore.revokeFamily(token.getTokenFamily());
+                    userTokenRepository.delete(token);
+                });
     }
 
-    /** 탈퇴·비밀번호 변경·재설정·정지 시 모든 로그인 토큰 폐기 */
+    /** 탈퇴·비밀번호 변경·재설정·정지 시 모든 로그인 토큰 폐기 (Access Token도 만료 전에 바로 막음) */
     @Transactional
     public void revokeAllTokens(Long userId) {
+        userTokenRepository.findByUserId(userId)
+                .forEach(token -> tokenRevocationStore.revokeFamily(token.getTokenFamily()));
         userTokenRepository.deleteByUserId(userId);
     }
 
@@ -161,7 +197,7 @@ public class AuthService {
     }
 
     private LoginResponse issueTokens(User user, String tokenFamily) {
-        String accessToken = jwtTokenProvider.createAccessToken(user.getId(), user.getRole());
+        String accessToken = jwtTokenProvider.createAccessToken(user.getId(), user.getRole(), tokenFamily);
         String refreshToken = jwtTokenProvider.createRefreshToken();
         userTokenRepository.save(UserToken.issue(
                 user.getId(),

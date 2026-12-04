@@ -3,6 +3,7 @@ package com.certsniper.global.config;
 import com.certsniper.global.security.JwtAuthenticationFilter;
 import com.certsniper.global.security.JwtTokenProvider;
 import com.certsniper.global.security.LoginUserCache;
+import com.certsniper.global.security.TokenRevocationStore;
 import com.certsniper.global.security.SecurityErrorHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -55,6 +56,7 @@ public class SecurityConfig {
     private final SecurityErrorHandler securityErrorHandler;
     private final JwtTokenProvider jwtTokenProvider;
     private final LoginUserCache loginUserCache;
+    private final TokenRevocationStore tokenRevocationStore;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -82,7 +84,7 @@ public class SecurityConfig {
                 );
 
         http.addFilterBefore(
-                new JwtAuthenticationFilter(jwtTokenProvider, loginUserCache, securityErrorHandler),
+                new JwtAuthenticationFilter(jwtTokenProvider, loginUserCache, tokenRevocationStore, securityErrorHandler),
                 UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
