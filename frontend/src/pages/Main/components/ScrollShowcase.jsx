@@ -33,10 +33,12 @@ const STEPS = [
     word: 'Reviews',
     title: '합격수기',
     desc: '먼저 합격한 사람들의 이야기',
-    card: '합격수기를 작성하고 저격 등급이 올라가는 화면',
+    card: '합격수기 목록에서 저격 등급이 올라가는 화면',
     demo: 'story',
     to: '/pass-stories',
     align: 'right',
+    // 새 후기 카드가 목록에 다 들어오는 지점(타임라인의 68%)에서 끝나서, 스크롤 내내 움직임이 보임
+    scrubLoops: 0.7,
   },
 ];
 
@@ -76,7 +78,6 @@ const MIN_CARD_OPACITY = 0.05;
 const FLOATING_CARDS = [
   '.demo-plan__top',
   '.demo-plan__timeline',
-  '.demo-story__form',
   '.demo-story__rank',
   '.demo-story__item',
   '.demo-story__popup',

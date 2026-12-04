@@ -29,9 +29,6 @@ const PLAN_ROWS = [
   { name: '컴퓨터활용능력', color: '#cdbdf2', start: 3, span: 5, dots: [] },
 ];
 
-const STORY_BASES = ['노베이스', '기초 지식 있음', '전공자', '실무자'];
-const STORY_ATTEMPTS = ['1회', '2회', '3회', '4회 이상'];
-
 // 목록에서 함께 보이는 다른 사람들의 후기
 const OTHER_STORIES = [
   { rank: 'legend', nickname: '안전제일', cert: '산업안전기사', preview: '직장 다니면서 붙은 공부 루틴 공유해요' },
@@ -163,54 +160,11 @@ export function PlannerDemo() {
   );
 }
 
-// ③ 합격 후기: 후기 등록(자격증 입력 · 응시자 베이스 · 응시 횟수 · 내용) → "등록하기" 클릭
-// → 등급 상승 알림 → 목록 화면(등급 대시보드가 명사수로 오르고, 새 후기 카드가 맨 위에 생김)
+// ③ 합격 후기: 목록 화면(다른 사람 후기가 차례로) → 등급 상승 알림의 "확인" 클릭
+// → 등급 대시보드가 명사수로 오르고, 새 후기 카드가 맨 위에 생김
 export function StoryDemo() {
   return (
     <div className="demo demo-story">
-      <div className="demo-scene demo-story__form">
-        <div>
-          <small className="demo-story__crumb">← 시험 합격 후기 › 후기 등록</small>
-          <p className="demo-heading">합격 후기 등록</p>
-        </div>
-        <div className="demo-story__card">
-          <p className="demo-story__label">
-            자격증 종목 <em>*</em>
-          </p>
-          <span className="demo-story__input">
-            <span className="demo-story__typing">정보처리기사</span>
-          </span>
-          <p className="demo-story__label">응시자 베이스</p>
-          <div className="demo-story__options">
-            {STORY_BASES.map((base, i) => (
-              <span key={base} className={`demo-story__option${i === 1 ? ' demo-story__option--base' : ''}`}>
-                {base}
-              </span>
-            ))}
-          </div>
-          <p className="demo-story__label">시험 응시 횟수</p>
-          <div className="demo-story__options">
-            {STORY_ATTEMPTS.map((attempt, i) => (
-              <span key={attempt} className={`demo-story__option${i === 0 ? ' demo-story__option--attempt' : ''}`}>
-                {attempt}
-              </span>
-            ))}
-          </div>
-          <p className="demo-story__label">
-            생생한 합격 후기 내용 <em>*</em>
-          </p>
-          <span className="demo-story__textarea">
-            <span className="demo-story__line demo-story__line--1" />
-            <span className="demo-story__line demo-story__line--2" />
-            <span className="demo-story__line demo-story__line--3" />
-          </span>
-        </div>
-        <div className="demo-story__actions">
-          <span>취소</span>
-          <span className="demo-story__submit">✓ 등록하기</span>
-        </div>
-      </div>
-
       <div className="demo-scene demo-story__list">
         <div className="demo-story__list-head">
           <div>
