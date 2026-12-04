@@ -39,6 +39,8 @@ const STEPS = [
     align: 'right',
     // 새 후기 카드가 목록에 다 들어오는 지점(타임라인의 68%)에서 끝나서, 스크롤 내내 움직임이 보임
     scrubLoops: 0.7,
+    // 다른 장면보다 조금 일찍(카드가 화면 아래쪽에 막 들어올 때) 시작
+    scrubStart: 0.7,
   },
 ];
 
@@ -46,7 +48,7 @@ const MIN_OPACITY = 0.12;
 
 /*
  * 스크롤하는 만큼 애니메이션이 진행됨 (멈추면 멈추고, 위로 올리면 거꾸로)
- * 장면 i는 진행도 i - SCRUB_START에서 시작해 i + SCRUB_END에서 끝 장면에 멈춤
+ * 장면 i는 진행도 i - SCRUB_START에서 시작해 i + SCRUB_END에서 끝 장면에 멈춤 (장면마다 scrubStart · scrubEnd로 바꿀 수 있음)
  * 끝 부분(한 바퀴의 SCRUB_MAX 이후)은 처음으로 돌아가려고 사라지는 구간이라 쓰지 않음
  * 로딩 스피너처럼 짧게 계속 도는 움직임(SCRUB_MIN_MS 미만)은 그대로 돌게 둠
  */
@@ -179,8 +181,9 @@ export default function ScrollShowcase() {
     const scrubAll = (progress) => {
       if (reduceMotion) return;
       cardRefs.current.forEach((card, i) => {
+        const start = STEPS[i].scrubStart ?? SCRUB_START;
         const end = STEPS[i].scrubEnd ?? SCRUB_END;
-        const fraction = Math.min(Math.max((progress - (i - SCRUB_START)) / (SCRUB_START + end), 0), 1);
+        const fraction = Math.min(Math.max((progress - (i - start)) / (start + end), 0), 1);
         const rounded = Math.round(fraction * 1000) / 1000;
         if (lastFraction[i] === rounded) return;
         lastFraction[i] = rounded;

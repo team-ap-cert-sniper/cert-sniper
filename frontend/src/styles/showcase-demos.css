@@ -614,10 +614,11 @@
   animation: demo-story-list var(--story-loop) ease infinite;
 }
 
+/* 목록 위: 후기 작성하기 버튼만 오른쪽에 (제목 · 설명 글자는 뺌) */
 .demo-story__list-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
 }
 
 .demo-story__write {

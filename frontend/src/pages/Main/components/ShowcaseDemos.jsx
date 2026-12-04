@@ -167,10 +167,6 @@ export function StoryDemo() {
     <div className="demo demo-story">
       <div className="demo-scene demo-story__list">
         <div className="demo-story__list-head">
-          <div>
-            <p className="demo-heading">시험 합격 후기</p>
-            <small>실제 합격생들의 생생한 공부법과 꿀팁</small>
-          </div>
           <span className="demo-story__write">✎ 후기 작성하기</span>
         </div>
         <div className="demo-story__rank">
