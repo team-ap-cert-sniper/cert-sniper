@@ -2,7 +2,7 @@ import { BarElement, CategoryScale, Chart as ChartJS, Legend, LinearScale, Toolt
 import { Bar } from 'react-chartjs-2';
 import { stageOrder } from '@/constants/qualification';
 import useInView from '@/hooks/useInView';
-import YearSelect from '@/pages/QualificationDetail/components/YearSelect';
+import Select from '@/components/common/Select';
 import { tokenColor } from '@/utils/color';
 import { formatNumber, formatPercent } from '@/utils/format';
 
@@ -49,7 +49,12 @@ export default function PassRateChart({ passRates, years, year, onYearChange }) 
         <h2 className="qualification-card__title">연도별 검정 현황</h2>
         <div className="qualification-year">
           <span>년도</span>
-          <YearSelect label="년도" years={years} value={year} onChange={onYearChange} />
+          <Select
+            label="년도"
+            options={years.map((y) => ({ value: y, label: String(y) }))}
+            value={year}
+            onChange={onYearChange}
+          />
         </div>
       </div>
       <div className="qualification-chart" ref={chartRef}>

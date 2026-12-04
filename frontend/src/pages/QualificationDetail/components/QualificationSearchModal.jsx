@@ -1,11 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { getOptions } from '@/api/optionApi';
 import { Skeleton, SkeletonGroup } from '@/components/common/Skeleton';
+import Select from '@/components/common/Select';
 import { errorMessage } from '@/components/passstory/utils';
 import { GRADE_LEVELS, QUALIFICATION_TYPES } from '@/constants/qualification';
 import useDebounce from '@/hooks/useDebounce';
 
 const PAGE_SIZE = 50;
+const TYPE_OPTIONS = [
+  { value: '', label: '자격구분 전체' },
+  ...QUALIFICATION_TYPES.map((type) => ({ value: type.value, label: type.label })),
+];
+const GRADE_OPTIONS = [
+  { value: '', label: '등급 전체' },
+  ...GRADE_LEVELS.map((grade) => ({ value: grade, label: grade })),
+];
 
 function ResultSkeleton() {
   return (
@@ -35,7 +44,7 @@ function TargetMessage({ children }) {
   );
 }
 
-const FOCUSABLE = 'button:not(:disabled), input:not(:disabled), select:not(:disabled)';
+const FOCUSABLE = 'button:not(:disabled), input:not(:disabled)';
 
 // 종목 검색 팝업: 종목명 부분 일치로 찾아 자격구분·등급(국가기술만)으로 좁히고, 고르면 그 자격증 상세로 이동. 결과는 50개씩 더 보기
 // 입력을 멈추면 자동 검색, Enter는 바로 검색. Esc 닫기, ↓↑로 결과 이동, Tab은 팝업 안에서만 돎
@@ -199,27 +208,14 @@ export default function QualificationSearchModal({ initialQuery = '', onSelect, 
           &quot;안전&quot;
         </p>
         <div className="qualification-search-modal__filters">
-          <select aria-label="자격구분" value={qualgbcd} onChange={(e) => chooseType(e.target.value)}>
-            <option value="">자격구분 전체</option>
-            {QUALIFICATION_TYPES.map((type) => (
-              <option key={type.value} value={type.value}>
-                {type.label}
-              </option>
-            ))}
-          </select>
-          <select
-            aria-label="등급"
+          <Select label="자격구분" options={TYPE_OPTIONS} value={qualgbcd} onChange={chooseType} />
+          <Select
+            label="등급"
+            options={GRADE_OPTIONS}
             value={gradeLevel}
             disabled={qualgbcd === 'S'}
-            onChange={(e) => setGradeLevel(e.target.value)}
-          >
-            <option value="">등급 전체</option>
-            {GRADE_LEVELS.map((grade) => (
-              <option key={grade} value={grade}>
-                {grade}
-              </option>
-            ))}
-          </select>
+            onChange={setGradeLevel}
+          />
           <p className="qualification-search-modal__total" aria-live="polite">
             {current && !(current.error && current.items.length === 0) && `총 ${current.total}개`}
           </p>

@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react';
 import { getOptions } from '@/api/optionApi';
 import ChipSelect from '@/components/common/ChipSelect';
+import Select from '@/components/common/Select';
 import { Skeleton, SkeletonGroup } from '@/components/common/Skeleton';
 import { GRADES } from '@/constants/grades';
 import { QUALIFICATION_TYPES } from '@/constants/qualification';
 
 const MAX_CHIPS = 5;
+const TYPE_OPTIONS = [
+  { value: '', label: '전체' },
+  ...QUALIFICATION_TYPES.map((type) => ({ value: type.value, label: type.label.replace('국가', '') })),
+];
 // 학년 표시: 숫자 학년은 'n학년 재학 중', 그 외(졸업·비재학)는 이름 그대로
 function gradeText(grade) {
   const label = GRADES.find((g) => g.value === grade)?.label;
@@ -224,19 +229,13 @@ export default function ConditionBar({ profile, applied, open, onToggle, onSearc
 
       {open && (
         <form className="condition-bar__form" onSubmit={submit}>
-          <select
+          <Select
             className="condition-bar__type"
-            aria-label="자격 구분"
+            label="자격 구분"
+            options={TYPE_OPTIONS}
             value={qualgbcd}
-            onChange={(e) => setQualgbcd(e.target.value)}
-          >
-            <option value="">전체</option>
-            {QUALIFICATION_TYPES.map((type) => (
-              <option key={type.value} value={type.value}>
-                {type.label.replace('국가', '')}
-              </option>
-            ))}
-          </select>
+            onChange={setQualgbcd}
+          />
           <TokenSearch
             label="관심 분야 검색하기"
             keyword={fieldKeyword}

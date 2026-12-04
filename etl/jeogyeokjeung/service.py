@@ -4,7 +4,7 @@ import json
 from decimal import Decimal, ROUND_HALF_UP
 from datetime import date
 import re
-from .eligibility import EXAM_WINDOW_SOURCE, start_level, EXPERIENCE_ROUTE, FOUR_YEAR_TYPES, LEVELS, base_name, grade_exam_window, level
+from .eligibility import EXAM_WINDOW_SOURCE, start_level, LEVELS, base_name, grade_exam_window, level
 from .store import DataStore, DEFAULT_DATA_DIR
 
 
@@ -46,7 +46,6 @@ BASIS_LABEL = {'existing_direct_links': '학과 직접 연결', 'recommended': '
 FIRST_STAGES = ('필기', '1차', '시험')
 QUALGB = {'T': '국가기술자격', 'S': '국가전문자격'}   # qualgbcd → 자격구분명
 TREND_YEARS, TREND_THRESHOLD = 5, 10.0      # 5년(기준연도 포함) 응시자 증감률 ±10% 넘으면 증가/감소
-ROADMAP_PER_STAGE = 5                          # 학년별 로드맵: 단계마다 점수 상위 몇 개
 GRADE_NUM = re.compile(r'\s*\d급\s*')             # 국가전문 급수(1급 청소년지도사, 정수시설운영관리사2급)
 GRADE_LEVELS = ('기능사', '산업기사', '기사', '기능장', '기술사', '서비스')   # grade_level 필터(국가기술)
 ETC = {'code': 'ETC', 'name': '기타'}             # 직무분야(대·중)가 없는 종목 묶음
@@ -200,7 +199,7 @@ class JeogyeokjeungService:
         if not p['major_id']:
             return {'schema_version': '3', 'qualification_scope': 'QNET_MASTER_613', 'profile': p,
                     'recommendation_scope': 'NONE',
-                    'recommended': [], 'owned_excluded_count': 0, 'roadmap': [], 'next_levels': [],
+                    'recommended': [], 'owned_excluded_count': 0,
                     'grade_guidance': None, 'exam_window_basis': EXAM_WINDOW_SOURCE,
                     'personal_eligibility_verified': False, 'score_basis_date': current.isoformat(),
                     'needs_school_info': True, 'items': [], 'result_limit': RESULT_LIMIT}
@@ -270,8 +269,6 @@ class JeogyeokjeungService:
                 'profile': p, 'recommendation_scope': scope,
                 'recommended': recommended,
                 'owned_excluded_count': len(set(base) & owned),
-                'roadmap': self._roadmap(recommended, school_type, grade, owned_rows),
-                'next_levels': self._next_levels(owned_rows, school_type, grade),
                 'grade_guidance': '기초 학습과 시험 과목 탐색' if grade in ('1', '2') else '학습 일정 수립 및 공식 응시요건 별도 확인',
                 'exam_window_basis': EXAM_WINDOW_SOURCE, 'personal_eligibility_verified': False,
                 'score_basis_date': current.isoformat(),
@@ -326,26 +323,6 @@ class JeogyeokjeungService:
                 'total_candidates': len(items), 'result_limit': RESULT_LIMIT, 'score_basis_date': current.isoformat(),
                 'score_rule': '희망직무 +30, 관심분야 +20, 올해 남은 시험 +10, 응시 조건 없음 +5 / 동점: 최근 1차 응시자 많은 순'}
 
-    def _roadmap(self, items, school_type, grade, owned_rows):
-        """학년별 로드맵: 추천 종목을 '처음 응시 가능한 학년'에 배치(지금 학년~최종 학년, 이후 졸업 후 / 개별 확인)."""
-        if not grade.isdigit():
-            return []
-        final = 4 if school_type in FOUR_YEAR_TYPES else max(2, int(grade))
-        stages = {str(g): [] for g in range(int(grade), final + 1)}
-        stages.update(GRADUATED=[], CHECK=[])
-        for v in items:
-            q = self.db.qualifications[v['jmcd']]
-            if v['exam_window']['status'] == 'CHECK_QUALIFICATION':
-                key = 'CHECK'
-            else:
-                key = next((g for g in stages if g.isdigit() and grade_exam_window(q, school_type, g, owned_rows)['status']
-                            in ('NOW', 'NO_RESTRICTION')), 'GRADUATED')
-            stages[key].append(v)
-        label = {'GRADUATED': '졸업 후(실무경력 필요 포함)', 'CHECK': '응시자격 개별 확인'}
-        return [{'stage': k, 'label': label.get(k, f'{k}학년'), 'count': len(vs),
-                 'items': [{'jmcd': v['jmcd'], 'jmfldnm': v['jmfldnm'], 'score': v['score']} for v in vs[:ROADMAP_PER_STAGE]]}
-                for k, vs in stages.items() if vs]
-
     def _ladder_key(self, q):
         """같은 종목 계열의 등급 사다리 (이름 줄기, 등급 순위). 국가기술: 기능사→산업기사→기사→기능장/기술사, 국가전문: 3급→1급."""
         m = re.search(r'(\d)급', q['name'])
@@ -361,25 +338,6 @@ class JeogyeokjeungService:
         own = [k for k in map(self._ladder_key, owned_rows) if k]
         return {c for c, q in self.db.qualifications.items()
                 for k in [self._ladder_key(q)] if k and any(k[0] == o[0] and k[1] < o[1] for o in own)}
-
-    def _next_levels(self, owned_rows, school_type, grade):
-        """보유 자격의 상위 등급(같은 이름 줄기). 응시 경로: 학과·보유 자격 기준 exam_window + 실무경력 경로 안내."""
-        ladder = {}
-        for c, q in self.db.qualifications.items():
-            k = self._ladder_key(q)
-            if k:
-                ladder.setdefault(k[0], []).append((k[1], c))
-        owned = {o['jmcd'] for o in owned_rows}
-        out = []
-        for o in owned_rows:
-            k = self._ladder_key(o)
-            for rank, c in sorted(ladder.get(k[0], []) if k else []):
-                if rank > k[1] and c not in owned:
-                    q = self.db.qualifications[c]
-                    out.append({'from_jmcd': o['jmcd'], 'from_jmfldnm': o['name'], 'jmcd': c, 'jmfldnm': q['name'],
-                                'exam_window': grade_exam_window(q, school_type, grade, owned_rows),
-                                'experience_route': EXPERIENCE_ROUTE.get(level(q))})
-        return out
 
     # ---------- 트렌드 ----------
     def _first_stage_counts(self, code):

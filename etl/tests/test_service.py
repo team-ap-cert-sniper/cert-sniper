@@ -61,7 +61,7 @@ class Service(unittest.TestCase):
         self.assertEqual(set(r), {'schema_version', 'qualification_scope', 'profile', 'recommendation_scope', 'recommended',
                                   'owned_excluded_count', 'grade_guidance', 'exam_window_basis',
                                   'personal_eligibility_verified', 'needs_school_info', 'score_basis_date',
-                                  'roadmap', 'next_levels', 'items', 'result_limit'})
+                                  'items', 'result_limit'})
         self.assertEqual(set(self.s.recommend({})), set(r))                        # 학교 정보 없음도 같은 키
         self.assertEqual(r['result_limit'], 5)
         self.assertEqual(len(r['items']), min(5, len(r['recommended'])))
@@ -75,22 +75,12 @@ class Service(unittest.TestCase):
         self.assertNotIn('2290', [x['jmcd'] for x in r['recommended']])   # 하위 등급 정보처리산업기사도 제외
         self.assertEqual(r['owned_excluded_count'], 2)
 
-    def test_roadmap_next_levels_and_eligibility(self):
-        # 학년별 로드맵: 4년제 2학년 → 산업기사는 3학년, 기사는 4학년, 기술사는 졸업 후
-        r = self.s.recommend(dict(EXAMPLE, grade='2'), today='2026-11-11')
-        stage = {x['jmcd']: s['stage'] for s in r['roadmap'] for x in s['items']}
-        self.assertEqual((stage.get('2290'), stage.get('1320')), ('3', '4'))
-        self.assertEqual(sum(s['count'] for s in r['roadmap']), len(r['recommended']))
-        self.assertEqual(self.s.recommend(dict(EXAMPLE, grade='GRADUATED'))['roadmap'], [])
-        # 보유 자격 상위 등급: 전기기능사 → 전기산업기사·전기기사·전기기능장, 3급 청소년지도사 → 2급·1급
-        nxt = self.s.recommend(dict(EXAMPLE, owned_jmcds=['7780']))['next_levels']
-        self.assertEqual([x['jmfldnm'] for x in nxt], ['전기산업기사', '전기기사', '전기기능장'])
-        self.assertIn('실무 1년', nxt[0]['experience_route'])
-        self.assertEqual([x['jmfldnm'] for x in self.s.recommend(dict(EXAMPLE, owned_jmcds=['9752']))['next_levels']],
-                         ['2급 청소년지도사', '1급 청소년지도사'])
+    def test_lower_levels_and_eligibility(self):
+        # 보유 자격의 하위 등급(추천 제외 대상): 전기기능장 → 전기기사·전기산업기사·전기기능사, 1급 청소년지도사 → 2급·3급
+        Q = self.s.db.qualifications
+        self.assertEqual(self.s._lower_levels([Q['3380'], Q['9750']]), {'1150', '2140', '7780', '9751', '9752'})
         # 보유 기사 → 같은 직무분야(정보기술) 다른 기사·산업기사는 학년 무관 바로 응시
         from jeogyeokjeung.eligibility import grade_exam_window as gew
-        Q = self.s.db.qualifications
         w = gew(Q['1998'], '대학교', '1', [Q['1320']])
         self.assertEqual((w['status'], w['via_owned_qualification']), ('NOW', '1320'))
         # 유사 직무분야([별표 11의2]): 전기기사 → 소방설비산업기사(전기분야, 안전관리)·건축기사 가능 / 한식조리산업기사 → 전기기사 불가

@@ -83,8 +83,22 @@ body:has(.qualification-page) {
   height: 32px;
   padding: 0;
   border: 0;
+  border-radius: 50%;
   background: none;
   color: inherit;
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease;
+}
+
+/* 닫기(x): 올리면 돌면서 배경이 생기고, 누르면 살짝 작아짐 */
+.qualification-search-modal__head button:hover {
+  background: rgb(255 255 255 / 50%);
+  transform: rotate(90deg);
+}
+
+.qualification-search-modal__head button:active {
+  transform: rotate(90deg) scale(0.85);
 }
 
 .qualification-search-modal__head svg {
@@ -135,12 +149,6 @@ body:has(.qualification-page) {
   align-items: center;
   gap: var(--space-sm);
   margin: var(--space-md) var(--space-lg) 0;
-}
-
-.qualification-search-modal__filters select {
-  padding: var(--space-xs) var(--space-sm);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
 }
 
 .qualification-search-modal__total {
@@ -603,71 +611,6 @@ body:has(.qualification-page) {
   margin-bottom: var(--space-md);
 }
 
-.year-select {
-  position: relative;
-}
-
-.year-select__button {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  min-width: 88px;
-  padding: var(--space-xs) var(--space-sm) var(--space-xs) var(--space-md);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-bg);
-  color: inherit;
-}
-
-.year-select__button::after {
-  content: '';
-  width: 6px;
-  height: 6px;
-  margin: -3px 0 0 auto;
-  border-right: 1.5px solid currentColor;
-  border-bottom: 1.5px solid currentColor;
-  transform: rotate(45deg);
-  transition: transform 0.2s;
-}
-
-.year-select__button[aria-expanded='true']::after {
-  margin-top: 3px;
-  transform: rotate(-135deg);
-}
-
-/* 목록은 항상 버튼 아래로 펼쳐짐 */
-.year-select__list {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  z-index: 10;
-  min-width: 100%;
-  max-height: 240px;
-  margin: 0;
-  padding: var(--space-xs) 0;
-  overflow-y: auto;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-bg);
-  box-shadow: 0 8px 20px rgb(69 75 90 / 14%);
-  list-style: none;
-  animation: qualification-list-open 0.15s ease;
-}
-
-.year-select__list li {
-  padding: var(--space-xs) var(--space-md);
-  cursor: pointer;
-}
-
-.year-select__list li:hover {
-  background: var(--color-brand-pink-light);
-}
-
-.year-select__list li.is-active {
-  background: var(--color-brand-pink);
-  font-weight: 500;
-}
-
 .qualification-chart {
   height: 280px;
   margin-bottom: var(--space-md);
@@ -744,12 +687,12 @@ body:has(.qualification-page) {
 
 @media (prefers-reduced-motion: reduce) {
   .qualification-browser,
-  .qualification-browser button {
+  .qualification-browser button,
+  .qualification-search-modal__head button {
     transition: none;
   }
 
-  .qualification-browser__column,
-  .year-select__list {
+  .qualification-browser__column {
     animation: none;
   }
 }

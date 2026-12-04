@@ -31,7 +31,7 @@
 
 | API | Java 응답 필드 | etl 함수에만 있는 값 |
 |---|---|---|
-| 전공 맞춤 추천 | `schema_version`, `recommendation_scope`, `needs_school_info`, `items`, `result_limit`, `owned_excluded_count`, `score_basis_date` | `profile`, `qualification_scope`, `recommended`(Java는 `items`만), `roadmap`, `next_levels`, `grade_guidance`, `exam_window_basis`, `personal_eligibility_verified` |
+| 전공 맞춤 추천 | `schema_version`, `recommendation_scope`, `needs_school_info`, `items`, `result_limit`, `owned_excluded_count`, `score_basis_date` | `profile`, `qualification_scope`, `recommended`(Java는 `items`만), `grade_guidance`, `exam_window_basis`, `personal_eligibility_verified` |
 | 조건 선택 추천 | `schema_version`, `mode`, `items`, `total_candidates`, `result_limit`, `score_basis_date` | `conditions`, `score_rule` |
 | 자격증 상세 | `jmcd`, `qualification`, `grade_level`, `eligibility`, `schedules`, `schedule_status`, `next_schedule_id`, `pass_rate_years`, `pass_rates`, `pass_rate_status`, `trend`, `trend_type_total` | 상세 최상위의 `next_registration`·`nearest_exam`·`pass_rate_latest`, `schedule_rounds`, `remaining_2026_count`, `applicable_2026_count`, `remaining_2026_note`, `schedule_basis_date`, `pass_rate_definition` |
 | 상세의 응시 조건 | `required`, `summary`, `conditions`, `source_url` | `note`, `personal_eligibility_verified` |
@@ -76,7 +76,7 @@
 ```
 - `university_id`·`major_id`·`grade`는 **셋 다 넣거나 셋 다 비웁니다**(회원가입에서 학교 정보 없음을 고른 회원). 하나만 있으면 400. Java는 `major_id` 자리에 `college_id`를 줄 수 있습니다.
 - 셋 다 비어 있으면 결과 없이 `needs_school_info: true` → 화면은 "관심 분야·희망 직무를 골라 주세요" 안내(조건 선택 추천으로 유도).
-- `owned_jmcds`(선택, `user_certificates.jmcd`): 보유 자격과 그 하위 등급은 결과에서 뺍니다.
+- `owned_jmcds`(선택, `user_certificates.jmcd`, 최대 613개, 넘으면 400): 보유 자격과 그 하위 등급은 결과에서 뺍니다.
 - **화면 표시**: `items` = 학과 연결 추천(`recommended`) 점수순 **최대 5개**(`result_limit`). 학과 연결이 5개보다 적으면 그 수만큼만 나옵니다.
 - **결과 0개 구분**: `needs_school_info: true` → 학교 정보 없음 안내 / `needs_school_info: false`이고 `items`가 빈 목록 → 학과 연결 없음 안내(관심 분야·희망 직무로 찾아보기). 두 경우 모두 화면은 조건 검색창을 펼칩니다.
 - `major_id`는 `options majors`의 `id`(전공 ID 또는 '(학부 전체)' 항목의 학부 ID). 같은 학교여야 함. `scope`가 `FACULTY`인 항목이면 `recommendation_scope = FACULTY`(소속 전공 합산, `faculty_share` 포함).
@@ -121,11 +121,8 @@
 - `exam_window.via_owned_qualification`(있을 때만): 보유 자격만으로 바로 응시 가능할 때 그 보유 종목코드. 산업기사 = 같은 직무분야 다른 종목 산업기사 등급 이상 보유, 기사 = 기사 등급 이상, 기술사 = 다른 기술사(Q-Net 응시자격별 안내). '동일 및 유사 직무분야' = 직무분야(대분류) 같음 + 국가기술자격법 시행규칙 [별표 11의2] 유사 직무분야(2026-12-31까지 시행본). 예: 전기기사 보유 → 소방설비산업기사(전기분야) 바로 응시, 정보기술(211) 종목은 모든 직무분야 보유 자격 인정.
 - 응시자격 판정(Q-Net 응시자격별 안내 기준): 서비스분야 2급(직업상담사·사회조사분석사·컨벤션기획사·소비자전문상담사)과 텔레마케팅관리사·멀티미디어콘텐츠제작전문가·스포츠경영관리사·이러닝운영관리사는 `NO_RESTRICTION`, 서비스분야 1급은 `AFTER_GRADUATION_EXPERIENCE`. 국가전문자격은 응시자격 원문에 '제한 없음'이 있으면 `NO_RESTRICTION`(100종 중 38), 아니면 `CHECK_QUALIFICATION`.
 - `owned_excluded_count`: 추천에서 뺀 보유 자격과 그 하위 등급 수(예: 정보처리기사 보유 → 정보처리산업기사도 제외).
-- `roadmap[]`: 학년별 로드맵. `{stage, label, count, items[{jmcd, jmfldnm, score}]}` — `stage`는 지금 학년~최종 학년('1'~'4'), `GRADUATED`(졸업 후·실무경력), `CHECK`(개별 확인). 추천 종목을 처음 응시 가능한 학년에 배치, 단계마다 점수 상위 5개. 학년이 숫자가 아니면 `[]`.
-- `next_levels[]`: 보유 자격의 상위 등급(같은 이름 계열). `{from_jmcd, from_jmfldnm, jmcd, jmfldnm, exam_window, experience_route}` — 국가기술 기능사→산업기사→기사→기능장/기술사, 서비스·국가전문 3급→2급→1급. `experience_route`는 보유 자격+실무경력으로 응시하는 경로 문구(학과 경로는 `exam_window`).
 - `needs_school_info`: 대학교·전공·학년이 비어 있으면 true(결과 없음) → 화면은 조건 선택 추천 안내.
 - `card`(항목마다): 추천 카드 표시값. `{qualgbcd, qualgbnm, grade_level, job_category_name, interest_field_name, summary, pass_rate_latest{year, items[]}, next_registration, nearest_exam}`. 기준은 자격증 상세(3장)와 같고, 값이 없으면 null(미제공 표시). `grade_level`은 국가기술 등급(기능사~기술사·서비스), 국가전문은 null. 국가전문 일부는 `job_category_name`이 비어 있어 `interest_field_name`을 표시.
-- `roadmap`·`next_levels`는 etl 함수에만 있고 Java 응답에는 없습니다.
 
 ## 2-2. 조건 선택 추천 — `service.recommend_by_condition(conditions, today=None)`
 경로: `POST /api/v1/recommendations/conditions`
@@ -137,7 +134,7 @@
 { "qualgbcd": "T", "interest_field_codes": ["21"], "job_category_codes": ["211"], "owned_jmcds": [] }
 ```
 - `interest_field_codes` 또는 `job_category_codes` 중 하나 이상 필수(각 최대 5개). `qualgbcd`(선택) T / S.
-- `owned_jmcds`(선택, 회원정보 보유 자격): 점수에는 안 쓰고, 이미 가진 자격과 그 하위 등급만 결과에서 뺍니다.
+- `owned_jmcds`(선택, 회원정보 보유 자격, 최대 613개, 넘으면 400): 점수에는 안 쓰고, 이미 가진 자격과 그 하위 등급만 결과에서 뺍니다.
 
 점수: 희망직무 일치 +30 · 관심분야 일치 +20 · 올해 남은 시험 회차 +10 · 응시 조건 없음 +5. 동점이면 최근 완결 연도 1차 실제 응시자 많은 순 → 종목코드 순.
 
