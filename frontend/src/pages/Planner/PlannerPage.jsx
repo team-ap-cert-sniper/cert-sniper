@@ -1,6 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { getPlanner } from '@/api/plannerApi';
 import { addTargetExam, deleteTargetExam, getTargetExams } from '@/api/targetExamApi';
 import ConfirmModal from '@/components/common/ConfirmModal';
 import { Skeleton, SkeletonGroup } from '@/components/common/Skeleton';
@@ -51,6 +50,11 @@ function PlannerContent() {
   const [adding, setAdding] = useState(false);
   const [deletingExam, setDeletingExam] = useState(null);
   const [notice, setNotice] = useState('');
+  // 개인 일정 색 (타임라인이 플래너를 불러오면 받아 둔다. 아직 못 받았으면 null)
+  const [personalColors, setPersonalColors] = useState(null);
+  const handlePlannerLoaded = useCallback((data) => {
+    setPersonalColors((data?.personal_schedules ?? []).map((schedule) => schedule.display_color));
+  }, []);
   // 플래너에 있는 동안만 두 손가락 가로 스와이프로 뒤로·앞으로 가기를 막는다 (타임라인 넘기기와 겹치지 않게)
   useEffect(() => {
     const root = document.documentElement;
@@ -102,11 +106,10 @@ function PlannerContent() {
         );
         return;
       }
-      const today = todayString();
-      const { personal_schedules: personal = [] } = await getPlanner(today, today);
+      // 개인 일정 색은 타임라인이 이미 불러온 것을 쓴다 (색 확인만을 위해 플래너를 다시 부르지 않음)
       const used = new Set(
-        [...targetExams.map((exam) => exam.display_color), ...personal.map((schedule) => schedule.display_color)].map(
-          (color) => color.toUpperCase(),
+        [...targetExams.map((exam) => exam.display_color), ...(personalColors ?? [])].map((color) =>
+          color.toUpperCase(),
         ),
       );
       const created = await addTargetExam({
@@ -125,7 +128,8 @@ function PlannerContent() {
 
   // 목표 자격증 목록을 다 불러온 뒤 한 번만 처리하고, 새로고침해도 다시 추가되지 않게 넘겨받은 값을 지운다
   useEffect(() => {
-    if (loading || !pendingAddJmcd.current) return;
+    // 목표 자격증과 개인 일정 색(타임라인)을 둘 다 받은 뒤에 처리
+    if (loading || personalColors === null || !pendingAddJmcd.current) return;
     const jmcd = pendingAddJmcd.current;
     pendingAddJmcd.current = null;
     navigate(location.pathname, { replace: true, state: {} });
@@ -200,6 +204,7 @@ function PlannerContent() {
             onSelectDate={setSelectedDate}
             onExamChanged={() => setExamsVersion((version) => version + 1)}
             onScheduleChanged={() => setScheduleVersion((version) => version + 1)}
+            onPlannerLoaded={handlePlannerLoaded}
             onAddExam={() => setAdding(true)}
             onDeleteExam={setDeletingExam}
           />
@@ -234,7 +239,14 @@ function PlannerContent() {
           adding
           existingJmcds={targetExams.map((exam) => exam.jmcd)}
           bars={[]}
-          usedColors={new Set(targetExams.map((exam) => exam.display_color.toUpperCase()))}
+          // 다른 목표 자격증 색 + 개인 일정 색 (서버도 둘 다 겹치지 않게 검사한다)
+          usedColors={
+            new Set(
+              [...targetExams.map((exam) => exam.display_color), ...(personalColors ?? [])].map((color) =>
+                color.toUpperCase(),
+              ),
+            )
+          }
           onClose={() => setAdding(false)}
           onSaved={(newExamId) => {
             setAdding(false);

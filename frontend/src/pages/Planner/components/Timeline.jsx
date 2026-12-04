@@ -95,6 +95,7 @@ export default function Timeline({
   onSelectDate,
   onExamChanged,
   onScheduleChanged,
+  onPlannerLoaded,
   onAddExam,
   onDeleteExam,
 }) {
@@ -131,16 +132,20 @@ export default function Timeline({
     let ignore = false;
     getPlanner(addDays(bucket, -FETCH_BEFORE), addDays(bucket, FETCH_AFTER))
       .then((data) => {
-        if (!ignore) setResult({ key: requestKey, data, error: '' });
+        if (ignore) return;
+        setResult({ key: requestKey, data, error: '' });
+        // 플래너 화면이 개인 일정 색을 알 수 있게 (목표 자격증을 추가할 때 색을 고르려고 플래너를 다시 부르지 않게)
+        onPlannerLoaded?.(data);
       })
       .catch(() => {
-        if (!ignore)
-          setResult({ key: requestKey, data: null, error: '일정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.' });
+        if (ignore) return;
+        setResult({ key: requestKey, data: null, error: '일정을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.' });
+        onPlannerLoaded?.(null);
       });
     return () => {
       ignore = true;
     };
-  }, [bucket, requestKey]);
+  }, [bucket, requestKey, onPlannerLoaded]);
 
   // 처음 한 번만 '불러오는 중'. 구간이 바뀌어 다시 불러오는 동안에는 이미 불러온 일정을 그대로 보여 준다
   // (불러온 범위가 넉넉해서 넘긴 주도 대부분 이미 들어 있다 → 주를 넘길 때 화면이 비지 않게)
