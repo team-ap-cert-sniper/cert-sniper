@@ -48,6 +48,8 @@ public class PlannerService {
     static final long MAX_RANGE_DAYS = 366;
     /** 일정명 최대 길이 (화면·BarRequest와 같음, DB는 varchar(100)으로 여유) */
     public static final int MAX_TITLE = 30;
+    /** 개인 일정이 같은 날 겹칠 수 있는 최대 개수 (타임라인 5층, 화면 personalLanes.js와 같음) */
+    public static final int MAX_PERSONAL_LANES = 5;
     /** 세부 일정 내용 최대 길이 (화면·MilestoneRequest와 같음, DB는 varchar(100)으로 여유) */
     public static final int MAX_MILESTONE = 50;
     static final String SOURCE_AI = "AI";
@@ -106,6 +108,8 @@ public class PlannerService {
             findOwnedPersonalSchedule(userId, request.personalScheduleId());
         }
         validateBarDates(request);
+        validateNoOverlap(request.targetExamId(), request.personalScheduleId(), request.startDate(),
+                request.endDate(), null);
         PlannerBar bar = PlannerBar.create(userId, request.targetExamId(), request.personalScheduleId(),
                 request.title().strip(), request.startDate(), request.endDate(), request.isSingleDay(), "MANUAL");
         plannerBarRepository.save(bar);
@@ -123,6 +127,8 @@ public class PlannerService {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "일정바가 속한 자격증·개인 일정은 바꿀 수 없습니다.");
         }
         validateBarDates(request);
+        validateNoOverlap(bar.getTargetExamId(), bar.getPersonalScheduleId(), request.startDate(), request.endDate(),
+                barId);
         // 일정바를 먼저 바꾸고 삭제한다 (삭제 쿼리가 바뀐 내용을 먼저 저장한 뒤 실행된다)
         bar.change(request.title().strip(), request.startDate(), request.endDate(), request.isSingleDay());
         plannerMilestoneRepository.deleteOutside(barId, request.startDate(), request.endDate());
@@ -186,6 +192,37 @@ public class PlannerService {
         }
     }
 
+    /**
+     * 기간 겹침 검사 (화면 ScheduleModal과 같은 규칙, API를 바로 불러도 지켜지게):
+     * 목표 자격증은 같은 자격증 안에서 겹칠 수 없고, 개인 일정은 같은 날 MAX_PERSONAL_LANES개까지 겹칠 수 있다.
+     * exceptBarId: 수정할 때 자기 자신은 빼고 센다
+     */
+    private void validateNoOverlap(Long targetExamId, Long personalScheduleId, LocalDate start, LocalDate end,
+                                   Long exceptBarId) {
+        if (targetExamId != null) {
+            plannerBarRepository.findTargetExamOverlapping(targetExamId, start, end).stream()
+                    .filter(other -> !other.getId().equals(exceptBarId))
+                    .findFirst()
+                    .ifPresent(other -> {
+                        throw new BusinessException(ErrorCode.VALIDATION_ERROR, "같은 자격증 안에서 기간이 겹치는 일정이 있습니다 ("
+                                + other.getTitle() + ", " + other.getStartDate() + " ~ " + other.getEndDate() + ").");
+                    });
+            return;
+        }
+        List<PlannerBar> others = plannerBarRepository.findPersonalOverlapping(personalScheduleId, start, end).stream()
+                .filter(other -> !other.getId().equals(exceptBarId))
+                .toList();
+        for (LocalDate day = start; !day.isAfter(end); day = day.plusDays(1)) {
+            LocalDate current = day;
+            long sameDay = others.stream().filter(other -> other.contains(current)).count() + 1;
+            if (sameDay > MAX_PERSONAL_LANES) {
+                throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                        current + "에 개인 일정이 " + MAX_PERSONAL_LANES + "개를 넘게 겹칩니다. 같은 날 "
+                                + MAX_PERSONAL_LANES + "개까지 겹칠 수 있습니다.");
+            }
+        }
+    }
+
     private static void validateInBar(PlannerBar bar, LocalDate date) {
         if (!bar.contains(date)) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "세부 일정 날짜가 일정 기간 밖입니다.");
@@ -238,7 +275,7 @@ public class PlannerService {
     }
 
     /**
-     * 그날의 일정: 목표 자격증(먼저)·개인 일정별로 묶는다.
+     * 그날의 일정: 목표 자격증·개인 일정별로 묶는다 (순서: 시험일인 자격증 → 개인 일정 → 나머지 자격증).
      * 묶음마다 그날에 걸친 일정바 제목을 항상 넣고, 그 아래에 그날 세부 일정 내용을 단다 (AI 휴식일은 빼서 제목만 남는다).
      * 그날이 목표 자격증의 시험일이면 일정바가 없어도 그 자격증 묶음을 넣고 시험일 표시를 켠다
      */
@@ -270,15 +307,18 @@ public class PlannerService {
             }
         }
 
-        List<TodayScheduleResponse.Group> groups = new ArrayList<>();
+        // 순서: 그날이 시험일인 자격증 → 개인 일정 → 나머지 목표 자격증
+        List<TodayScheduleResponse.Group> examDayGroups = new ArrayList<>();
+        List<TodayScheduleResponse.Group> examGroups = new ArrayList<>();
         for (TargetExamResponse exam : exams) {
             List<TodayScheduleResponse.Bar> examBars = barsByTargetExam.getOrDefault(exam.id(), List.of());
             boolean examDay = date.equals(exam.examDate());
             if (!examBars.isEmpty() || examDay) {
-                groups.add(new TodayScheduleResponse.Group(exam.id(), null, exam.jmfldnm(), exam.displayColor(),
-                        examDay, examBars));
+                (examDay ? examDayGroups : examGroups).add(new TodayScheduleResponse.Group(exam.id(), null,
+                        exam.jmfldnm(), exam.displayColor(), examDay, examBars));
             }
         }
+        List<TodayScheduleResponse.Group> groups = new ArrayList<>(examDayGroups);
         if (!barsByPersonal.isEmpty()) {
             for (PersonalSchedule schedule : personalScheduleRepository.findAllByUserIdOrderByIdAsc(userId)) {
                 List<TodayScheduleResponse.Bar> personalBars = barsByPersonal.get(schedule.getId());
@@ -288,6 +328,7 @@ public class PlannerService {
                 }
             }
         }
+        groups.addAll(examGroups);
         return new TodayScheduleResponse(date, groups);
     }
 

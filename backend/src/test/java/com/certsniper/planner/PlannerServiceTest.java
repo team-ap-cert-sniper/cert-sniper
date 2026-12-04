@@ -34,6 +34,7 @@ import com.certsniper.targetexam.dto.TargetExamResponse;
 import com.certsniper.targetexam.repository.TargetExamRepository;
 import com.certsniper.targetexam.service.TargetExamService;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
@@ -432,7 +433,7 @@ class PlannerServiceTest {
     // ===== 그날의 일정 =====
 
     @Test
-    void 그날_일정은_자격증과_개인_일정별로_묶이고_일정바_제목_아래에_세부_일정이_달린다() {
+    void 그날_일정은_개인_일정이_먼저_자격증이_다음이고_일정바_제목_아래에_세부_일정이_달린다() {
         PlannerBar study = bar(1L, D1, D1.plusDays(5)); // 목표 자격증 10번, 그날 세부 일정 있음
         PlannerBar work = PlannerBar.create(1L, null, 5L, "저녁 알바", D1, D1, true, "MANUAL"); // 세부 일정 없음
         ReflectionTestUtils.setField(work, "id", 2L);
@@ -448,13 +449,88 @@ class PlannerServiceTest {
         TodayScheduleResponse res = service.getTodaySchedule(1L, D1);
 
         assertEquals(2, res.groups().size());
-        TodayScheduleResponse.Group exam = res.groups().get(0);
+        TodayScheduleResponse.Group alba = res.groups().get(0);
+        assertEquals("알바", alba.name());
+        assertEquals(List.of(new TodayScheduleResponse.Bar("저녁 알바", List.of())), alba.bars());
+        TodayScheduleResponse.Group exam = res.groups().get(1);
         assertEquals("정보처리기사", exam.name());
         assertEquals(List.of(new TodayScheduleResponse.Bar("이론", List.of("1장 데이터 모델링"))), exam.bars());
         assertEquals(false, exam.examDay());
-        TodayScheduleResponse.Group alba = res.groups().get(1);
-        assertEquals("알바", alba.name());
-        assertEquals(List.of(new TodayScheduleResponse.Bar("저녁 알바", List.of())), alba.bars());
+    }
+
+    @Test
+    void 시험일인_자격증이_개인_일정보다_먼저() {
+        PlannerBar study = bar(1L, D1, D1.plusDays(5)); // 목표 자격증 10번 (시험일 아님)
+        PlannerBar work = PlannerBar.create(1L, null, 5L, "저녁 알바", D1, D1, true, "MANUAL");
+        ReflectionTestUtils.setField(work, "id", 2L);
+        when(barRepo.findOverlapping(1L, D1, D1)).thenReturn(List.of(study, work));
+        when(targetExamService.getTargetExams(1L)).thenReturn(List.of(
+                new TargetExamResponse(10L, "1320", "정보처리기사", 7L, D1.plusDays(30), "D-30", "#E5484D"),
+                new TargetExamResponse(11L, "7910", "한식조리기능사", 8L, D1, "D-Day", "#0091FF")));
+        PersonalSchedule personal = PersonalSchedule.create(1L, "알바", "#8FB3C9");
+        ReflectionTestUtils.setField(personal, "id", 5L);
+        when(personalRepo.findAllByUserIdOrderByIdAsc(1L)).thenReturn(List.of(personal));
+
+        List<String> order = service.getTodaySchedule(1L, D1).groups().stream()
+                .map(TodayScheduleResponse.Group::name).toList();
+
+        assertEquals(List.of("한식조리기능사", "알바", "정보처리기사"), order);
+    }
+
+    // ===== 일정바 기간 겹침 (화면과 같은 규칙을 서버에서도) =====
+
+    @Test
+    void 같은_자격증_안에서_기간이_겹치면_추가_안_됨() {
+        when(barRepo.findTargetExamOverlapping(10L, D1.plusDays(3), D1.plusDays(6)))
+                .thenReturn(List.of(bar(1L, D1, D1.plusDays(4))));
+
+        BusinessException e = assertThrows(BusinessException.class,
+                () -> service.createBar(1L, new BarRequest(10L, null, "2과목", D1.plusDays(3), D1.plusDays(6), false)));
+        assertEquals(ErrorCode.VALIDATION_ERROR, e.getErrorCode());
+        verify(barRepo, never()).save(any());
+    }
+
+    @Test
+    void 일정바를_수정할_때_자기_자신과는_겹쳐도_된다() {
+        PlannerBar mine = bar(1L, D1, D1.plusDays(4));
+        when(barRepo.findById(1L)).thenReturn(Optional.of(mine));
+        when(barRepo.findTargetExamOverlapping(10L, D1, D1.plusDays(6))).thenReturn(List.of(mine));
+
+        service.updateBar(1L, 1L, new BarRequest(10L, null, "이론", D1, D1.plusDays(6), false));
+
+        assertEquals(D1.plusDays(6), mine.getEndDate());
+    }
+
+    @Test
+    void 개인_일정은_같은_날_5개까지_겹칠_수_있고_6개째는_안_됨() {
+        PersonalSchedule personal = PersonalSchedule.create(1L, "알바", "#8FB3C9");
+        ReflectionTestUtils.setField(personal, "id", 5L);
+        when(personalRepo.findById(5L)).thenReturn(Optional.of(personal));
+        List<PlannerBar> four = new ArrayList<>();
+        for (long i = 1; i <= 4; i++) {
+            PlannerBar b = PlannerBar.create(1L, null, 5L, "알바" + i, D1, D1, true, "MANUAL");
+            ReflectionTestUtils.setField(b, "id", i);
+            four.add(b);
+        }
+        when(barRepo.findPersonalOverlapping(5L, D1, D1)).thenReturn(four);
+        when(barRepo.save(any())).thenAnswer(invocation -> {
+            PlannerBar saved = invocation.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", 99L);
+            return saved;
+        });
+
+        // 4개가 있는 날에 하나 더 (5개째) → 된다
+        assertEquals(99L, service.createBar(1L, new BarRequest(null, 5L, "알바5", D1, D1, true)));
+
+        // 5개가 있는 날에 하나 더 (6개째) → 안 된다
+        PlannerBar fifth = PlannerBar.create(1L, null, 5L, "알바5", D1, D1, true, "MANUAL");
+        ReflectionTestUtils.setField(fifth, "id", 5L);
+        List<PlannerBar> five = new ArrayList<>(four);
+        five.add(fifth);
+        when(barRepo.findPersonalOverlapping(5L, D1, D1)).thenReturn(five);
+        BusinessException e = assertThrows(BusinessException.class,
+                () -> service.createBar(1L, new BarRequest(null, 5L, "알바6", D1, D1, true)));
+        assertEquals(ErrorCode.VALIDATION_ERROR, e.getErrorCode());
     }
 
     @Test

@@ -16,6 +16,17 @@ public interface PlannerBarRepository extends JpaRepository<PlannerBar, Long> {
     List<PlannerBar> findOverlapping(@Param("userId") Long userId, @Param("from") LocalDate from,
                                      @Param("to") LocalDate to);
 
+    /** 이 목표 자격증에서 기간이 겹치는 일정바 (일정바 추가·수정 때 겹침 검사) */
+    @Query("select b from PlannerBar b where b.targetExamId = :targetExamId and b.startDate <= :to and b.endDate >= :from")
+    List<PlannerBar> findTargetExamOverlapping(@Param("targetExamId") Long targetExamId, @Param("from") LocalDate from,
+                                               @Param("to") LocalDate to);
+
+    /** 이 개인 일정에서 기간이 겹치는 일정바 (같은 날 5개 제한 검사) */
+    @Query("select b from PlannerBar b where b.personalScheduleId = :personalScheduleId"
+            + " and b.startDate <= :to and b.endDate >= :from")
+    List<PlannerBar> findPersonalOverlapping(@Param("personalScheduleId") Long personalScheduleId,
+                                             @Param("from") LocalDate from, @Param("to") LocalDate to);
+
     /** AI 재생성: 이 목표 자격증의 일정바를 모두 삭제 (직접 만든 것 포함, 세부 일정은 DB의 ON DELETE CASCADE로 같이 삭제) */
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from PlannerBar b where b.targetExamId = :targetExamId")
