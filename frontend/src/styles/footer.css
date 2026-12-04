@@ -2,8 +2,15 @@
  * 공통 푸터 (담당: 유다연)
  * 로고 왼쪽 65, 로고↔저격증 9, 저격증↔(주) 30, 저격증 36px
  * 2026-11-23 수정: 높이 233 → 200, 안내 글씨 24 → 18px, 윗줄 시작점을 로고와 맞춤(왼쪽 65)
- * TODO 표시는 아직 시안 수치를 못 받은 값
  */
+
+/*
+ * 맨 아래에서 더 당겨 화면이 튕길 때, 푸터 아래 빈 곳도 푸터와 같은 회색으로 (Footer.jsx가 붙이는 클래스)
+ * 페이지 아래쪽 절반에 있을 때만 회색 → 맨 위에서 당길 때는 원래 배경색 그대로
+ */
+html.is-near-footer {
+  background: #8e93a8;
+}
 
 /* 내용이 짧아도 푸터가 화면 바닥에 붙도록 (App.jsx는 그대로 두고 여기서 처리) */
 #root {
@@ -26,7 +33,7 @@ footer.footer {
   margin-top: 0;
   padding: 20px 0 40px; /* 아래 60 → 40 */
   border-top: none;
-  background: #8e93a8; /* TODO 배경색 */
+  background: #8e93a8;
   color: #fff;
   font-size: 16px;
 }
@@ -35,7 +42,7 @@ footer.footer {
 .footer__top {
   display: flex;
   align-items: center;
-  gap: 16px; /* TODO | 양옆 간격 */
+  gap: 16px; /* | 양옆 간격 */
   padding: 0 65px 8px; /* 왼쪽 65: 아래 로고 시작점과 맞춤 */
   border-bottom: 1px solid #fff;
 }
@@ -69,14 +76,14 @@ footer.footer {
 }
 
 .footer__logo {
-  width: 64px; /* 72 → 64, TODO 로고 이미지 크기 */
+  width: 64px; /* 로고 이미지 크기 (72 → 64) */
   height: 64px;
   object-fit: contain;
 }
 
 .footer__wordmark {
   font-size: 36px;
-  font-weight: 900; /* TODO 저격증 글꼴 */
+  font-weight: 900;
   font-style: italic;
 }
 
