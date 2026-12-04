@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useBlocker } from 'react-router-dom';
 import { checkNickname } from '@/api/authApi';
 import { getOptions } from '@/api/optionApi';
-import { getMyProfile, updateMyProfile } from '@/api/userApi';
+import { updateMyProfile } from '@/api/userApi';
 import FieldError from '@/components/common/FieldError';
 import SearchSelect from '@/components/common/SearchSelect';
 import Select from '@/components/common/Select';
@@ -46,20 +46,13 @@ function validate(f) {
   return '';
 }
 
-export default function ProfileTab() {
-  const [profile, setProfile] = useState(null);
+export default function ProfileTab({ profile, profileError, onProfileChange }) {
   const [form, setForm] = useState(null); // null이면 보기 모드
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [nickMsg, setNickMsg] = useState(null); // { ok, text }
   const [checkedNickname, setCheckedNickname] = useState(null); // 중복 확인을 통과한 닉네임
   const [confirmCancel, setConfirmCancel] = useState(false); // 취소 버튼 확인 팝업
-
-  useEffect(() => {
-    getMyProfile()
-      .then(setProfile)
-      .catch((e) => setError(errorMessage(e)));
-  }, []);
 
   // 수정 중 바뀐 내용이 있으면 뒤로가기·다른 탭/메뉴 이동을 막고 확인 팝업
   const dirty = !!form && JSON.stringify(form) !== JSON.stringify(toForm(profile));
@@ -129,7 +122,7 @@ export default function ProfileTab() {
       owned_cert_names: form.owned.filter((o) => !o.jmcd).map((o) => o.name),
     };
     try {
-      setProfile(await updateMyProfile(request));
+      onProfileChange(await updateMyProfile(request)); // 저장 응답이 최신 프로필이라 다시 조회하지 않음
       setForm(null);
       setError('');
       setNotice('회원정보가 저장되었습니다.');
@@ -138,7 +131,7 @@ export default function ProfileTab() {
     }
   };
 
-  if (!profile) return error ? <p className="field-error">{error}</p> : <CardSkeleton lines={6} />;
+  if (!profile) return profileError ? <p className="field-error">{profileError}</p> : <CardSkeleton lines={6} />;
 
   if (!form) {
     return (

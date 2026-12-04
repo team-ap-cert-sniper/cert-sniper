@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { cancelWithdrawal, getMyProfile, requestWithdrawal } from '@/api/userApi';
+import { cancelWithdrawal, requestWithdrawal } from '@/api/userApi';
 import AlertModal from '@/components/common/AlertModal';
 import ConfirmModal from '@/components/common/ConfirmModal';
 import FieldError from '@/components/common/FieldError';
@@ -11,25 +11,12 @@ import { formatDate } from '@/utils/date';
 
 const GRACE_DAYS = 7;
 
-export default function WithdrawTab() {
+export default function WithdrawTab({ profile, profileError, reloadProfile }) {
   const navigate = useNavigate();
-  const [profile, setProfile] = useState(null);
   const [password, setPassword] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState('');
   const [modal, setModal] = useState(null); // 'confirm' | 'requested' | 'canceled'
-
-  const load = useCallback(
-    () =>
-      getMyProfile()
-        .then(setProfile)
-        .catch((e) => setError(errorMessage(e))),
-    [],
-  );
-
-  useEffect(() => {
-    load();
-  }, [load]);
 
   const withdraw = async () => {
     setModal(null);
@@ -45,7 +32,7 @@ export default function WithdrawTab() {
     try {
       await cancelWithdrawal();
       setModal('canceled');
-      load();
+      reloadProfile(); // 상태가 바뀌었으니 이때만 다시 조회
     } catch (e) {
       setError(errorMessage(e));
     }
@@ -57,7 +44,7 @@ export default function WithdrawTab() {
     navigate('/');
   };
 
-  if (!profile && !error) return <CardSkeleton lines={4} />;
+  if (!profile) return profileError ? <p className="field-error">{profileError}</p> : <CardSkeleton lines={4} />;
 
   if (profile?.status === 'WITHDRAWAL_PENDING') {
     const deadline = new Date(profile.withdrawal_requested_at);

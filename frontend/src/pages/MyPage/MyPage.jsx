@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getMyProfile } from '@/api/userApi';
+import { errorMessage } from '@/components/passstory/utils';
 import ProfileTab from '@/pages/MyPage/components/ProfileTab';
 import PasswordTab from '@/pages/MyPage/components/PasswordTab';
 import FavoriteTab from '@/pages/MyPage/components/FavoriteTab';
@@ -35,20 +36,30 @@ export default function MyPage() {
   const [params, setParams] = useSearchParams();
   const current = TABS.find((t) => t.key === params.get('tab')) ?? TABS[0];
   const { Component } = current;
-  const [me, setMe] = useState(null); // null: 불러오는 중, false: 실패
+  const [me, setMe] = useState(null); // null: 불러오는 중
+  const [meError, setMeError] = useState('');
 
-  // 사이드바 표시용. 실패하면 이름 영역만 비움 (각 탭이 오류를 따로 보여 줌)
+  // 프로필은 여기서 한 번만 조회해 사이드바·탭이 같이 씀 (DB 왕복 줄이기). 수정 후에만 다시 조회
+  const loadMe = useCallback(
+    () =>
+      getMyProfile()
+        .then((p) => {
+          setMe(p);
+          setMeError('');
+        })
+        .catch((e) => setMeError(errorMessage(e))),
+    [],
+  );
+
   useEffect(() => {
-    getMyProfile()
-      .then(setMe)
-      .catch(() => setMe(false));
-  }, []);
+    loadMe();
+  }, [loadMe]);
 
   return (
     <section className="mypage">
       <h1 className="sr-only">마이페이지</h1>
       <aside className="mypage__side">
-        {me === null && <MeSkeleton />}
+        {me === null && !meError && <MeSkeleton />}
         {me && (
           <div className="mypage__me">
             <span className="mypage__avatar" aria-hidden="true">
@@ -83,7 +94,7 @@ export default function MyPage() {
         <p className="mypage__crumb">
           마이페이지 › {current.group} › <strong>{current.label}</strong>
         </p>
-        <Component />
+        <Component profile={me} profileError={meError} onProfileChange={setMe} reloadProfile={loadMe} />
       </div>
     </section>
   );

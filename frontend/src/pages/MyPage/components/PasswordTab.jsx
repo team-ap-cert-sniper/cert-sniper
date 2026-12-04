@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { changePassword } from '@/api/authApi';
-import { getMyProfile } from '@/api/userApi';
 import AlertModal from '@/components/common/AlertModal';
 import EmailVerifyField from '@/components/common/EmailVerifyField';
 import FieldError from '@/components/common/FieldError';
@@ -10,19 +9,13 @@ import { CardSkeleton } from '@/pages/MyPage/components/MyPageSkeleton';
 import { authStore } from '@/store/authStore';
 import { MESSAGES, isValidPassword } from '@/utils/authRules';
 
-export default function PasswordTab() {
+export default function PasswordTab({ profile, profileError }) {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
+  const email = profile?.email ?? '';
   const [verified, setVerified] = useState(false);
   const [form, setForm] = useState({ current: '', next: '', confirm: '' });
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
-
-  useEffect(() => {
-    getMyProfile()
-      .then((p) => setEmail(p.email))
-      .catch((e) => setError(errorMessage(e)));
-  }, []);
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
 
@@ -50,7 +43,7 @@ export default function PasswordTab() {
     navigate('/login');
   };
 
-  if (!email && !error) return <CardSkeleton lines={2} />;
+  if (!email && !profileError) return <CardSkeleton lines={2} />;
 
   return (
     <section>
@@ -118,7 +111,7 @@ export default function PasswordTab() {
               </div>
             </form>
           )}
-          <FieldError message={error} />
+          <FieldError message={error || profileError} />
         </div>
 
         <aside className="mypage-card pw-guide">
