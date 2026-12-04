@@ -314,16 +314,25 @@ export default function ScheduleModal({
     setSaving(true);
     setMessage('');
     const original = new Map(bars.map((bar) => [bar.id, toCard(bar)]));
+    // 서버에 하나라도 저장됐는지. 첫 요청부터 실패했으면(예: 다른 일정과 같은 색) 아무것도 안 바뀌었으니 고쳐서 바로 다시 저장할 수 있다
+    let savedAny = false;
+    const step = async (request) => {
+      const result = await request;
+      savedAny = true;
+      return result;
+    };
     try {
       // 목표 자격증 추가: 일정바를 붙이려면 목표 자격증이 먼저 있어야 한다
       let examId = targetExam?.id ?? null;
       if (adding) {
-        const created = await addTargetExam({
-          jmcd: picked.jmcd,
-          exam_schedule_id: round.scheduleId ? Number(round.scheduleId) : null,
-          exam_date: round.examDate || null,
-          display_color: color,
-        });
+        const created = await step(
+          addTargetExam({
+            jmcd: picked.jmcd,
+            exam_schedule_id: round.scheduleId ? Number(round.scheduleId) : null,
+            exam_date: round.examDate || null,
+            display_color: color,
+          }),
+        );
         examId = created.id;
       }
 
@@ -335,12 +344,14 @@ export default function ScheduleModal({
           (Number(round.scheduleId) !== targetExam.exam_schedule_id || round.examDate !== targetExam.exam_date);
         const colorChanged = color.toUpperCase() !== targetExam.display_color.toUpperCase();
         if (examChanged || colorChanged) {
-          await updateTargetExam(targetExam.id, {
-            jmcd: targetExam.jmcd,
-            exam_schedule_id: examChanged ? Number(round.scheduleId) : targetExam.exam_schedule_id,
-            exam_date: examChanged ? round.examDate : targetExam.exam_date,
-            display_color: color,
-          });
+          await step(
+            updateTargetExam(targetExam.id, {
+              jmcd: targetExam.jmcd,
+              exam_schedule_id: examChanged ? Number(round.scheduleId) : targetExam.exam_schedule_id,
+              exam_date: examChanged ? round.examDate : targetExam.exam_date,
+              display_color: color,
+            }),
+          );
         }
       }
 
@@ -349,16 +360,16 @@ export default function ScheduleModal({
       if (personal) {
         const scheduleRequest = { name: name.trim(), display_color: color };
         if (!personalId) {
-          personalId = (await createPersonalSchedule(scheduleRequest)).id;
+          personalId = (await step(createPersonalSchedule(scheduleRequest))).id;
         } else if (
           scheduleRequest.name !== personalSchedule.name ||
           color.toUpperCase() !== personalSchedule.display_color.toUpperCase()
         ) {
-          await updatePersonalSchedule(personalId, scheduleRequest);
+          await step(updatePersonalSchedule(personalId, scheduleRequest));
         }
       }
 
-      for (const id of removedIds) await deleteBar(id);
+      for (const id of removedIds) await step(deleteBar(id));
 
       for (const card of list) {
         const { title, start, end, single } = barValues(card);
@@ -373,11 +384,11 @@ export default function ScheduleModal({
         let barId = card.id;
         const before = original.get(card.id);
         if (!barId) {
-          barId = (await createBar(request)).id;
+          barId = (await step(createBar(request))).id;
         } else {
           const prev = barValues(before);
           if (prev.title !== title || prev.start !== start || prev.end !== end || prev.single !== single) {
-            await updateBar(barId, request);
+            await step(updateBar(barId, request));
           }
         }
 
@@ -390,15 +401,21 @@ export default function ScheduleModal({
         for (const ms of card.milestones) {
           const milestoneRequest = { point_date: single ? start : ms.date, content: ms.content.trim(), is_rest: false };
           const prev = beforeMilestones.get(ms.id);
-          if (!ms.id) await createMilestone(barId, milestoneRequest);
+          if (!ms.id) await step(createMilestone(barId, milestoneRequest));
           else if (prev.date !== milestoneRequest.point_date || prev.content !== milestoneRequest.content) {
-            await updateMilestone(ms.id, milestoneRequest);
+            await step(updateMilestone(ms.id, milestoneRequest));
           }
         }
       }
 
       onSaved(examId);
     } catch (e) {
+      // 첫 요청부터 실패: 바뀐 게 없으니 안내만 하고 고쳐서 다시 저장할 수 있게 둔다 (예: 색 중복 → 다른 색 골라 저장)
+      if (!savedAny) {
+        setMessage(e.response?.data?.message ?? '저장하지 못했습니다. 다시 시도해 주세요.');
+        setSaving(false);
+        return;
+      }
       // 중간에 실패하면 앞부분은 이미 저장됐을 수 있다 → 다시 저장하지 않게 막고, 닫을 때 새로 불러온다
       setMessage(
         `${e.response?.data?.message ?? '저장하지 못했습니다.'} 일부만 저장되었을 수 있으니 창을 닫고 다시 확인해 주세요.`,
