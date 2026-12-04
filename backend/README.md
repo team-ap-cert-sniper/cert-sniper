@@ -54,6 +54,8 @@
    ├─ 📁 security/
    │  ├─ 📄 JwtTokenProvider.java     ★ Access·Refresh 토큰 발급·검증                           AUTH-02
    │  ├─ 📄 JwtAuthenticationFilter.java ★ 요청마다 토큰 확인, 정지 계정 차단                  AUTH-02, ADMIN-07
+   │  ├─ 📄 LoginUserCache.java       ★ 토큰 확인용 회원 권한·상태 메모리 보관 (최대 1분)
+   │  ├─ 📄 UserChangeListener.java   ★ 회원 정보 수정·삭제 커밋 후 LoginUserCache에서 제거
    │  ├─ 📄 LoginUser.java            ★ @LoginUser Long userId (컨트롤러에서 로그인 회원 받기)
    │  ├─ 📄 LoginUserArgumentResolver.java ★ @LoginUser 값 채우기
    │  └─ 📄 SecurityErrorHandler.java ★ 401(미인증)·403(권한 없음) JSON 응답                    CF-00-03
@@ -371,6 +373,8 @@
 📁 test/java/com/certsniper/
 ├─ 📁 auth/  [유다연]
 │  └─ 📄 PasswordServiceTest.java          비밀번호 변경 규칙·현재 비밀번호 확인·같은 비밀번호 거절·변경 후 모든 기기 로그아웃
+├─ 📁 global/security/  [이은아]
+│  └─ 📄 LoginUserCacheTest.java           회원 상태 한 번만 조회·변경 시 다시 조회·정지 기간
 ├─ 📁 global/util/  [이은아]
 │  └─ 📄 PercentUtilsTest.java             비율 반올림
 ├─ 📁 qualification/dto/  [이은아]

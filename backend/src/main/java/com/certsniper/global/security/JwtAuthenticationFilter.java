@@ -3,8 +3,6 @@ package com.certsniper.global.security;
 import com.certsniper.global.exception.BusinessException;
 import com.certsniper.global.exception.ErrorCode;
 import com.certsniper.global.util.DateUtils;
-import com.certsniper.user.entity.User;
-import com.certsniper.user.repository.UserRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,7 +28,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String BEARER = "Bearer ";
 
     private final JwtTokenProvider jwtTokenProvider;
-    private final UserRepository userRepository;
+    private final LoginUserCache loginUserCache;
     private final SecurityErrorHandler securityErrorHandler;
 
     @Override
@@ -40,15 +38,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (header != null && header.startsWith(BEARER)) {
             try {
                 JwtTokenProvider.TokenInfo info = jwtTokenProvider.parse(header.substring(BEARER.length()));
-                User user = userRepository.findById(info.userId()).orElse(null);
-                if (user == null || "WITHDRAWN".equals(user.getStatus())) {
+                LoginUserCache.Account account = loginUserCache.get(info.userId());
+                if (account == null || account.isWithdrawn()) {
                     request.setAttribute(INVALID_TOKEN_ATTRIBUTE, true);
-                } else if (isSuspended(user)) {
+                } else if (account.isSuspended(DateUtils.now())) {
                     securityErrorHandler.write(response, ErrorCode.ACCOUNT_SUSPENDED);
                     return;
                 } else {
                     UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
-                            user.getId(), null, List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole())));
+                            info.userId(), null, List.of(new SimpleGrantedAuthority("ROLE_" + account.role())));
                     SecurityContextHolder.getContext().setAuthentication(authentication);
                 }
             } catch (BusinessException e) {
@@ -56,10 +54,5 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
         }
         chain.doFilter(request, response);
-    }
-
-    private boolean isSuspended(User user) {
-        return "SUSPENDED".equals(user.getStatus())
-                && (user.getSuspendedUntil() == null || user.getSuspendedUntil().isAfter(DateUtils.now()));
     }
 }
