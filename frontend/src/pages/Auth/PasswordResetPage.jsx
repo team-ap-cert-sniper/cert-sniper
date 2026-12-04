@@ -7,6 +7,8 @@ import '@/styles/auth.css';
 
 const PURPOSE = 'PASSWORD_RESET';
 const CODE_LIMIT_SECONDS = 180;
+// 재발송은 보낸 뒤 60초가 지나야 가능 (서버도 같은 기준으로 막음)
+const RESEND_WAIT_SECONDS = 60;
 
 const error = (text) => ({ type: 'error', text });
 const success = (text) => ({ type: 'success', text });
@@ -56,6 +58,7 @@ export default function PasswordResetPage() {
   }, [remaining]);
 
   const codeExpired = emailSent && !verified && remaining === 0;
+  const resendWait = emailSent && !verified ? Math.max(0, remaining - (CODE_LIMIT_SECONDS - RESEND_WAIT_SECONDS)) : 0;
   const shownCodeMsg = codeExpired ? error(MESSAGES.codeExpired) : codeMsg;
   const timerText = `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
 
@@ -229,10 +232,16 @@ export default function PasswordResetPage() {
               <button
                 type="button"
                 className="auth__button"
-                disabled={!email || verified || sending}
+                disabled={!email || verified || sending || resendWait > 0}
                 onClick={handleCheckEmail}
               >
-                {emailSent && !verified ? '인증번호 재발송' : '이메일 확인'}
+                {sending
+                  ? '발송 중…'
+                  : resendWait > 0
+                    ? `재발송 (${resendWait}초)`
+                    : emailSent && !verified
+                      ? '인증번호 재발송'
+                      : '이메일 확인'}
               </button>
             </div>
             <FieldMessage message={emailMsg} />

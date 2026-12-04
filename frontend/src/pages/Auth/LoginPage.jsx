@@ -33,6 +33,8 @@ export default function LoginPage() {
     } catch (err) {
       const { status, data } = err.response ?? {};
       if (status === 401) setErrorLines(LOGIN_FAILED_LINES);
+      // 5회 틀려서 잠시 잠김: 남은 시간은 서버 문구에 들어 있음
+      else if (status === 429 && data?.message) setErrorLines(data.message.split('\n'));
       else if (data?.code === 'ACCOUNT_SUSPENDED')
         // 정지 계정: 남은 정지 시간은 서버 문구에 들어 있음
         authStore.openSuspended({ title: '계정 이용이 일시 정지되었습니다', message: data.message });

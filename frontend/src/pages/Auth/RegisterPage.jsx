@@ -18,6 +18,8 @@ import '@/styles/register.css';
 
 const PURPOSE = 'REGISTER';
 const CODE_LIMIT_SECONDS = 180;
+// 재발송은 보낸 뒤 60초가 지나야 가능 (서버도 같은 기준으로 막음)
+const RESEND_WAIT_SECONDS = 60;
 
 const error = (text) => ({ type: 'error', text });
 const success = (text) => ({ type: 'success', text });
@@ -109,6 +111,8 @@ export default function RegisterPage() {
   }, [remaining]);
 
   const codeExpired = emailSent && !emailVerified && remaining === 0;
+  const resendWait =
+    emailSent && !emailVerified ? Math.max(0, remaining - (CODE_LIMIT_SECONDS - RESEND_WAIT_SECONDS)) : 0;
   const shownCodeMsg = codeExpired ? error(MESSAGES.codeExpired) : codeMsg;
   const timerText = `${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`;
 
@@ -424,10 +428,16 @@ export default function RegisterPage() {
               <button
                 type="button"
                 className="register__button"
-                disabled={!email || emailVerified || sending}
+                disabled={!email || emailVerified || sending || resendWait > 0}
                 onClick={handleSendCode}
               >
-                {emailSent && !emailVerified ? '인증번호 재발송' : '인증번호 발송'}
+                {sending
+                  ? '발송 중…'
+                  : resendWait > 0
+                    ? `재발송 (${resendWait}초)`
+                    : emailSent && !emailVerified
+                      ? '인증번호 재발송'
+                      : '인증번호 발송'}
               </button>
             </div>
             <FieldMessage message={emailMsg} />

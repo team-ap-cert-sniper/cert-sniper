@@ -19,6 +19,8 @@ public class EmailCodeStore {
     static final int MAX_FAILURES = 5;
     /** 같은 이메일·용도로 하루에 보낼 수 있는 횟수 */
     static final int DAILY_SEND_LIMIT = 10;
+    /** 같은 이메일·용도로 다시 보내려면 기다려야 하는 시간 */
+    public static final Duration RESEND_WAIT = Duration.ofSeconds(60);
     /** 인증 완료 상태 유지 시간 (이 안에 가입·재설정을 마쳐야 함) */
     static final Duration VERIFIED_TTL = Duration.ofMinutes(30);
 
@@ -27,6 +29,7 @@ public class EmailCodeStore {
     private final Map<String, CodeEntry> codes = new ConcurrentHashMap<>();
     private final Map<String, Instant> verified = new ConcurrentHashMap<>();
     private final Map<String, DailyCount> sendCounts = new ConcurrentHashMap<>();
+    private final Map<String, Instant> lastSent = new ConcurrentHashMap<>();
     private final Clock clock;
 
     public EmailCodeStore() {
@@ -46,9 +49,20 @@ public class EmailCodeStore {
         return count == null || !count.date().equals(today()) || count.count() < DAILY_SEND_LIMIT;
     }
 
+    /** 다시 보내려면 더 기다려야 하는 초 (0이면 바로 보낼 수 있음) */
+    public synchronized long secondsUntilResend(String key) {
+        Instant sent = lastSent.get(key);
+        if (sent == null) {
+            return 0;
+        }
+        long millis = Duration.between(now(), sent.plus(RESEND_WAIT)).toMillis();
+        return millis <= 0 ? 0 : (millis + 999) / 1000;
+    }
+
     /** 새 코드 저장 (이전 코드·인증 완료 상태는 지움) */
     public synchronized void saveCode(String key, String code) {
         codes.put(key, new CodeEntry(code, now().plus(CODE_TTL), 0));
+        lastSent.put(key, now());
         verified.remove(key);
         LocalDate today = today();
         DailyCount count = sendCounts.get(key);
@@ -56,9 +70,10 @@ public class EmailCodeStore {
         sendCounts.put(key, new DailyCount(today, next));
     }
 
-    /** 메일 발송 실패 시 저장한 코드를 되돌림 (발송 횟수도 1 감소) */
+    /** 메일 발송 실패 시 저장한 코드를 되돌림 (발송 횟수도 1 감소, 재발송 대기도 없앰) */
     public synchronized void cancelCode(String key) {
         codes.remove(key);
+        lastSent.remove(key);
         DailyCount count = sendCounts.get(key);
         if (count != null && count.count() > 0) {
             sendCounts.put(key, new DailyCount(count.date(), count.count() - 1));

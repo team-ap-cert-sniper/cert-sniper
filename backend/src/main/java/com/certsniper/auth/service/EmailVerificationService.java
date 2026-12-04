@@ -11,7 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 /**
- * 이메일 인증 (AUTH-01·05·06). 6자리 코드, 3분 유효, 5회 틀리면 무효, 하루 발송 횟수 제한.
+ * 이메일 인증 (AUTH-01·05·06). 6자리 코드, 3분 유효, 5회 틀리면 무효, 재발송 60초 대기, 하루 발송 횟수 제한.
  * 코드는 DB에 저장하지 않고 EmailCodeStore(서버 메모리)에 둔다.
  */
 @Service
@@ -46,6 +46,10 @@ public class EmailVerificationService {
         }
 
         String key = key(purpose, email);
+        long wait = codeStore.secondsUntilResend(key);
+        if (wait > 0) {
+            throw new BusinessException(ErrorCode.TOO_MANY_REQUESTS, wait + "초 후에 인증번호를 다시 받을 수 있어요.");
+        }
         if (!codeStore.canSend(key)) {
             throw new BusinessException(ErrorCode.TOO_MANY_REQUESTS, "오늘 인증번호 발송 횟수를 모두 사용했어요. 내일 다시 시도해 주세요.");
         }

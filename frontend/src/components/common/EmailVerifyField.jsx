@@ -3,12 +3,15 @@ import FieldError from '@/components/common/FieldError';
 import { sendEmailCode, verifyEmailCode } from '@/api/authApi';
 
 const LIMIT_SECONDS = 180;
+// 재발송은 보낸 뒤 60초가 지나야 가능 (서버도 같은 기준으로 막음)
+const RESEND_WAIT_SECONDS = 60;
 
 export default function EmailVerifyField({ purpose, email, onEmailChange, onVerified }) {
   const [code, setCode] = useState('');
   const [remaining, setRemaining] = useState(0);
   const [verified, setVerified] = useState(false);
   const [error, setError] = useState('');
+  const [sending, setSending] = useState(false);
 
   useEffect(() => {
     if (remaining <= 0) return;
@@ -18,14 +21,19 @@ export default function EmailVerifyField({ purpose, email, onEmailChange, onVeri
 
   const send = async () => {
     setError('');
+    setSending(true);
     try {
       await sendEmailCode({ email, purpose });
       setVerified(false);
       setRemaining(LIMIT_SECONDS);
     } catch (e) {
       setError(e.response?.data?.message ?? '인증코드를 보내지 못했습니다.');
+    } finally {
+      setSending(false);
     }
   };
+
+  const resendWait = Math.max(0, remaining - (LIMIT_SECONDS - RESEND_WAIT_SECONDS));
 
   const verify = async () => {
     setError('');
@@ -45,8 +53,8 @@ export default function EmailVerifyField({ purpose, email, onEmailChange, onVeri
   return (
     <div>
       <input type="email" value={email} disabled={verified} onChange={(e) => onEmailChange(e.target.value)} />
-      <button type="button" className="btn" disabled={!email || verified} onClick={send}>
-        인증코드 받기
+      <button type="button" className="btn" disabled={!email || verified || sending || resendWait > 0} onClick={send}>
+        {sending ? '발송 중…' : resendWait > 0 ? `재발송 (${resendWait}초)` : '인증코드 받기'}
       </button>
       {remaining > 0 && (
         <>
