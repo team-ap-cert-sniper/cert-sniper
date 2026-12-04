@@ -4,8 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -31,6 +33,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class TargetExamServiceTest {
 
@@ -61,6 +64,13 @@ class TargetExamServiceTest {
         when(examScheduleService.getSchedules("2290")).thenReturn(List.of(schedule(7L, EXAM_DATE, EXAM_DATE)));
         when(ddayCalculator.label(any(), any())).thenReturn("D-30");
         when(repo.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
+    /** 이미 저장된 내 목표 자격증 (ID가 있는 실제 객체) */
+    private static TargetExam exam(Long id, String jmcd, String color) {
+        TargetExam t = TargetExam.create(1L, jmcd, null, null, color);
+        ReflectionTestUtils.setField(t, "id", id);
+        return t;
     }
 
     private void stored(Long targetExamId, Long ownerId) {
@@ -113,7 +123,21 @@ class TargetExamServiceTest {
         assertEquals("SQL개발자", res.jmfldnm());
         assertEquals("D-30", res.ddayLabel());
         assertEquals("#E5484D", res.displayColor());
-        verify(limitValidator).validateCanAddTargetExam(1L);
+        verify(limitValidator).validateTargetExamCount(0L);
+    }
+
+    @Test
+    void 추가할_때_목표_자격증_개인_일정을_한_번씩만_읽어서_검사() {
+        when(repo.findAllByUserIdOrderByIdAsc(1L)).thenReturn(List.of(exam(3L, "1320", "#30A46C")));
+
+        service.addTargetExam(1L, new TargetExamRequest("2290", 7L, EXAM_DATE, "#E5484D"));
+
+        verify(repo, times(1)).findAllByUserIdOrderByIdAsc(1L);
+        verify(personalRepo, times(1)).findAllByUserIdOrderByIdAsc(1L);
+        verify(repo, never()).existsByUserIdAndJmcd(any(), any());
+        verify(repo, never()).existsByUserIdAndDisplayColor(any(), any());
+        verify(repo, never()).countByUserId(any());
+        verify(limitValidator).validateTargetExamCount(1L);
     }
 
     @Test
@@ -160,21 +184,29 @@ class TargetExamServiceTest {
 
     @Test
     void 이미_추가한_자격증이면_DUPLICATE() {
-        when(repo.existsByUserIdAndJmcd(1L, "2290")).thenReturn(true);
+        when(repo.findAllByUserIdOrderByIdAsc(1L)).thenReturn(List.of(exam(3L, "2290", "#30A46C")));
         assertEquals(ErrorCode.DUPLICATE,
                 addFails(new TargetExamRequest("2290", 7L, EXAM_DATE, "#E5484D")).getErrorCode());
     }
 
     @Test
     void 다른_목표와_같은_색이면_DUPLICATE() {
-        when(repo.existsByUserIdAndDisplayColor(1L, "#E5484D")).thenReturn(true);
+        when(repo.findAllByUserIdOrderByIdAsc(1L)).thenReturn(List.of(exam(3L, "1320", "#E5484D")));
+        assertEquals(ErrorCode.DUPLICATE,
+                addFails(new TargetExamRequest("2290", 7L, EXAM_DATE, "#E5484D")).getErrorCode());
+    }
+
+    @Test
+    void 색은_대소문자를_구분하지_않고_중복_검사() {
+        when(repo.findAllByUserIdOrderByIdAsc(1L)).thenReturn(List.of(exam(3L, "1320", "#e5484d")));
         assertEquals(ErrorCode.DUPLICATE,
                 addFails(new TargetExamRequest("2290", 7L, EXAM_DATE, "#E5484D")).getErrorCode());
     }
 
     @Test
     void 개인_일정과_같은_색이면_DUPLICATE() {
-        when(personalRepo.existsByUserIdAndDisplayColor(1L, "#E5484D")).thenReturn(true);
+        when(personalRepo.findAllByUserIdOrderByIdAsc(1L))
+                .thenReturn(List.of(PersonalSchedule.create(1L, "알바", "#E5484D")));
         assertEquals(ErrorCode.DUPLICATE,
                 addFails(new TargetExamRequest("2290", 7L, EXAM_DATE, "#E5484D")).getErrorCode());
         verify(repo, never()).save(any());
@@ -184,10 +216,7 @@ class TargetExamServiceTest {
 
     @Test
     void AI_저장_새_목표면_개인_일정_색도_피한다() {
-        TargetExam used = mock(TargetExam.class);
-        when(used.getDisplayColor()).thenReturn("#D97B8F");
-        when(repo.findByUserIdAndJmcd(1L, "2290")).thenReturn(Optional.empty());
-        when(repo.findAllByUserIdOrderByIdAsc(1L)).thenReturn(List.of(used));
+        when(repo.findAllByUserIdOrderByIdAsc(1L)).thenReturn(List.of(exam(3L, "1320", "#D97B8F")));
         when(personalRepo.findAllByUserIdOrderByIdAsc(1L))
                 .thenReturn(List.of(PersonalSchedule.create(1L, "알바", "#b46a7b")));
 
@@ -200,28 +229,27 @@ class TargetExamServiceTest {
 
     @Test
     void AI_저장_이미_목표면_시험일만_바꾸고_기존_ID() {
-        TargetExam existing = mock(TargetExam.class);
-        when(existing.getId()).thenReturn(5L);
-        when(repo.findByUserIdAndJmcd(1L, "2290")).thenReturn(Optional.of(existing));
+        TargetExam existing = exam(5L, "2290", "#D97B8F");
+        when(repo.findAllByUserIdOrderByIdAsc(1L)).thenReturn(List.of(existing));
 
         assertEquals(5L, service.getOrCreateTargetExam(1L, "QNET:2290", 7L, EXAM_DATE));
-        verify(existing).changeExam(7L, EXAM_DATE);
+        assertEquals(7L, existing.getExamScheduleId());
+        assertEquals(EXAM_DATE, existing.getExamDate());
         verify(repo, never()).save(any());
+        // 이미 목표면 개인 일정(색 고르기용)은 읽지 않는다
+        verify(personalRepo, never()).findAllByUserIdOrderByIdAsc(any());
     }
 
     @Test
     void AI_저장_새_목표면_안_쓰는_색으로_추가() {
-        TargetExam used = mock(TargetExam.class);
-        when(used.getDisplayColor()).thenReturn("#D97B8F");
-        when(repo.findByUserIdAndJmcd(1L, "2290")).thenReturn(Optional.empty());
-        when(repo.findAllByUserIdOrderByIdAsc(1L)).thenReturn(List.of(used));
+        when(repo.findAllByUserIdOrderByIdAsc(1L)).thenReturn(List.of(exam(3L, "1320", "#D97B8F")));
 
         service.getOrCreateTargetExam(1L, "2290", 7L, EXAM_DATE);
 
         ArgumentCaptor<TargetExam> saved = ArgumentCaptor.forClass(TargetExam.class);
         verify(repo).save(saved.capture());
         assertEquals("#B46A7B", saved.getValue().getDisplayColor());
-        verify(limitValidator).validateCanAddTargetExam(1L);
+        verify(limitValidator).validateTargetExamCount(1L);
     }
 
     @Test
@@ -268,8 +296,8 @@ class TargetExamServiceTest {
 
     @Test
     void 수정할_때_다른_목표와_같은_색이면_DUPLICATE() {
-        TargetExam t = storedReal(10L, 1L);
-        when(repo.existsByUserIdAndDisplayColorAndIdNot(1L, "#30A46C", 10L)).thenReturn(true);
+        TargetExam t = exam(10L, "2290", "#E5484D");
+        when(repo.findAllByUserIdOrderByIdAsc(1L)).thenReturn(List.of(t, exam(11L, "1320", "#30A46C")));
 
         BusinessException e = assertThrows(BusinessException.class, () -> service.updateTargetExam(1L, 10L,
                 new TargetExamRequest("2290", null, null, "#30A46C")));
@@ -280,12 +308,24 @@ class TargetExamServiceTest {
     @Test
     void 수정할_때_개인_일정과_같은_색이면_DUPLICATE() {
         TargetExam t = storedReal(10L, 1L);
-        when(personalRepo.existsByUserIdAndDisplayColor(1L, "#30A46C")).thenReturn(true);
+        when(personalRepo.findAllByUserIdOrderByIdAsc(1L))
+                .thenReturn(List.of(PersonalSchedule.create(1L, "알바", "#30A46C")));
 
         BusinessException e = assertThrows(BusinessException.class, () -> service.updateTargetExam(1L, 10L,
                 new TargetExamRequest("2290", null, null, "#30A46C")));
         assertEquals(ErrorCode.DUPLICATE, e.getErrorCode());
         assertEquals("#E5484D", t.getDisplayColor());
+    }
+
+    @Test
+    void 수정할_때_내_목록에서_찾으면_따로_조회하지_않고_자기_색은_그대로_둬도_된다() {
+        TargetExam t = exam(10L, "2290", "#E5484D");
+        when(repo.findAllByUserIdOrderByIdAsc(1L)).thenReturn(List.of(t));
+
+        service.updateTargetExam(1L, 10L, new TargetExamRequest("2290", 7L, EXAM_DATE, "#E5484D"));
+
+        assertEquals(EXAM_DATE, t.getExamDate());
+        verify(repo, never()).findById(any());
     }
 
     @Test
@@ -335,13 +375,13 @@ class TargetExamServiceTest {
     @Test
     void AI_생성_전_새_목표면_5개_제한도_검사() {
         service.validateBeforeAiPlan(1L, "QNET:2290", 7L, EXAM_DATE);
-        verify(limitValidator).validateCanAddTargetExam(1L);
+        verify(limitValidator).validateTargetExamCount(0L);
     }
 
     @Test
     void AI_생성_전_이미_목표면_개수_제한은_검사_안_함() {
-        when(repo.existsByUserIdAndJmcd(1L, "2290")).thenReturn(true);
+        when(repo.findAllByUserIdOrderByIdAsc(1L)).thenReturn(List.of(exam(5L, "2290", "#D97B8F")));
         service.validateBeforeAiPlan(1L, "2290", 7L, EXAM_DATE);
-        verify(limitValidator, never()).validateCanAddTargetExam(any());
+        verify(limitValidator, never()).validateTargetExamCount(anyLong());
     }
 }

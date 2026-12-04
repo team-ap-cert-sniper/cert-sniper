@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.certsniper.global.exception.BusinessException;
@@ -30,6 +31,14 @@ class ScheduleLimitValidatorTest {
         when(targetExamRepo.countByUserId(1L)).thenReturn(5L);
         BusinessException e = assertThrows(BusinessException.class, () -> validator.validateCanAddTargetExam(1L));
         assertEquals(ErrorCode.LIMIT_EXCEEDED, e.getErrorCode());
+    }
+
+    @Test
+    void 이미_읽어_둔_개수로도_검사하고_DB에_다시_묻지_않는다() {
+        assertDoesNotThrow(() -> validator.validateTargetExamCount(4));
+        BusinessException e = assertThrows(BusinessException.class, () -> validator.validateTargetExamCount(5));
+        assertEquals(ErrorCode.LIMIT_EXCEEDED, e.getErrorCode());
+        verifyNoInteractions(targetExamRepo);
     }
 
     @Test

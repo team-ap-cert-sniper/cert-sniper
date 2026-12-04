@@ -45,25 +45,38 @@ public class TargetExamService {
                 .toList();
     }
 
-    /** 플래너 검색 팝업에서 직접 추가 (없는 종목 404, 회차·시험일 오류 400, 같은 자격증·같은 색 409, 목표 자격증 5개 초과 409) */
+    /**
+     * 플래너 검색 팝업에서 직접 추가 (없는 종목 404, 회차·시험일 오류 400, 같은 자격증·같은 색 409, 목표 자격증 5개 초과 409).
+     * 중복·색·개수 검사는 목표 자격증·개인 일정을 한 번씩만 읽어서 메모리에서 한다 (검사마다 원격 DB에 묻지 않게)
+     */
     @Transactional
     public TargetExamResponse addTargetExam(Long userId, TargetExamRequest request) {
         String jmcd = qualificationService.getInfo(request.jmcd()).jmcd();
         validateExam(jmcd, request.examScheduleId(), request.examDate());
-        if (targetExamRepository.existsByUserIdAndJmcd(userId, jmcd)) {
+        List<TargetExam> exams = targetExamRepository.findAllByUserIdOrderByIdAsc(userId);
+        if (exams.stream().anyMatch(t -> jmcd.equals(t.getJmcd()))) {
             throw new BusinessException(ErrorCode.DUPLICATE, "이미 목표로 추가한 자격증입니다.");
         }
-        validateColorUnused(userId, request.displayColor(), null);
-        scheduleLimitValidator.validateCanAddTargetExam(userId);
+        validateColorUnused(exams, personalScheduleRepository.findAllByUserIdOrderByIdAsc(userId),
+                request.displayColor(), null);
+        scheduleLimitValidator.validateTargetExamCount(exams.size());
         TargetExam saved = targetExamRepository.save(TargetExam.create(
                 userId, jmcd, request.examScheduleId(), request.examDate(), request.displayColor()));
         return toResponse(saved);
     }
 
-    /** 플래너에서 수정: 시험 회차·시험일·색상만 바꾼다. 자격증 자체는 바꿀 수 없다 (없음 404, 남의 것 403, 색 중복 409) */
+    /**
+     * 플래너에서 수정: 시험 회차·시험일·색상만 바꾼다. 자격증 자체는 바꿀 수 없다 (없음 404, 남의 것 403, 색 중복 409).
+     * 내 목표 자격증 목록을 한 번 읽어서 수정할 대상 찾기와 색 검사에 같이 쓴다
+     */
     @Transactional
     public TargetExamResponse updateTargetExam(Long userId, Long targetExamId, TargetExamRequest request) {
-        TargetExam targetExam = findOwned(userId, targetExamId);
+        List<TargetExam> exams = targetExamRepository.findAllByUserIdOrderByIdAsc(userId);
+        // 내 목록에 없을 때만 따로 찾아서 404(없음)·403(남의 것)을 구분한다
+        TargetExam targetExam = exams.stream()
+                .filter(t -> targetExamId.equals(t.getId()))
+                .findFirst()
+                .orElseGet(() -> findOwned(userId, targetExamId));
         String jmcd = qualificationService.getInfo(request.jmcd()).jmcd();
         if (!jmcd.equals(targetExam.getJmcd())) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "목표 자격증의 자격증은 바꿀 수 없습니다. 삭제 후 새로 추가해 주세요.");
@@ -74,7 +87,8 @@ public class TargetExamService {
         if (examChanged) {
             validateExam(jmcd, request.examScheduleId(), request.examDate());
         }
-        validateColorUnused(userId, request.displayColor(), targetExamId);
+        validateColorUnused(exams, personalScheduleRepository.findAllByUserIdOrderByIdAsc(userId),
+                request.displayColor(), targetExamId);
         targetExam.changeExam(request.examScheduleId(), request.examDate());
         targetExam.changeColor(request.displayColor());
         return toResponse(targetExam);
@@ -90,8 +104,9 @@ public class TargetExamService {
     public void validateBeforeAiPlan(Long userId, String rawJmcd, Long examScheduleId, LocalDate examDate) {
         String jmcd = qualificationService.getInfo(rawJmcd).jmcd();
         validateExam(jmcd, examScheduleId, examDate);
-        if (!targetExamRepository.existsByUserIdAndJmcd(userId, jmcd)) {
-            scheduleLimitValidator.validateCanAddTargetExam(userId);
+        List<TargetExam> exams = targetExamRepository.findAllByUserIdOrderByIdAsc(userId);
+        if (exams.stream().noneMatch(t -> jmcd.equals(t.getJmcd()))) {
+            scheduleLimitValidator.validateTargetExamCount(exams.size());
         }
     }
 
@@ -100,14 +115,19 @@ public class TargetExamService {
     public Long getOrCreateTargetExam(Long userId, String rawJmcd, Long examScheduleId, LocalDate examDate) {
         String jmcd = qualificationService.getInfo(rawJmcd).jmcd();
         validateExam(jmcd, examScheduleId, examDate);
-        return targetExamRepository.findByUserIdAndJmcd(userId, jmcd)
+        // 목록을 한 번 읽어 이미 목표인지·개수·쓰는 색을 함께 본다 (개인 일정은 새로 만들 때만 읽는다)
+        List<TargetExam> exams = targetExamRepository.findAllByUserIdOrderByIdAsc(userId);
+        return exams.stream()
+                .filter(t -> jmcd.equals(t.getJmcd()))
+                .findFirst()
                 .map(existing -> {
                     existing.changeExam(examScheduleId, examDate);
                     return existing.getId();
                 })
                 .orElseGet(() -> {
-                    scheduleLimitValidator.validateCanAddTargetExam(userId);
-                    String color = pickUnusedColor(userId);
+                    scheduleLimitValidator.validateTargetExamCount(exams.size());
+                    String color = pickUnusedColor(exams,
+                            personalScheduleRepository.findAllByUserIdOrderByIdAsc(userId));
                     return targetExamRepository
                             .save(TargetExam.create(userId, jmcd, examScheduleId, examDate, color))
                             .getId();
@@ -160,22 +180,26 @@ public class TargetExamService {
         }
     }
 
-    /** 색 중복 검사: 다른 목표 자격증·개인 일정에서 쓰는 색은 못 쓴다 (수정할 때는 자기 자신 제외) */
-    private void validateColorUnused(Long userId, String color, Long exceptTargetExamId) {
-        boolean usedByTargetExam = exceptTargetExamId == null
-                ? targetExamRepository.existsByUserIdAndDisplayColor(userId, color)
-                : targetExamRepository.existsByUserIdAndDisplayColorAndIdNot(userId, color, exceptTargetExamId);
-        if (usedByTargetExam || personalScheduleRepository.existsByUserIdAndDisplayColor(userId, color)) {
+    /**
+     * 색 중복 검사: 다른 목표 자격증·개인 일정에서 쓰는 색은 못 쓴다 (수정할 때는 자기 자신 제외).
+     * 이미 읽어 둔 목록으로 검사하고, 대소문자는 구분하지 않는다 (DB 비교와 같게)
+     */
+    private void validateColorUnused(List<TargetExam> exams, List<PersonalSchedule> personals, String color,
+            Long exceptTargetExamId) {
+        boolean usedByTargetExam = exams.stream()
+                .filter(t -> exceptTargetExamId == null || !exceptTargetExamId.equals(t.getId()))
+                .anyMatch(t -> color.equalsIgnoreCase(t.getDisplayColor()));
+        boolean usedByPersonal = personals.stream().anyMatch(p -> color.equalsIgnoreCase(p.getDisplayColor()));
+        if (usedByTargetExam || usedByPersonal) {
             throw new BusinessException(ErrorCode.DUPLICATE, "다른 일정에서 사용 중인 색입니다.");
         }
     }
 
     /** AI가 새 목표를 만들 때: 목표 자격증·개인 일정 어디에서도 안 쓰는 색을 고른다 */
-    private String pickUnusedColor(Long userId) {
+    private String pickUnusedColor(List<TargetExam> exams, List<PersonalSchedule> personals) {
         Set<String> used = Stream.concat(
-                        targetExamRepository.findAllByUserIdOrderByIdAsc(userId).stream().map(TargetExam::getDisplayColor),
-                        personalScheduleRepository.findAllByUserIdOrderByIdAsc(userId).stream()
-                                .map(PersonalSchedule::getDisplayColor))
+                        exams.stream().map(TargetExam::getDisplayColor),
+                        personals.stream().map(PersonalSchedule::getDisplayColor))
                 .map(String::toUpperCase)
                 .collect(Collectors.toSet());
         return PALETTE.stream()

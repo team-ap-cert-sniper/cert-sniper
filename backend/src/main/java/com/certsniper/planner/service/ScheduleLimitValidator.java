@@ -20,7 +20,12 @@ public class ScheduleLimitValidator {
 
     /** 목표 자격증이 이미 5개면 LIMIT_EXCEEDED */
     public void validateCanAddTargetExam(Long userId) {
-        if (targetExamRepository.countByUserId(userId) >= MAX_TARGET_EXAMS) {
+        validateTargetExamCount(targetExamRepository.countByUserId(userId));
+    }
+
+    /** 이미 읽어 둔 목표 자격증 수로 검사 (같은 요청에서 목록을 읽었으면 개수를 다시 묻지 않게) */
+    public void validateTargetExamCount(long currentCount) {
+        if (currentCount >= MAX_TARGET_EXAMS) {
             throw new BusinessException(ErrorCode.LIMIT_EXCEEDED,
                     "목표 자격증은 최대 " + MAX_TARGET_EXAMS + "개까지 추가할 수 있습니다.");
         }
