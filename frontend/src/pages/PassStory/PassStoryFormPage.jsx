@@ -41,7 +41,10 @@ function CodeSelect({ id, label, value, labels, onChange }) {
       <PsSelect
         id={id}
         value={value}
-        options={[{ value: '', label: '선택 안 함' }, ...Object.entries(labels).map(([v, label]) => ({ value: v, label }))]}
+        options={[
+          { value: '', label: '선택 안 함' },
+          ...Object.entries(labels).map(([v, label]) => ({ value: v, label })),
+        ]}
         onChange={onChange}
       />
     </p>
