@@ -6,6 +6,7 @@ import FieldError from '@/components/common/FieldError';
 import Loading from '@/components/common/Loading';
 import SearchSelect from '@/components/common/SearchSelect';
 import HiddenNotice from '@/components/passstory/HiddenNotice';
+import PsSelect from '@/components/passstory/PsSelect';
 import LeaveModal from '@/pages/PassStory/components/LeaveModal';
 import { ATTEMPT_LABELS, EXAMINEE_BASE_LABELS, PREP_PERIOD_LABELS } from '@/components/passstory/labels';
 import StoryEditor from '@/components/passstory/StoryEditor';
@@ -37,14 +38,12 @@ function CodeSelect({ id, label, value, labels, onChange }) {
       <label htmlFor={id} className="ps-field__label">
         {label}
       </label>
-      <select id={id} value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">선택 안 함</option>
-        {Object.entries(labels).map(([code, text]) => (
-          <option key={code} value={code}>
-            {text}
-          </option>
-        ))}
-      </select>
+      <PsSelect
+        id={id}
+        value={value}
+        options={[{ value: '', label: '선택 안 함' }, ...Object.entries(labels).map(([v, label]) => ({ value: v, label }))]}
+        onChange={onChange}
+      />
     </p>
   );
 }
@@ -307,14 +306,12 @@ export default function PassStoryFormPage() {
             <div className="ps-field">
               <span id="ps-body-label" className="ps-field__label">
                 <span className="ps-required">생생한 합격 후기 내용</span>
-                {/* 서버는 서식 태그까지 포함해 1500자로 저장하므로 HTML 길이로 셈 */}
-                <small>
-                  {bodyHtml.length} / {MAX_BODY}자
-                </small>
               </span>
               <StoryEditor
                 initialHtml={initialBody}
                 labelledBy="ps-body-label"
+                // 서버는 서식 태그까지 포함해 1500자로 저장하므로 HTML 길이로 셈
+                counter={`${bodyHtml.length} / ${MAX_BODY}자`}
                 onChange={(html, text) => setForm((f) => ({ ...f, body: html, text }))}
               />
               <FieldError message={fieldErrors.text} />

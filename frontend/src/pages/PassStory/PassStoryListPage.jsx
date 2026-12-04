@@ -38,7 +38,14 @@ export default function PassStoryListPage() {
   const search = (e) => {
     e.preventDefault();
     const keyword = input.trim();
-    setParams(keyword ? { q: keyword } : {});
+    // 보고 있던 탭(전체 / 내가 쓴 글) 안에서 검색
+    setParams({ ...(mine && { mine: 'true' }), ...(keyword && { q: keyword }) });
+  };
+
+  // 탭을 바꾸면 검색어도 비움
+  const changeTab = (next) => {
+    setInput('');
+    setParams(next ? { mine: 'true' } : {});
   };
 
   const changePage = (p) => {
@@ -47,10 +54,10 @@ export default function PassStoryListPage() {
     setParams(next);
   };
 
-  const emptyMessage = mine
-    ? '작성한 합격수기가 없습니다.'
-    : q
-      ? '검색 결과가 없습니다.'
+  const emptyMessage = q
+    ? '검색 결과가 없습니다.'
+    : mine
+      ? '작성한 합격수기가 없습니다.'
       : '아직 등록된 합격수기가 없습니다.';
 
   return (
@@ -68,27 +75,25 @@ export default function PassStoryListPage() {
       <RankDashboard />
 
       <div className="ps-toolbar ps-box">
-        {!mine && (
-          <form onSubmit={search} role="search">
-            <label htmlFor="pass-story-search" className="sr-only">
-              자격증 이름
-            </label>
-            <input
-              id="pass-story-search"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="자격증 이름으로 검색 (예: SQLD, 정보처리기사)"
-            />
-            <button type="submit" className="btn">
-              검색
-            </button>
-          </form>
-        )}
+        <form onSubmit={search} role="search">
+          <label htmlFor="pass-story-search" className="sr-only">
+            자격증 이름
+          </label>
+          <input
+            id="pass-story-search"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder="자격증 이름으로 검색 (예: SQLD, 정보처리기사)"
+          />
+          <button type="submit" className="btn">
+            검색
+          </button>
+        </form>
         <div className="ps-toolbar__tabs">
-          <button type="button" className="btn" aria-pressed={!mine} onClick={() => setParams({})}>
+          <button type="button" className="btn" aria-pressed={!mine} onClick={() => changeTab(false)}>
             전체 보기
           </button>
-          <button type="button" className="btn" aria-pressed={mine} onClick={() => setParams({ mine: 'true' })}>
+          <button type="button" className="btn" aria-pressed={mine} onClick={() => changeTab(true)}>
             내가 쓴 글 보기
           </button>
         </div>

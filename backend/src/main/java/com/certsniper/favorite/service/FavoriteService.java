@@ -33,8 +33,10 @@ public class FavoriteService {
                 .toList();
     }
 
+    /** 없는 종목이면 getInfo가 NOT_FOUND(404) — DB 외래키 오류(400)까지 가지 않게 먼저 확인 */
     @Transactional
     public void addFavorite(Long userId, String jmcd) {
+        qualificationService.getInfo(jmcd);
         if (favoriteRepository.existsByUserIdAndJmcd(userId, jmcd)) {
             throw new BusinessException(ErrorCode.DUPLICATE);
         }

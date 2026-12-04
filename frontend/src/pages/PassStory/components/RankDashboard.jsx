@@ -48,8 +48,9 @@ export default function RankDashboard() {
               <span className="rank-dashboard__lv">Lv.{level}</span>
               {RANK_LABELS[rank.current_rank]}
             </p>
-            <p>
-              합격 자격증 {rank.valid_cert_count}개 ·{' '}
+            <p className="rank-dashboard__desc">
+              합격 자격증 {rank.valid_cert_count}개
+              <br />
               {rank.next_rank
                 ? `다음 등급 ${RANK_LABELS[rank.next_rank]}까지 ${rank.remaining_for_next}개`
                 : '최고 등급입니다'}

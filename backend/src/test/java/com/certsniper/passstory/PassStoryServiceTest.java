@@ -68,6 +68,26 @@ class PassStoryServiceTest {
     }
 
     @Test
+    void 내_글_검색은_검색어에_맞는_종목의_내_글만_조회() {
+        java.util.List<String> jmcds = java.util.List.of("1320");
+        when(qualificationService.findJmcdsByName("정보")).thenReturn(jmcds);
+        when(repo.findByUserIdAndJmcdInAndStatusIn(any(), any(), any(), any()))
+                .thenReturn(org.springframework.data.domain.Page.empty());
+
+        service.getPassStories(AUTHOR, "정보", null, true, null, "LATEST", 0, 5);
+
+        verify(repo).findByUserIdAndJmcdInAndStatusIn(
+                org.mockito.ArgumentMatchers.eq(AUTHOR), org.mockito.ArgumentMatchers.eq(jmcds),
+                org.mockito.ArgumentMatchers.eq(java.util.List.of("PUBLISHED", "HIDDEN", "REVIEW_PENDING")), any());
+    }
+
+    @Test
+    void 검색어에_맞는_종목이_없으면_빈_목록() {
+        when(qualificationService.findJmcdsByName("없음")).thenReturn(java.util.List.of());
+        assertEquals(0, service.getPassStories(AUTHOR, "없음", null, false, null, "LATEST", 0, 5).items().size());
+    }
+
+    @Test
     void 숨김_확정_전_글과_재검토_대기_글은_수정_불가() {
         stored("HIDDEN");
         assertCode(ErrorCode.VALIDATION_ERROR, () -> service.updatePassStory(AUTHOR, STORY, request("수정")));

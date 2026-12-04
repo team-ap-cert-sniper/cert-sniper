@@ -62,6 +62,15 @@ public class QualificationService {
         return toInfo(qualificationCatalog.get(normalize(jmcd)));
     }
 
+    /** passstory 검색: 이름에 검색어가 들어간 종목코드 (영문 대소문자 무시, 옵션 API와 같은 규칙) */
+    public List<String> findJmcdsByName(String keyword) {
+        String q = keyword.trim().toLowerCase(Locale.ROOT);
+        return qualificationCatalog.all().values().stream()
+                .filter(x -> x.getJmfldnm().toLowerCase(Locale.ROOT).contains(q))
+                .map(Qualification::getJmcd)
+                .toList();
+    }
+
     /** admin 대시보드: 등록 자격증 수 */
     public long countQualifications() {
         return qualificationCatalog.all().size();

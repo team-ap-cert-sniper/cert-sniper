@@ -5,6 +5,7 @@ import { getOptions } from '@/api/optionApi';
 import { getMyProfile, updateMyProfile } from '@/api/userApi';
 import FieldError from '@/components/common/FieldError';
 import SearchSelect from '@/components/common/SearchSelect';
+import PsSelect from '@/components/passstory/PsSelect';
 import RankBadge from '@/components/passstory/RankBadge';
 import { errorMessage } from '@/components/passstory/utils';
 import { GRADES } from '@/constants/grades';
@@ -285,14 +286,12 @@ export default function ProfileTab() {
                   <label htmlFor="profile-grade" className="mypage-label">
                     학년
                   </label>
-                  <select id="profile-grade" value={form.grade} onChange={(e) => update({ grade: e.target.value })}>
-                    <option value="">선택</option>
-                    {GRADES.map((g) => (
-                      <option key={g.value} value={g.value}>
-                        {g.label}
-                      </option>
-                    ))}
-                  </select>
+                  <PsSelect
+                    id="profile-grade"
+                    value={form.grade}
+                    options={[{ value: '', label: '선택' }, ...GRADES]}
+                    onChange={(grade) => update({ grade })}
+                  />
                 </p>
               </div>
             </>

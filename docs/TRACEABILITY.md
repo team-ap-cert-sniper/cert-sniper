@@ -66,7 +66,7 @@
 | CF-06-04 | AI 결과 검증 | 박준성 | VIEW-08 | pages/AiPlanner | POST /api/v1/ai-planner | aiplanner | (저장 없음) |
 | CF-06-05 | 플랜 저장 및 다이어리 이동 (이미 목표면 확인 후 그 자격증 일정 전체 교체) | 박준성 | VIEW-08·07 | pages/AiPlanner, pages/Planner | POST /api/v1/ai-planner | aiplanner | target_exams, planner_bars, planner_milestones |
 | CF-05-01 | 합격수기 목록 조회 | 최기완 | VIEW-09 | pages/PassStory | GET /api/v1/pass-stories | passstory | pass_stories |
-| CF-05-02 | 합격수기 검색·정렬 (자격증 이름 → 종목코드로 검색, 최신순만. `keyword` 서버 검색은 구현 전) | 최기완 | VIEW-09·10 | pages/PassStory, components/passstory | GET /api/v1/options/qualifications?query= → GET /api/v1/pass-stories?jmcds=&sort=LATEST | option, passstory | qualifications, pass_stories |
+| CF-05-02 | 합격수기 검색·정렬 (자격증 이름으로 검색, 내가 쓴 글에서도 검색, 최신순만) | 최기완 | VIEW-09·10 | pages/PassStory, components/passstory | GET /api/v1/pass-stories?keyword=&mine=&sort=LATEST | option, passstory | qualifications, pass_stories |
 | CF-05-03 | 전체보기·내가 쓴 글 보기 | 최기완 | VIEW-09·11 | pages/PassStory, pages/MyPage | GET /api/v1/pass-stories?mine= | passstory | pass_stories |
 | CF-05-04 | 저격 등급 대시보드 | 최기완 | VIEW-09 | pages/PassStory | GET /api/v1/ranks/me | rank | pass_stories, user_ranks |
 | CF-05-05 | 카드·상세 조회 | 최기완 | VIEW-09·10 | pages/PassStory | GET /api/v1/pass-stories · /pass-stories/{id} | passstory | pass_stories |

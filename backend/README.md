@@ -277,7 +277,7 @@
    └─ 📄 AiPlanResponse.java              meta · timelineBars · dailyPoints
 
 📁 passstory/  [최기완]                    저격왕 합격수기                                 CF-05-01~08·10·11
-├─ 📁 controller/  📄 PassStoryController.java      /api/v1/pass-stories (?jmcds= 종목별 공개 글: 추천 미리보기·자격증 이름 검색, ?mine=true 내 글, &hidden=true 숨김·재검토 대기 / false 공개만, ?keyword= 검색은 구현 전)
+├─ 📁 controller/  📄 PassStoryController.java      /api/v1/pass-stories (?jmcds= 종목별 공개 글: 추천 미리보기, ?keyword= 자격증 이름 검색, ?mine=true 내 글(keyword와 함께 가능), &hidden=true 숨김·재검토 대기 / false 공개만)
 ├─ 📁 service/     📄 PassStoryService.java         목록·상세·등록·수정(재검토 대기)·Soft Delete, 자격증별 1개 제한(삭제 글 제외)
 ├─ 📁 repository/  📄 PassStoryRepository.java
 ├─ 📁 entity/      📄 PassStory.java                   pass_stories

@@ -51,7 +51,8 @@ public class PassStoryService {
 
     /**
      * 전체: 공개 글만 / jmcds: 해당 종목 공개 글 / mine: 삭제 제외 내 글 전부(숨김·재검토 대기 포함).
-     * mine + hidden: true면 숨김·재검토 대기만, false면 공개만 (마이페이지 분리 표시)
+     * mine + hidden: true면 숨김·재검토 대기만, false면 공개만 (마이페이지 분리 표시).
+     * keyword: 자격증 이름 부분 일치 (jmcds 대신 씀, mine과 함께 쓸 수 있음)
      */
     public PageResponse<PassStoryCardResponse> getPassStories(
             Long userId,
@@ -65,18 +66,23 @@ public class PassStoryService {
         if (!"LATEST".equals(sort) || page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR);
         }
-        if (keyword != null && !keyword.isBlank()) {
-            // 자격증 이름 → jmcd 변환 수단이 팀에서 정해지지 않음 (kiwan.md Q1)
-            throw new BusinessException(ErrorCode.NOT_IMPLEMENTED);
-        }
         PageRequest pageable = latest(page, size);
+        if (keyword != null && !keyword.isBlank()) {
+            jmcds = qualificationService.findJmcdsByName(keyword);
+            if (jmcds.isEmpty()) {
+                return PageResponse.of(Page.empty(pageable));
+            }
+        }
+        boolean byJmcd = jmcds != null && !jmcds.isEmpty();
         Page<PassStory> stories;
-        if (mine && hidden != null) {
-            List<String> statuses = hidden ? List.of("HIDDEN", "REVIEW_PENDING") : List.of("PUBLISHED");
-            stories = passStoryRepository.findByUserIdAndStatusIn(userId, statuses, pageable);
-        } else if (mine) {
-            stories = passStoryRepository.findByUserIdAndStatusNot(userId, "DELETED", pageable);
-        } else if (jmcds != null && !jmcds.isEmpty()) {
+        if (mine) {
+            // 삭제 글 제외. hidden이 있으면 숨김·재검토 대기 / 공개 중 한쪽만
+            List<String> statuses = hidden == null ? List.of("PUBLISHED", "HIDDEN", "REVIEW_PENDING")
+                    : hidden ? List.of("HIDDEN", "REVIEW_PENDING") : List.of("PUBLISHED");
+            stories = byJmcd
+                    ? passStoryRepository.findByUserIdAndJmcdInAndStatusIn(userId, jmcds, statuses, pageable)
+                    : passStoryRepository.findByUserIdAndStatusIn(userId, statuses, pageable);
+        } else if (byJmcd) {
             stories = passStoryRepository.findByJmcdInAndStatus(jmcds, "PUBLISHED", pageable);
         } else {
             stories = passStoryRepository.findByStatus("PUBLISHED", pageable);

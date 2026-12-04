@@ -7,7 +7,7 @@ import '@/styles/planner.css'; // 서식 버튼·말풍선은 플래너 메모�
  * initialHtml은 처음 한 번만 채우고, 이후 입력은 onChange(html, text)로 알림.
  * 붙여넣기는 글자만 받아 다른 곳의 서식·태그가 섞이지 않게 함
  */
-export default function StoryEditor({ initialHtml, onChange, labelledBy }) {
+export default function StoryEditor({ initialHtml, onChange, labelledBy, counter }) {
   const editorRef = useRef(null);
   const [activeTools, setActiveTools] = useState([]);
 
@@ -72,18 +72,22 @@ export default function StoryEditor({ initialHtml, onChange, labelledBy }) {
           </button>
         ))}
       </div>
-      <div
-        ref={editorRef}
-        className="ps-editor__area pass-story-body"
-        contentEditable
-        suppressContentEditableWarning
-        role="textbox"
-        aria-multiline="true"
-        aria-labelledby={labelledBy}
-        onInput={emit}
-        onKeyDown={handleShortcut}
-        onPaste={pastePlainText}
-      />
+      <div className="ps-editor__box">
+        <div
+          ref={editorRef}
+          className="ps-editor__area pass-story-body"
+          contentEditable
+          suppressContentEditableWarning
+          role="textbox"
+          aria-multiline="true"
+          aria-labelledby={labelledBy}
+          onInput={emit}
+          onKeyDown={handleShortcut}
+          onPaste={pastePlainText}
+        />
+        {/* 글자 수: 입력 칸 안 오른쪽 아래 */}
+        {counter && <small className="ps-editor__count">{counter}</small>}
+      </div>
     </div>
   );
 }
