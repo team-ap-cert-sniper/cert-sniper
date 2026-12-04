@@ -14,9 +14,9 @@ const STEPS = [
     demo: 'recommend',
     to: '/recommend',
     align: 'right',
-    // 스크롤하는 동안 카드가 4번 넘어감: 한 바퀴(3번) + 1/3바퀴, 네 번째 카드가 가운데 멈춘 자리에서 끝
+    pin: 1.6,
+    // 멈춰 있는 동안 카드가 4번 넘어감: 한 바퀴(3번) + 1/3바퀴, 네 번째 카드가 가운데 멈춘 자리에서 끝
     scrubLoops: 4 / 3 + 0.04,
-    scrubEnd: 0.5,
   },
   {
     word: 'Planner',
@@ -26,9 +26,8 @@ const STEPS = [
     demo: 'planner',
     to: '/planner',
     align: 'left',
-    // 카드가 화면 가운데 오면 그 자리에 멈춘 채, 스크롤 1.6화면 동안 영상이 천천히 진행됨 (pinScroll)
-    // 일정 표시(◆)가 다 나오는 지점(타임라인의 62%)에서 끝나서 멈춰 있는 구간 없이 움직임만 보임
     pin: 1.6,
+    // 일정 표시(◆)가 다 나오는 지점(타임라인의 62%)에서 끝나서 멈춰 있는 구간 없이 움직임만 보임
     scrubLoops: 0.64,
   },
   {
@@ -39,19 +38,21 @@ const STEPS = [
     demo: 'story',
     to: '/pass-stories',
     align: 'right',
+    pin: 1.6,
+    // 새 후기 카드가 목록에 들어오는 지점(타임라인의 78%)에서 끝남
+    scrubLoops: 0.8,
   },
 ];
 
 const MIN_OPACITY = 0.12;
 
 /*
- * 스크롤하는 만큼 애니메이션이 진행됨 (멈추면 멈추고, 위로 올리면 거꾸로)
- * 장면 i는 진행도 i - SCRUB_START에서 시작해 i + SCRUB_END에서 끝 장면에 멈춤
- * 끝 부분(한 바퀴의 SCRUB_MAX 이후)은 처음으로 돌아가려고 사라지는 구간이라 쓰지 않음
+ * 장면마다 카드가 화면 가운데 오면 그 자리에 멈춘 채(pin 화면만큼 스크롤하는 동안) 영상이 천천히 진행됨
+ * 스크롤하는 만큼 진행 (멈추면 멈추고, 위로 올리면 거꾸로)
+ * scrubLoops: 멈춰 있는 동안 타임라인을 어디까지 보여 줄지 (1 = 한 바퀴, 생략하면 SCRUB_MAX)
+ * 한 바퀴 끝 부분(SCRUB_MAX 이후)은 처음으로 돌아가려고 사라지는 구간이라 쓰지 않음
  * 로딩 스피너처럼 짧게 계속 도는 움직임(SCRUB_MIN_MS 미만)은 그대로 돌게 둠
  */
-const SCRUB_START = 0.55;
-const SCRUB_END = 0.35;
 const SCRUB_MAX = 0.92;
 const SCRUB_MIN_MS = 2000;
 
@@ -199,11 +200,10 @@ export default function ScrollShowcase() {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const lastFraction = []; // 장면마다 지난번 진행 (같으면 다시 넣지 않음)
 
-    const scrubAll = (progress, pinned) => {
+    const scrubAll = (pinned) => {
       if (reduceMotion) return;
       cardRefs.current.forEach((card, i) => {
-        const end = STEPS[i].scrubEnd ?? SCRUB_END;
-        const fraction = pinned[i] ?? Math.min(Math.max((progress - (i - SCRUB_START)) / (SCRUB_START + end), 0), 1);
+        const fraction = pinned[i] ?? 0;
         const rounded = Math.round(fraction * 1000) / 1000;
         if (lastFraction[i] === rounded) return;
         lastFraction[i] = rounded;
@@ -216,7 +216,7 @@ export default function ScrollShowcase() {
       if (!root) return;
       const { progress, pinned } = toProgress(-root.getBoundingClientRect().top / window.innerHeight);
       const current = Math.min(Math.max(Math.round(progress), 0), lastIndex);
-      scrubAll(progress, pinned);
+      scrubAll(pinned);
       wordRefs.current.forEach((el, i) => {
         if (!el) return;
         const distance = Math.abs(progress - i);
