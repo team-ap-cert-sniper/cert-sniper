@@ -14,21 +14,20 @@ const STEPS = [
     demo: 'recommend',
     to: '/recommend',
     align: 'right',
-    pin: 1.6,
-    // 멈춰 있는 동안 카드가 4번 넘어감: 한 바퀴(3번) + 1/3바퀴, 네 번째 카드가 가운데 멈춘 자리에서 끝
+    // 스크롤하는 동안 카드가 4번 넘어감: 한 바퀴(3번) + 1/3바퀴, 네 번째 카드가 가운데 멈춘 자리에서 끝
     scrubLoops: 4 / 3 + 0.04,
+    scrubEnd: 0.5,
   },
   {
     word: 'Planner',
     title: '플래너 다이어리',
     desc: '자유롭게 세우는 나만의 학습 계획',
-    card: 'AI에게 플래너를 부탁하고 다이어리 페이지로 넘어가는 애니메이션',
+    card: '플래너 다이어리에 일정이 차례로 그려지는 애니메이션',
     demo: 'planner',
     to: '/planner',
     align: 'left',
-    pin: 1.6,
-    // 일정 표시(◆)가 다 나오는 지점(타임라인의 62%)에서 끝나서 멈춰 있는 구간 없이 움직임만 보임
-    scrubLoops: 0.64,
+    // 세부 일정 ◆가 다 나오는 지점(타임라인의 56%)에서 끝나서, 스크롤 내내 일정이 그려지는 모습이 보임
+    scrubLoops: 0.56,
   },
   {
     word: 'Reviews',
@@ -38,44 +37,21 @@ const STEPS = [
     demo: 'story',
     to: '/pass-stories',
     align: 'right',
-    pin: 1.6,
-    // 새 후기 카드가 목록에 들어오는 지점(타임라인의 78%)에서 끝남
-    scrubLoops: 0.8,
   },
 ];
 
 const MIN_OPACITY = 0.12;
 
 /*
- * 장면마다 카드가 화면 가운데 오면 그 자리에 멈춘 채(pin 화면만큼 스크롤하는 동안) 영상이 천천히 진행됨
- * 스크롤하는 만큼 진행 (멈추면 멈추고, 위로 올리면 거꾸로)
- * scrubLoops: 멈춰 있는 동안 타임라인을 어디까지 보여 줄지 (1 = 한 바퀴, 생략하면 SCRUB_MAX)
- * 한 바퀴 끝 부분(SCRUB_MAX 이후)은 처음으로 돌아가려고 사라지는 구간이라 쓰지 않음
+ * 스크롤하는 만큼 애니메이션이 진행됨 (멈추면 멈추고, 위로 올리면 거꾸로)
+ * 장면 i는 진행도 i - SCRUB_START에서 시작해 i + SCRUB_END에서 끝 장면에 멈춤
+ * 끝 부분(한 바퀴의 SCRUB_MAX 이후)은 처음으로 돌아가려고 사라지는 구간이라 쓰지 않음
  * 로딩 스피너처럼 짧게 계속 도는 움직임(SCRUB_MIN_MS 미만)은 그대로 돌게 둠
  */
+const SCRUB_START = 0.55;
+const SCRUB_END = 0.35;
 const SCRUB_MAX = 0.92;
 const SCRUB_MIN_MS = 2000;
-
-/*
- * 고정(pin)되는 장면이 있으면 실제 스크롤 위치(raw, 화면 단위)를 장면 번호 단위 진행으로 바꿈
- * 고정 구간에서는 진행이 장면 번호에 멈춰 있고(단어 · 다른 장면은 그대로), 그 장면 영상만 진행됨
- * 반환: progress(장면 번호 단위), pinned[i](고정 장면 i의 영상 진행 0~1)
- */
-function toProgress(raw) {
-  let progress = raw;
-  let start = 0;
-  const pinned = [];
-  STEPS.forEach((step, i) => {
-    const pin = step.pin ?? 0;
-    if (pin > 0) {
-      const local = Math.min(Math.max(raw - start, 0), pin);
-      pinned[i] = local / pin;
-      progress -= local;
-    }
-    start += 1 + pin;
-  });
-  return { progress, pinned };
-}
 
 // 장면 애니메이션을 스크롤 진행(0~1)에 맞춰 멈춘 채로 그 지점을 보여 줌
 // loops: 끝없이 반복되는 장면(추천 카드)은 진행 0~1 동안 몇 바퀴 돌지
@@ -98,7 +74,6 @@ const OVERLAP_VISIBLE = 0.3;
 const MIN_CARD_OPACITY = 0.05;
 // 플래너 · 합격 후기 애니메이션에서 실제로 떠 있는 흰 카드들 (장면 바탕은 투명이라 카드만 구멍으로)
 const FLOATING_CARDS = [
-  '.demo-plan__form',
   '.demo-plan__top',
   '.demo-plan__timeline',
   '.demo-story__form',
@@ -200,10 +175,11 @@ export default function ScrollShowcase() {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const lastFraction = []; // 장면마다 지난번 진행 (같으면 다시 넣지 않음)
 
-    const scrubAll = (pinned) => {
+    const scrubAll = (progress) => {
       if (reduceMotion) return;
       cardRefs.current.forEach((card, i) => {
-        const fraction = pinned[i] ?? 0;
+        const end = STEPS[i].scrubEnd ?? SCRUB_END;
+        const fraction = Math.min(Math.max((progress - (i - SCRUB_START)) / (SCRUB_START + end), 0), 1);
         const rounded = Math.round(fraction * 1000) / 1000;
         if (lastFraction[i] === rounded) return;
         lastFraction[i] = rounded;
@@ -214,9 +190,9 @@ export default function ScrollShowcase() {
     const update = () => {
       const root = rootRef.current;
       if (!root) return;
-      const { progress, pinned } = toProgress(-root.getBoundingClientRect().top / window.innerHeight);
+      const progress = -root.getBoundingClientRect().top / window.innerHeight;
       const current = Math.min(Math.max(Math.round(progress), 0), lastIndex);
-      scrubAll(pinned);
+      scrubAll(progress);
       wordRefs.current.forEach((el, i) => {
         if (!el) return;
         const distance = Math.abs(progress - i);
@@ -266,23 +242,16 @@ export default function ScrollShowcase() {
       </div>
 
       {STEPS.map((step, i) => (
-        <div
-          key={step.word}
-          className={`showcase__step showcase__step--${step.align}${step.pin ? ' showcase__step--pin' : ''}`}
-          style={step.pin ? { '--pin': step.pin } : undefined}
-        >
-          {/* 고정 장면: 화면 높이 틀(sticky) 안에서 가운데 → 스크롤해도 pin 화면만큼 그 자리에 멈춤 */}
-          <div className="showcase__pin">
-            <div className="showcase__item">
-              <h2 className="showcase__title">{step.title}</h2>
-              <p className="showcase__desc">{step.desc}</p>
-              <DemoCard
-                step={step}
-                cardRef={(el) => {
-                  cardRefs.current[i] = el;
-                }}
-              />
-            </div>
+        <div key={step.word} className={`showcase__step showcase__step--${step.align}`}>
+          <div className="showcase__item">
+            <h2 className="showcase__title">{step.title}</h2>
+            <p className="showcase__desc">{step.desc}</p>
+            <DemoCard
+              step={step}
+              cardRef={(el) => {
+                cardRefs.current[i] = el;
+              }}
+            />
           </div>
         </div>
       ))}

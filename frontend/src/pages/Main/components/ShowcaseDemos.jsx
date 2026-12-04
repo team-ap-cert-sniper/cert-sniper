@@ -12,9 +12,6 @@ const REC_CARDS = [
   { name: '산업안전기사', type: '안전 분야 | 국가기술자격', score: 81, rate: '약 47%', exam: '4월 5일' },
 ];
 
-const PLAN_DAYS = ['월', '화', '수', '목', '금', '토', '일'];
-const PLAN_HOURS = ['1시간', '2시간', '3시간', '4시간 이상'];
-
 // 다이어리 타임라인 날짜 (가운데 '2'가 오늘)
 const PLAN_DATES = [
   { day: '29', month: '11월' },
@@ -99,67 +96,10 @@ export function RecommendDemo() {
   );
 }
 
-// ② 플래너 다이어리: AI 학습 플래너 설문(자격증 입력 · 학습 수준 · 요일) → "AI 학습 플래너 생성하기" 클릭
-// → 만드는 중 → 플래너 화면(상단 바 + 자격증별 타임라인, 일정 바가 차례로 그려짐)
+// ② 플래너 다이어리: 플래너 화면(상단 바 + 자격증별 타임라인)에서 D-day가 뜨고 일정 바 · 세부 일정 ◆가 차례로 그려짐
 export function PlannerDemo() {
   return (
     <div className="demo demo-plan">
-      <div className="demo-scene demo-plan__form">
-        <div className="demo-plan__head">
-          <div>
-            <p className="demo-heading">AI 학습 플래너 생성</p>
-            <small>자격증 시험 일정에 맞춰 공부 계획을 만들어 드려요</small>
-          </div>
-          <span className="demo-badge">설문 입력</span>
-        </div>
-        <div className="demo-plan__step">
-          <p className="demo-plan__label">
-            <b>01</b> 목표 자격증
-          </p>
-          <span className="demo-plan__input">
-            <span className="demo-plan__typing">정보처리기사</span>
-          </span>
-        </div>
-        <div className="demo-plan__step">
-          <p className="demo-plan__label">
-            <b>04</b> 현재 학습 수준
-          </p>
-          <div className="demo-plan__radios">
-            <span className="demo-plan__radio demo-plan__radio--first">노베이스</span>
-            <span className="demo-plan__radio demo-plan__radio--pick">기초</span>
-            <span className="demo-plan__radio">경험자</span>
-          </div>
-        </div>
-        <div className="demo-plan__step">
-          <p className="demo-plan__label">
-            <b>05</b> 하루 평균 공부 가능 시간
-          </p>
-          <div className="demo-plan__radios">
-            {PLAN_HOURS.map((hour, i) => (
-              <span key={hour} className={`demo-plan__radio${i === 1 ? ' is-on' : ''}`}>
-                {hour}
-              </span>
-            ))}
-          </div>
-        </div>
-        <div className="demo-plan__step">
-          <p className="demo-plan__label">
-            <b>06</b> 공부 가능한 요일
-          </p>
-          <div className="demo-plan__days">
-            {PLAN_DAYS.map((day, i) => (
-              <span
-                key={day}
-                className={`demo-plan__day${i < 5 ? ' is-on' : ''}${i === 5 ? ' demo-plan__day--pick' : ''}`}
-              >
-                {day}
-              </span>
-            ))}
-          </div>
-        </div>
-        <span className="demo-plan__submit">AI 학습 플래너 생성하기</span>
-      </div>
-
       <div className="demo-scene demo-plan__diary">
         <div className="demo-plan__top">
           <div className="demo-plan__top-field">
@@ -219,8 +159,6 @@ export function PlannerDemo() {
           <span className="demo-plan__today-col" />
         </div>
       </div>
-
-      <Cursor className="demo-plan__cursor" />
     </div>
   );
 }

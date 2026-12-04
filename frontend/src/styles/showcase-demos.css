@@ -15,7 +15,7 @@
   --lavender: #f1f3ff;
   --line: #e4e7f5;
   --rec-loop: 6s; /* 추천 카드 한 바퀴 (카드 1장당 2초) */
-  --plan-loop: 9s; /* AI 플래너 설문 → 플래너 한 바퀴 */
+  --plan-loop: 9s; /* 플래너 일정이 그려지는 한 바퀴 */
   --story-loop: 9s; /* 합격 후기 등록 → 등급 알림 → 목록 한 바퀴 */
   position: absolute;
   inset: 0;
@@ -110,7 +110,6 @@
   box-shadow: none;
 }
 
-.demo .demo-plan__form,
 .demo .demo-plan__top,
 .demo .demo-plan__timeline,
 .demo .demo-story__form,
@@ -338,148 +337,9 @@
 }
 
 /* ───────── ② 플래너 다이어리 (--plan-loop) ─────────
- * 실제 AI 학습 플래너 · 플래너 화면 모양 (라벤더 바탕 + 흰 카드 + 분홍 버튼)
- * 0~35% 설문 입력 · 37~95% 플래너(일정 바가 차례로 그려짐, 만드는 중 화면 없이 바로 넘어감)
+ * 실제 플래너 화면 모양 (라벤더 바탕 + 흰 카드)
+ * 0~12% D-day · 8~32% 첫 일정 바 · 24~48% 둘째 일정 바 · 44~55% 세부 일정 ◆ (메인에서는 스크롤하는 만큼 진행)
  */
-.demo-plan {
-  /* 커서가 누르는 자리 (카드 기준 %, 화살표 끝이 닿도록 1%씩 당김): 입력 칸 · 기초 · 토 · 생성 버튼 */
-  --plan-c1-x: 35%;
-  --plan-c1-y: 30%;
-  --plan-c2-x: 27.5%;
-  --plan-c2-y: 41.9%;
-  --plan-c3-x: 70.2%;
-  --plan-c3-y: 62.1%;
-  --plan-c4-x: 60%;
-  --plan-c4-y: 84.4%;
-}
-
-.demo-plan__form {
-  gap: 2.2cqw;
-  padding: 3.6cqw 4cqw !important;
-  opacity: 0;
-  animation: demo-plan-form var(--plan-loop) ease infinite;
-}
-
-.demo-plan__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 2cqw;
-  padding: 0 0 2cqw 1.6cqw;
-  border-bottom: 0.15cqw solid var(--line);
-  border-left: 0.6cqw solid var(--pink);
-}
-
-.demo-plan__head small {
-  display: block;
-  margin-top: 0.4cqw;
-}
-
-.demo-plan__step {
-  display: flex;
-  flex-direction: column;
-  gap: 1.2cqw;
-}
-
-.demo-plan__label {
-  font-weight: 700;
-}
-
-.demo-plan__label b {
-  margin-right: 0.6cqw;
-  color: #775464;
-  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
-}
-
-.demo-plan__input {
-  display: block;
-  overflow: hidden;
-  padding: 1.4cqw 2cqw;
-  border-radius: 1.4cqw;
-  background: var(--lavender);
-  white-space: nowrap;
-}
-
-.demo-plan__typing {
-  display: inline-block;
-  vertical-align: bottom;
-  animation: demo-plan-typing var(--plan-loop) steps(6, end) infinite;
-}
-
-.demo-plan__radios {
-  display: flex;
-  gap: 3cqw;
-}
-
-/* 라디오: 동그라미 + 글자. 커서가 '기초'를 누르면 선택이 옮겨 감 */
-.demo-plan__radio {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.9cqw;
-}
-
-.demo-plan__radio::before {
-  content: '';
-  box-sizing: border-box;
-  width: 2cqw;
-  height: 2cqw;
-  border: 0.2cqw solid #9aa0b4;
-  border-radius: 50%;
-  background: #ffffff;
-}
-
-.demo-plan__radio--first::before {
-  animation: demo-plan-radio-off var(--plan-loop) ease infinite;
-}
-
-.demo-plan__radio.is-on::before {
-  border: 0.55cqw solid #775464;
-}
-
-.demo-plan__radio--pick::before {
-  border: 0.55cqw solid #775464;
-  animation: demo-plan-radio-on var(--plan-loop) ease infinite;
-}
-
-.demo-plan__days {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 1cqw;
-}
-
-.demo-plan__day {
-  padding: 1cqw 0;
-  border: 0.15cqw solid transparent;
-  border-radius: 999px;
-  background: var(--lavender);
-  color: #585e72;
-  font-weight: 600;
-  text-align: center;
-}
-
-.demo-plan__day.is-on {
-  border-color: transparent;
-  background: var(--pink);
-  color: #2a1520;
-}
-
-/* 토요일: 커서가 눌러서 켬 (움직임 없을 때는 꺼진 상태) */
-.demo-plan__day--pick {
-  animation: demo-plan-day var(--plan-loop) ease infinite;
-}
-
-.demo-plan__submit {
-  margin-top: auto;
-  padding: 1.8cqw;
-  border-radius: 1.8cqw;
-  background: var(--pink);
-  color: #2a1520;
-  font-size: 2.1cqw;
-  font-weight: 700;
-  text-align: center;
-  animation: demo-plan-press var(--plan-loop) ease infinite;
-}
-
 /* 플래너 화면 (움직임 없을 때는 이 장면만 보임) */
 .demo-plan__diary {
   gap: 2.4cqw;
@@ -680,38 +540,8 @@
   animation: demo-plan-dot var(--plan-loop) ease infinite;
 }
 
-/* 커서 길: 자격증 칸 → 기초 → 토 → AI 학습 플래너 생성하기 → (만드는 중으로 넘어가며 사라짐) */
-.demo-plan__cursor {
-  top: 30%;
-  left: 70%;
-  opacity: 0;
-  animation: demo-plan-cursor var(--plan-loop) ease-in-out infinite;
-}
-
-.demo-plan__cursor .demo-cursor__ripple {
-  animation: demo-plan-ripple var(--plan-loop) ease-out infinite;
-}
-
-@keyframes demo-plan-form {
-  0%,
-  34% {
-    opacity: 1;
-  }
-  37%,
-  97% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-
 @keyframes demo-plan-diary {
   0%,
-  35% {
-    opacity: 0;
-  }
-  39%,
   94% {
     opacity: 1;
   }
@@ -721,78 +551,13 @@
   }
 }
 
-@keyframes demo-plan-typing {
-  0%,
-  3% {
-    clip-path: inset(0 100% 0 0);
-  }
-  12%,
-  100% {
-    clip-path: inset(0 0 0 0);
-  }
-}
-
-@keyframes demo-plan-radio-off {
-  0%,
-  17% {
-    border: 0.55cqw solid #775464;
-  }
-  18%,
-  100% {
-    border: 0.2cqw solid #9aa0b4;
-  }
-}
-
-@keyframes demo-plan-radio-on {
-  0%,
-  17% {
-    border: 0.2cqw solid #9aa0b4;
-  }
-  18%,
-  100% {
-    border: 0.55cqw solid #775464;
-  }
-}
-
-@keyframes demo-plan-day {
-  0%,
-  24% {
-    border-color: transparent;
-    background: var(--lavender);
-    color: #585e72;
-  }
-  25%,
-  100% {
-    border-color: transparent;
-    background: var(--pink);
-    color: #2a1520;
-  }
-}
-
-@keyframes demo-plan-press {
-  0%,
-  31% {
-    background: var(--pink);
-    transform: scale(1);
-  }
-  32% {
-    background: var(--pink-dark);
-    transform: scale(0.97);
-  }
-  34%,
-  100% {
-    background: var(--pink-dark);
-    transform: scale(1);
-  }
-}
-
 @keyframes demo-plan-dday {
   0%,
-  43% {
+  2% {
     transform: scale(0.6);
     opacity: 0;
   }
-  49%,
+  12%,
   100% {
     transform: scale(1);
     opacity: 1;
@@ -801,10 +566,10 @@
 
 @keyframes demo-plan-bar1 {
   0%,
-  44% {
+  8% {
     transform: scaleX(0);
   }
-  55%,
+  32%,
   100% {
     transform: scaleX(1);
   }
@@ -812,10 +577,10 @@
 
 @keyframes demo-plan-bar2 {
   0%,
-  50% {
+  24% {
     transform: scaleX(0);
   }
-  61%,
+  48%,
   100% {
     transform: scaleX(1);
   }
@@ -823,79 +588,14 @@
 
 @keyframes demo-plan-dot {
   0%,
-  57% {
+  44% {
     opacity: 0;
     transform: rotate(45deg) scale(0);
   }
-  62%,
+  55%,
   100% {
     opacity: 1;
     transform: rotate(45deg) scale(1);
-  }
-}
-
-/* 커서 좌표는 카드(.demo) 기준 % — 누르는 시점: 입력 칸 4% · 기초 17% · 토 24% · 생성 버튼 31% */
-@keyframes demo-plan-cursor {
-  0% {
-    top: 70%;
-    left: 80%;
-    opacity: 0;
-  }
-  2% {
-    opacity: 1;
-  }
-  4%,
-  12% {
-    top: var(--plan-c1-y);
-    left: var(--plan-c1-x);
-  }
-  16%,
-  19% {
-    top: var(--plan-c2-y);
-    left: var(--plan-c2-x);
-  }
-  23%,
-  26% {
-    top: var(--plan-c3-y);
-    left: var(--plan-c3-x);
-  }
-  30%,
-  33% {
-    top: var(--plan-c4-y);
-    left: var(--plan-c4-x);
-    opacity: 1;
-  }
-  37%,
-  100% {
-    top: var(--plan-c4-y);
-    left: var(--plan-c4-x);
-    opacity: 0;
-  }
-}
-
-@keyframes demo-plan-ripple {
-  0%,
-  3.5%,
-  16.5%,
-  23.5%,
-  30.5% {
-    opacity: 0;
-    transform: scale(0.2);
-  }
-  4%,
-  17%,
-  24%,
-  31% {
-    opacity: 1;
-    transform: scale(0.3);
-  }
-  7%,
-  20%,
-  27%,
-  34%,
-  100% {
-    opacity: 0;
-    transform: scale(1.4);
   }
 }
 

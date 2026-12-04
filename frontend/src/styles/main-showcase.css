@@ -56,37 +56,16 @@
   padding: 0 var(--showcase-side);
 }
 
-.showcase__pin {
-  display: flex;
-  align-items: center;
-  width: 100%;
-}
-
-.showcase__step--right .showcase__pin {
+.showcase__step--right {
   justify-content: flex-end;
 }
 
-.showcase__step--left .showcase__pin {
+.showcase__step--left {
   justify-content: flex-start;
 }
 
-.showcase__step--center .showcase__pin {
+.showcase__step--center {
   justify-content: center;
-}
-
-/*
- * 고정 장면(플래너): 장면 높이를 (1 + --pin)화면으로 늘리고, 안의 틀을 화면 높이로 sticky
- * → 카드가 화면 가운데 온 뒤 --pin 화면만큼 스크롤하는 동안 멈춰 있고 영상만 진행 (ScrollShowcase.jsx toProgress)
- */
-.showcase__step--pin {
-  align-items: flex-start;
-  min-height: calc((1 + var(--pin)) * 100vh);
-}
-
-.showcase__step--pin .showcase__pin {
-  position: sticky;
-  top: 0;
-  height: 100vh;
 }
 
 /* 제목 + 설명 + 카드 묶음: 카드 폭에 맞춤 */
