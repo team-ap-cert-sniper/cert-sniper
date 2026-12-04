@@ -155,22 +155,6 @@ html:has(.ai-planner) body {
   color: var(--ai-ink-sub);
 }
 
-/* 응시 회차 고르는 칸: 브라우저 기본 화살표 대신 ⌄ 화살표를 오른쪽 끝에서 조금 안쪽에 */
-select.ai-planner__input,
-select.ai-planner__input:disabled {
-  padding-right: 56px;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231E1B1C' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 24px center;
-  background-size: 12px 8px;
-  cursor: pointer;
-}
-
-select.ai-planner__input:disabled {
-  cursor: default;
-}
-
 .ai-planner__results {
   margin: 0;
   padding: 6px;

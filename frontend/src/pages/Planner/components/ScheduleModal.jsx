@@ -13,11 +13,13 @@ import { addTargetExam, updateTargetExam } from '@/api/targetExamApi';
 import ConfirmModal from '@/components/common/ConfirmModal';
 import useDebounce from '@/hooks/useDebounce';
 import useOptions from '@/hooks/useOptions';
+import LeaveModal from '@/pages/PassStory/components/LeaveModal';
 import ExamRoundPicker from '@/pages/Planner/components/ExamRoundPicker';
 import { CheckIcon, DeleteIcon, EditIcon } from '@/pages/Planner/components/PlannerIcons';
+import useLeaveGuard from '@/pages/Planner/leaveGuardContext';
 import { MAX_PERSONAL_LANES, maxOverlap } from '@/pages/Planner/personalLanes';
 import { PLANNER_COLORS } from '@/pages/Planner/plannerColors';
-import { diffDays, monthDay } from '@/pages/Planner/plannerDate';
+import { addDays, diffDays, monthDay } from '@/pages/Planner/plannerDate';
 
 const COLORS = PLANNER_COLORS;
 /** 당일 일정은 일정바 이름을 받지 않고 이 이름으로 저장 (타임라인에서 한 줄로 모임) */
@@ -69,6 +71,25 @@ const barValues = (card) =>
   card.single
     ? { title: SINGLE_DAY_TITLE, start: card.start, end: card.start, single: true }
     : { title: card.title.trim(), start: card.start, end: card.end, single: false };
+
+/** 바뀐 내용이 있는지 비교할 때 쓰는 일정바 목록 요약 (수정 중 표시·열고 닫기는 빼고) */
+const cardsSnapshot = (cards) =>
+  JSON.stringify(
+    cards.map((card) => [
+      card.id,
+      card.title,
+      card.start,
+      card.end,
+      card.single,
+      card.milestones.map((ms) => [ms.id, ms.date, ms.content]),
+    ]),
+  );
+
+/** 기간 밖으로 나간 세부 일정 (기간을 줄이거나 옮기면 저장할 때 지워진다). 당일 일정·날짜를 아직 안 고른 카드는 해당 없음 */
+const outsideMilestones = (card) =>
+  card.single || !card.start || !card.end
+    ? []
+    : card.milestones.filter((ms) => ms.date && (ms.date < card.start || ms.date > card.end));
 
 /**
  * 같은 자격증 안에서 기간이 겹치는 일정바 찾기 (당일 일정 포함). 다른 자격증끼리는 겹쳐도 된다
@@ -124,7 +145,8 @@ function validate(cards, personal, originalSubjectCount) {
       if (milestone.content.trim().length > MAX_MILESTONE) {
         return `${name}의 세부 일정은 ${MAX_MILESTONE}자까지 쓸 수 있습니다.`;
       }
-      if (!date || date < start || date > end) return `${name}의 세부 일정 날짜가 기간 밖입니다.`;
+      if (!date) return `${name}의 세부 일정 날짜를 선택해 주세요.`;
+      if (date < start || date > end) return `${name}의 세부 일정 날짜가 기간 밖입니다.`;
     }
   }
   return personal ? tooManyOverlaps(cards) : findOverlap(cards);
@@ -182,6 +204,24 @@ export default function ScheduleModal({
   const [failed, setFailed] = useState(false);
   const cardRefs = useRef(new Map());
   const bodyRef = useRef(null);
+  // 기간을 줄여 지워질 세부 일정 수 (저장 전에 확인 팝업) · 저장 안 하고 닫을 때 나가기 팝업
+  const [trimming, setTrimming] = useState(null);
+  const [leaving, setLeaving] = useState(false);
+
+  // 처음 열었을 때와 비교해서 바뀐 내용이 있으면 닫기·다른 메뉴 이동 전에 나가기 안내
+  const [initialCards] = useState(() => cardsSnapshot(cards));
+  const [initialColor] = useState(color);
+  const dirty = adding
+    ? Boolean(picked || keyword.trim() || round.scheduleId || cards.length > 0)
+    : removedIds.length > 0 ||
+      (changingDate && round.scheduleId !== '') ||
+      color !== initialColor ||
+      (personal && name !== (personalSchedule?.name ?? '개인 일정')) ||
+      cardsSnapshot(cards) !== initialCards;
+  const leaveTitle = adding ? '추가 중인 일정이 있어요' : '수정 중인 일정이 있어요';
+  const leaveMessage = `지금 나가면 ${adding ? '입력한' : '수정한'} 내용이 저장되지 않습니다. 정말 나가시겠습니까?`;
+  useLeaveGuard(dirty && !saving && !failed, leaveTitle, leaveMessage);
+  const requestClose = () => (dirty ? setLeaving(true) : onClose());
 
   const changeCard = (key, patch) =>
     setCards((list) => list.map((card) => (card.key === key ? { ...card, ...patch } : card)));
@@ -193,6 +233,37 @@ export default function ScheduleModal({
           : card,
       ),
     );
+  // 자격증 일정: 앞 일정바가 끝난 다음 날부터 시작할 수 있다 (개인 일정은 겹쳐도 되어서 제한 없음)
+  const minStart = (index) => {
+    if (personal || index === 0) return '';
+    const prevEnd = barValues(cards[index - 1]).end;
+    return prevEnd ? addDays(prevEnd, 1) : '';
+  };
+  // 시작일을 고르면 종료일이 비었거나 시작일보다 빠를 때 시작일로 맞춘다
+  const changeStart = (card, index, value) => {
+    const min = minStart(index);
+    const start = value && min && value < min ? min : value;
+    changeCard(card.key, { start, end: !card.end || (start && card.end < start) ? start : card.end });
+  };
+  // 종료일은 시작일보다 빠를 수 없다 (직접 입력해도 시작일로 맞춤)
+  const changeEnd = (card, value) =>
+    changeCard(card.key, { end: value && card.start && value < card.start ? card.start : value });
+  // 당일 일정을 체크하면 할 일 입력칸이 바로 보이게 빈 칸 하나를 넣어 둔다
+  const changeSingle = (card, single) =>
+    changeCard(card.key, {
+      single,
+      milestones:
+        single && card.milestones.length === 0
+          ? [{ key: newKey(), id: null, date: card.start, content: '' }]
+          : card.milestones,
+    });
+  // 새 일정바는 마지막 일정바가 끝난 다음 날로 시작일·종료일을 채워 둔다
+  const addCard = () =>
+    setCards((list) => {
+      const lastEnd = list.length > 0 ? barValues(list[list.length - 1]).end : '';
+      const start = lastEnd ? addDays(lastEnd, 1) : '';
+      return [...list, { ...emptyCard(), start, end: start }];
+    });
   const addMilestone = (card) =>
     changeCard(card.key, {
       milestones: [...card.milestones, { key: newKey(), id: null, date: card.start, content: '' }],
@@ -208,7 +279,7 @@ export default function ScheduleModal({
   };
 
   /** 바뀐 것만 서버에 반영: 지운 일정바 → 수정·추가 → 세부 일정 → 색 */
-  const save = async () => {
+  const save = async (list = cards) => {
     const nameError = personal && (!name.trim() ? '일정 이름을 입력해 주세요.' : null);
     const addError =
       adding &&
@@ -219,7 +290,13 @@ export default function ScheduleModal({
           : null);
     const roundMissingDate = (adding || (targetExam && changingDate)) && round.scheduleId && !round.examDate;
     const originalSubjectCount = new Set(bars.map((bar) => (bar.is_single_day ? SINGLE_DAY_TITLE : bar.title))).size;
-    const error = nameError || addError || validate(cards, personal, originalSubjectCount);
+    // 기간 밖으로 나간 세부 일정은 지우고 검사 → 지울 게 있으면 먼저 확인 팝업
+    const trimmed = list.map((card) => {
+      const outside = outsideMilestones(card);
+      return outside.length ? { ...card, milestones: card.milestones.filter((ms) => !outside.includes(ms)) } : card;
+    });
+    const trimCount = list.reduce((sum, card) => sum + outsideMilestones(card).length, 0);
+    const error = nameError || addError || validate(trimmed, personal, originalSubjectCount);
     if (error) {
       setMessage(error);
       return;
@@ -227,6 +304,11 @@ export default function ScheduleModal({
     if (roundMissingDate) {
       setMessage('');
       setRoundError(true);
+      return;
+    }
+    if (trimCount > 0) {
+      setMessage('');
+      setTrimming({ count: trimCount, cards: trimmed });
       return;
     }
     setSaving(true);
@@ -278,7 +360,7 @@ export default function ScheduleModal({
 
       for (const id of removedIds) await deleteBar(id);
 
-      for (const card of cards) {
+      for (const card of list) {
         const { title, start, end, single } = barValues(card);
         const request = {
           target_exam_id: personal ? null : examId,
@@ -333,7 +415,8 @@ export default function ScheduleModal({
       aria-modal="true"
       aria-label={adding ? '목표 자격증 추가' : personal ? '개인 일정 관리' : '일정바 관리'}
     >
-      <div className="schedule-modal">
+      {/* 추가·회차 변경 중에는 검색 결과·회차 목록이 창 아래로 잘리지 않게 창을 조금 높게 */}
+      <div className={`schedule-modal${adding || changingDate ? ' is-tall' : ''}`}>
         <div className="schedule-modal__top">
           {adding ? (
             <>
@@ -471,7 +554,7 @@ export default function ScheduleModal({
           <h2 className="schedule-modal__title">일정바 관리</h2>
 
           <div className="schedule-modal__cards">
-            {cards.map((card) => (
+            {cards.map((card, index) => (
               <div
                 key={card.key}
                 ref={(node) => (node ? cardRefs.current.set(card.key, node) : cardRefs.current.delete(card.key))}
@@ -543,7 +626,14 @@ export default function ScheduleModal({
                   )}
                 </ul>
                 {card.editing && (
-                  <button type="button" className="schedule-card__add-milestone" onClick={() => addMilestone(card)}>
+                  // 세부 일정 날짜는 기간 안에서만 고르므로, 날짜를 먼저 골라야 추가할 수 있다
+                  <button
+                    type="button"
+                    className="schedule-card__add-milestone"
+                    disabled={!card.start || (!card.single && !card.end)}
+                    title={!card.start || (!card.single && !card.end) ? '날짜를 먼저 선택해 주세요' : undefined}
+                    onClick={() => addMilestone(card)}
+                  >
                     + 세부 일정 추가
                   </button>
                 )}
@@ -558,8 +648,9 @@ export default function ScheduleModal({
                       type="date"
                       className="schedule-card__date"
                       value={card.start}
+                      min={minStart(index) || undefined}
                       disabled={!card.editing}
-                      onChange={(event) => changeCard(card.key, { start: event.target.value })}
+                      onChange={(event) => changeStart(card, index, event.target.value)}
                     />
                   </label>
                   {!card.single && (
@@ -571,7 +662,7 @@ export default function ScheduleModal({
                         value={card.end}
                         min={card.start || undefined}
                         disabled={!card.editing}
-                        onChange={(event) => changeCard(card.key, { end: event.target.value })}
+                        onChange={(event) => changeEnd(card, event.target.value)}
                       />
                     </label>
                   )}
@@ -580,7 +671,7 @@ export default function ScheduleModal({
                       type="checkbox"
                       checked={card.single}
                       disabled={!card.editing}
-                      onChange={(event) => changeCard(card.key, { single: event.target.checked })}
+                      onChange={(event) => changeSingle(card, event.target.checked)}
                     />
                     당일 일정
                   </label>
@@ -607,11 +698,7 @@ export default function ScheduleModal({
             ))}
           </div>
 
-          <button
-            type="button"
-            className="schedule-modal__add"
-            onClick={() => setCards((list) => [...list, emptyCard()])}
-          >
+          <button type="button" className="schedule-modal__add" onClick={addCard}>
             + 일정바 추가하기
           </button>
 
@@ -622,7 +709,7 @@ export default function ScheduleModal({
           <button
             type="button"
             className="schedule-modal__button is-primary"
-            onClick={save}
+            onClick={() => save()}
             disabled={saving || failed}
           >
             {saving ? '저장 중' : '저장'}
@@ -630,7 +717,7 @@ export default function ScheduleModal({
           <button
             type="button"
             className="schedule-modal__button"
-            onClick={failed ? onSaved : onClose}
+            onClick={failed ? onSaved : requestClose}
             disabled={saving}
           >
             취소
@@ -644,6 +731,30 @@ export default function ScheduleModal({
           confirmText="삭제"
           onConfirm={confirmRemoveCard}
           onCancel={() => setRemoving(null)}
+        />
+      )}
+
+      {trimming && (
+        <ConfirmModal
+          message={`기간이 바뀌어 세부 일정 ${trimming.count}개가 삭제됩니다. 그래도 저장할까요?`}
+          confirmText="저장"
+          onConfirm={() => {
+            const trimmed = trimming.cards;
+            setTrimming(null);
+            setCards(trimmed);
+            save(trimmed);
+          }}
+          onCancel={() => setTrimming(null)}
+        />
+      )}
+
+      {leaving && (
+        <LeaveModal
+          title={leaveTitle}
+          message={leaveMessage}
+          stayLabel="✎ 계속 수정하기"
+          onLeave={onClose}
+          onStay={() => setLeaving(false)}
         />
       )}
     </div>

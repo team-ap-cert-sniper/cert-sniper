@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Skeleton, SkeletonGroup } from '@/components/common/Skeleton';
 import { toDateString } from '@/utils/date';
 import '@/styles/mini-calendar.css';
 
@@ -29,11 +30,44 @@ function toYearMonth(dateString) {
  * onSelectDate: 날짜를 누르면 'YYYY-MM-DD'로 호출
  * markedDates: 일정이 있는 날짜 목록 (점 표시)
  * examDates: 목표 자격증 시험일 [{ date, color, name }] (그 날짜에 자격증 색 테두리, 마우스를 올리면 'OO 시험일')
+ * loading: 시험일 등을 불러오는 중이면 같은 크기의 회색 스켈레톤 (기본 false)
  */
-export default function MiniCalendar({ selectedDate, onSelectDate, markedDates = [], examDates = [] }) {
+export default function MiniCalendar({
+  selectedDate,
+  onSelectDate,
+  markedDates = [],
+  examDates = [],
+  loading = false,
+}) {
   const [today] = useState(() => toDateString(new Date()));
   const selected = selectedDate ?? today;
   const [view, setView] = useState(() => toYearMonth(selected));
+
+  // 불러오는 동안: 달 제목·날짜 칸·오늘 버튼 자리에 회색 블록 (요일 줄은 그대로)
+  if (loading) {
+    return (
+      <SkeletonGroup className="mini-calendar">
+        <div className="mini-calendar__header mini-calendar__header--skeleton">
+          <Skeleton width={110} height={18} />
+        </div>
+        <div className="mini-calendar__grid">
+          {WEEKDAYS.map((weekday) => (
+            <span key={weekday} className="mini-calendar__weekday">
+              {weekday}
+            </span>
+          ))}
+          {Array.from({ length: 35 }, (_, index) => (
+            <span key={index} className="mini-calendar__skeleton-day">
+              <Skeleton width={24} height={24} radius="50%" />
+            </span>
+          ))}
+        </div>
+        <div className="mini-calendar__skeleton-today">
+          <Skeleton height={30} radius={10} />
+        </div>
+      </SkeletonGroup>
+    );
+  }
 
   const cells = buildMonthCells(view.year, view.month);
   const marked = new Set(markedDates);

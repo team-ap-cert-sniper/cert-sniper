@@ -113,3 +113,19 @@
   background: var(--color-bg);
   font-size: var(--font-size-sm);
 }
+
+/* 불러오는 중 (loading): 실제 달력과 같은 크기의 회색 블록 */
+.mini-calendar__header--skeleton {
+  justify-content: center;
+  min-height: 28px;
+}
+
+.mini-calendar__skeleton-day {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+}
+
+.mini-calendar__skeleton-today {
+  margin-top: var(--space-sm);
+}

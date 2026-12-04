@@ -10,8 +10,10 @@ import DaySchedule from '@/components/planner/DaySchedule';
 import TargetExamDropdown from '@/pages/Planner/components/TargetExamDropdown';
 import DdayBadge from '@/pages/Planner/components/DdayBadge';
 import MemoPanel from '@/pages/Planner/components/MemoPanel';
+import PlannerLeaveGuard from '@/pages/Planner/components/PlannerLeaveGuard';
 import ScheduleModal from '@/pages/Planner/components/ScheduleModal';
 import Timeline from '@/pages/Planner/components/Timeline';
+import { useConfirmLeave } from '@/pages/Planner/leaveGuardContext';
 import { firstUnusedColor } from '@/pages/Planner/plannerColors';
 import { todayString } from '@/pages/Planner/plannerDate';
 import '@/styles/planner.css';
@@ -20,7 +22,17 @@ const MAX_TARGET_EXAMS = 5;
 
 // 플래너 다이어리 (VIEW-07, 담당: 박준성)
 // 왼쪽: 상단 바(목표 자격증·잔여일자·시험일·AI 생성) → 메모 → 타임라인 / 오른쪽: 작은 캘린더 · 그날의 일정 · 사자성어
+// 메모·일정바 관리 창을 수정하다가 다른 메뉴로 가거나 자격증을 바꾸면 나가기 안내 (PlannerLeaveGuard)
 export default function PlannerPage() {
+  return (
+    <PlannerLeaveGuard>
+      <PlannerContent />
+    </PlannerLeaveGuard>
+  );
+}
+
+function PlannerContent() {
+  const confirmLeave = useConfirmLeave();
   const navigate = useNavigate();
   const location = useLocation();
   // AI 플래너를 만들고 넘어오면 그 자격증을 먼저 보여 준다
@@ -123,6 +135,10 @@ export default function PlannerPage() {
   const selected = targetExams.find((exam) => exam.id === selectedId);
   const [, month, day] = selectedDate.split('-').map(Number);
 
+  // 드롭다운·타임라인 이름 칸으로 자격증을 바꿀 때: 메모를 수정 중이면 나가기 안내 후 바꾼다
+  const selectExam = (id) => {
+    if (id !== selectedId) confirmLeave(() => setSelectedId(id));
+  };
   const goAiPlanner = () => navigate(selected ? `/ai-planner?jmcd=${selected.jmcd}` : '/ai-planner');
 
   return (
@@ -144,7 +160,7 @@ export default function PlannerPage() {
                     <Skeleton width={110} height={42} radius={10} />
                   </div>
                 ))}
-                <Skeleton width={170} height={44} radius={12} />
+                <Skeleton width={170} height={42} radius={10} />
               </SkeletonGroup>
             ) : (
               <>
@@ -153,7 +169,7 @@ export default function PlannerPage() {
                   <TargetExamDropdown
                     exams={targetExams}
                     selectedId={selectedId}
-                    onSelect={setSelectedId}
+                    onSelect={selectExam}
                     onAdd={() => setAdding(true)}
                     onDelete={setDeletingExam}
                   />
@@ -177,7 +193,7 @@ export default function PlannerPage() {
             targetExams={targetExams}
             examsLoading={loading}
             selectedId={selectedId}
-            onSelectExam={setSelectedId}
+            onSelectExam={selectExam}
             refreshKey={scheduleVersion}
             selectedDate={selectedDate}
             calendarPick={calendarPick}
@@ -191,6 +207,7 @@ export default function PlannerPage() {
 
         <aside className="planner__side">
           <MiniCalendar
+            loading={loading}
             selectedDate={selectedDate}
             examDates={targetExams.map((exam) => ({
               date: exam.exam_date,

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { deleteMemo, getMemo, saveMemo } from '@/api/memoApi';
+import ConfirmModal from '@/components/common/ConfirmModal';
 import { Skeleton, SkeletonGroup } from '@/components/common/Skeleton';
 import { TOOLS, readActiveTools, shortcutAria, shortcutText, shortcutTool } from '@/components/common/richTextTools';
+import useLeaveGuard from '@/pages/Planner/leaveGuardContext';
 
 /** 메모 최대 글자 수 (서식을 뺀 글자 기준, 서버와 같음) */
 const MAX_LENGTH = 500;
@@ -9,6 +11,8 @@ const MAX_LENGTH = 500;
 const MAX_LINES = 30;
 const LINE_MESSAGE = `메모는 ${MAX_LINES}줄까지 쓸 수 있어요.`;
 const EMPTY_MEMO = { id: null, content_text: '', content_html: '', version: 0 };
+/** 저장·삭제 알림이 떠 있는 시간 (ms) */
+const TOAST_MS = 2000;
 /** 서버와 같은 방식으로 센 글자: 서식·줄바꿈을 빼고 공백은 하나로 */
 const plainText = (element) => (element?.innerText ?? '').replace(/\s+/g, ' ').trim();
 
@@ -81,18 +85,14 @@ async function persist(targetExamId, memo, text, html) {
 }
 
 /**
- * 수정하다가 다른 자격증으로 바꾸면(이 메모 칸이 사라지면) 자동 저장한다.
- * 그 저장이 끝나기 전에 같은 자격증으로 돌아오면 저장이 끝난 뒤에 불러오도록 기다린다
- */
-const pendingSaves = new Map();
-
-/**
  * 목표 자격증별 메모 (CF-04-12). 항상 펼쳐 두고, 높이는 고정 (내용이 길면 칸 안에서 스크롤).
  * 보기 중: 분홍 제목 줄 오른쪽 끝에 수정 버튼, 그 아래 바로 메모 내용.
  * 수정 중: 제목 줄의 수정 버튼은 숨기고, 제목 줄과 입력 칸 사이에 줄이 생긴다 (왼쪽 서식 도구, 오른쪽 끝 글자 수 · 취소 · 완료).
  * 수정 줄이 생긴 만큼 입력 칸이 줄어서 메모 전체 높이는 그대로다.
  * 500자 · 30줄을 넘게는 쓸 수 없고(넘치는 줄은 칸 안에서 스크롤), 비우고 저장하면 메모를 삭제한다.
- * 아이폰 메모처럼 마지막으로 쓴 내용을 저장한다: 완료 · 취소를 눌러도, 자격증을 바꾸거나 플래너를 떠나도 저장된다.
+ * 완료를 눌러야 저장된다 (저장되면 '메모가 저장되었습니다' 알림이 잠깐 떴다 사라짐). 자동 저장은 하지 않는다.
+ * 취소: 바뀐 내용이 있으면 '사라집니다' 확인 후 되돌린다. 수정하다가 자격증을 바꾸거나 다른 메뉴로 가면 나가기 안내.
+ * 보기 중에는 수정 옆에 삭제 버튼 (확인 후 메모 삭제).
  * 서식 단축키: 맥 ⌘B · ⌘I · ⌘U · ⌘⇧8(글머리 기호) · ⌘⇧7(번호), 윈도우는 ⌘ 대신 Ctrl.
  * 서식 버튼에 마우스를 올리면(키보드로 옮겨도) 이름과 단축키가 말풍선으로 뜬다.
  * 커서가 있는 글자에 적용된 서식(굵게 · 목록 등)은 그 버튼이 진하게 표시된다.
@@ -110,17 +110,24 @@ export default function MemoPanel({ targetExamId, name }) {
   const lastValidHtml = useRef('');
   // 수정을 시작할 때 내용 (그대로면 저장하지 않고 닫는다)
   const startHtml = useRef('');
-  // 자동 저장에 쓰는 최신 상태 (화면이 사라질 때는 editorRef가 이미 비어 있어서 따로 들고 있는다)
-  const latest = useRef({ editing: false, memo: null, html: '', targetExamId });
+  // 수정을 시작한 뒤 내용이 바뀌었는지 (취소 확인 · 나가기 안내)
+  const [changed, setChanged] = useState(false);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  // 잠깐 떴다 사라지는 알림 문구
+  const [toast, setToast] = useState('');
+
+  useLeaveGuard(editing && changed, '수정 중인 메모가 있어요', '수정 내용이 저장되지 않습니다. 그래도 나가시겠습니까?');
 
   useEffect(() => {
-    latest.current = { ...latest.current, editing, memo, targetExamId };
-  });
+    if (!toast) return undefined;
+    const timer = window.setTimeout(() => setToast(''), TOAST_MS);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   useEffect(() => {
     let ignore = false;
-    (pendingSaves.get(targetExamId) ?? Promise.resolve())
-      .then(() => getMemo(targetExamId))
+    getMemo(targetExamId)
       .then((data) => {
         if (!ignore) setMemo(data);
       })
@@ -134,29 +141,12 @@ export default function MemoPanel({ targetExamId, name }) {
     };
   }, [targetExamId]);
 
-  // 수정 중에 다른 자격증으로 바꾸거나 플래너를 떠나면, 바뀐 내용이 있을 때만 자동 저장
-  useEffect(() => {
-    const state = latest;
-    return () => {
-      const { editing: wasEditing, memo: saved, html, targetExamId: examId } = state.current;
-      if (!wasEditing || !saved || html === (saved.content_html ?? '')) return;
-      const box = document.createElement('div');
-      box.innerHTML = html;
-      const text = (box.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_LENGTH);
-      const task = persist(examId, saved, text, html)
-        .catch(() => {})
-        .finally(() => pendingSaves.delete(examId));
-      pendingSaves.set(examId, task);
-    };
-  }, []);
-
   // 수정을 시작하면 저장된 내용을 편집 칸에 채운다
   useEffect(() => {
     const editor = editorRef.current;
     if (!editing || !editor) return undefined;
     editor.innerHTML = memo?.content_html ?? '';
     lastValidHtml.current = editor.innerHTML;
-    latest.current.html = editor.innerHTML;
     startHtml.current = editor.innerHTML;
     editor.focus();
     // 엔터로 새 줄을 만들 때 div 대신 문단(p)으로 (서버가 허용하는 태그)
@@ -206,21 +196,46 @@ export default function MemoPanel({ targetExamId, name }) {
     } else {
       lastValidHtml.current = editor.innerHTML;
     }
-    latest.current.html = editor.innerHTML;
+    setChanged(editor.innerHTML !== startHtml.current);
     setLength(plainText(editor).length);
   };
 
   const startEdit = () => {
     setMessage('');
     setLength(memo?.content_text.length ?? 0);
+    setChanged(false);
     setEditing(true);
   };
 
-  /** 완료 · 취소 모두: 바뀐 내용이 있으면 저장하고 닫는다 (마지막으로 쓴 내용이 남도록) */
+  const closeEditor = () => {
+    setMessage('');
+    setChanged(false);
+    setEditing(false);
+  };
+
+  /** 취소: 바뀐 내용이 있으면 사라진다는 확인 후 저장된 내용으로 되돌린다 */
+  const cancel = () => {
+    if (editorRef.current.innerHTML === startHtml.current) closeEditor();
+    else setConfirmCancel(true);
+  };
+
+  /** 보기 중 삭제: 확인 후 메모를 지운다 */
+  const removeMemo = async () => {
+    setConfirmDelete(false);
+    try {
+      await deleteMemo(targetExamId);
+      setMemo(EMPTY_MEMO);
+      setMessage('');
+      setToast('메모가 삭제되었습니다');
+    } catch (e) {
+      setMessage(e.response?.data?.message ?? '메모를 삭제하지 못했습니다. 다시 시도해 주세요.');
+    }
+  };
+
+  /** 완료: 바뀐 내용이 있으면 저장하고 닫는다 (저장되면 알림) */
   const save = async () => {
     if (editorRef.current.innerHTML === startHtml.current) {
-      setMessage('');
-      setEditing(false);
+      closeEditor();
       return;
     }
     setSaving(true);
@@ -232,8 +247,8 @@ export default function MemoPanel({ targetExamId, name }) {
         editorRef.current.innerHTML,
       );
       setMemo(saved);
-      setMessage('');
-      setEditing(false);
+      closeEditor();
+      setToast('메모가 저장되었습니다');
     } catch (e) {
       setMessage(e.response?.data?.message ?? '메모를 저장하지 못했습니다. 다시 시도해 주세요.');
     } finally {
@@ -275,9 +290,16 @@ export default function MemoPanel({ targetExamId, name }) {
       <div className="planner-memo__header">
         <h2 className="planner-memo__title">{name} 메모</h2>
         {memo !== null && !editing && (
-          <button type="button" className="planner-memo__edit" onClick={startEdit}>
-            수정
-          </button>
+          <div className="planner-memo__header-actions">
+            {memo.id && (
+              <button type="button" className="planner-memo__edit" onClick={() => setConfirmDelete(true)}>
+                삭제
+              </button>
+            )}
+            <button type="button" className="planner-memo__edit" onClick={startEdit}>
+              수정
+            </button>
+          </div>
         )}
       </div>
 
@@ -312,7 +334,7 @@ export default function MemoPanel({ targetExamId, name }) {
             <span className={`planner-memo__count${length >= MAX_LENGTH ? ' is-full' : ''}`}>
               {length} / {MAX_LENGTH}자
             </span>
-            <button type="button" className="planner-memo__button" onClick={save} disabled={saving}>
+            <button type="button" className="planner-memo__button" onClick={cancel} disabled={saving}>
               취소
             </button>
             <button
@@ -366,6 +388,35 @@ export default function MemoPanel({ targetExamId, name }) {
           </div>
         )}
       </div>
+
+      {toast && (
+        <div className="planner-toast" role="status">
+          {toast}
+        </div>
+      )}
+
+      {confirmCancel && (
+        <ConfirmModal
+          message="수정한 내용이 저장되지 않고 사라집니다. 그래도 취소하시겠습니까?"
+          confirmText="예"
+          cancelText="아니요"
+          onConfirm={() => {
+            setConfirmCancel(false);
+            closeEditor();
+          }}
+          onCancel={() => setConfirmCancel(false)}
+        />
+      )}
+
+      {confirmDelete && (
+        <ConfirmModal
+          message="삭제하시겠습니까?"
+          confirmText="예"
+          cancelText="아니요"
+          onConfirm={removeMemo}
+          onCancel={() => setConfirmDelete(false)}
+        />
+      )}
     </section>
   );
 }

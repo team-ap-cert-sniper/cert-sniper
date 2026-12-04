@@ -6,7 +6,8 @@ export default function DdayBadge({ examDate, ddayLabel }) {
     <div className="dday-badge">
       <div className="dday-badge__item">
         <span className="planner-top__label">잔여일자</span>
-        <span className="dday-badge__value">{ddayLabel || '미정'}</span>
+        {/* 잔여일자(D-n)는 진한 분홍 글씨 */}
+        <span className={`dday-badge__value${ddayLabel ? ' dday-badge__value--dday' : ''}`}>{ddayLabel || '미정'}</span>
       </div>
       <div className="dday-badge__item">
         <span className="planner-top__label">시험일</span>

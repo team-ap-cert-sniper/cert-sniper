@@ -108,13 +108,16 @@ html.is-planner-page body {
 }
 
 .planner-top__ai {
+  /* 잔여일자·시험일 칸과 같은 높이(42px)·모서리로, 칸 아래쪽 선에 맞춰 정렬 */
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  height: 42px;
   margin-left: auto;
-  padding: 10px 16px;
+  padding: 0 16px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--planner-pink);
   color: var(--planner-pink-ink);
   font-size: 16px;
@@ -272,6 +275,10 @@ html.is-planner-page body {
   font-size: 16px;
 }
 
+.dday-badge__value--dday {
+  color: #b8457a;
+}
+
 /* 메모 */
 .planner-memo {
   --memo-bar-height: 65px; /* 수정 중에만 생기는 줄의 높이 */
@@ -303,6 +310,43 @@ html.is-planner-page body {
 
 .planner-memo__edit:hover {
   background: #f7f8ff;
+}
+
+/* 보기 중 제목 줄 오른쪽: 삭제 · 수정 */
+.planner-memo__header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* 메모 저장·삭제 알림: 화면 아래 가운데에 잠깐 떴다 사라진다 */
+.planner-toast {
+  position: fixed;
+  bottom: 40px;
+  left: 50%;
+  z-index: 1000;
+  padding: 12px 22px;
+  border-radius: 999px;
+  background: rgba(21, 27, 41, 0.88);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(21, 27, 41, 0.18);
+  transform: translateX(-50%);
+  animation: planner-toast-in 0.2s ease-out;
+  pointer-events: none;
+}
+
+@keyframes planner-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planner-toast {
+    animation: none;
+  }
 }
 
 .planner-memo__title {
@@ -1175,6 +1219,10 @@ html.is-planner-page body {
   text-align: left;
 }
 
+.schedule-modal.is-tall {
+  min-height: min(540px, calc(100vh - 48px));
+}
+
 .schedule-modal__body {
   flex: 1;
   min-height: 0;
@@ -1289,7 +1337,7 @@ html.is-planner-page body {
 
 .schedule-modal__title {
   margin: 28px 0 18px;
-  padding-left: 10px;
+  padding-left: 14px;
   border-left: 3px solid var(--color-brand-pink);
   font-size: 20px;
 }
@@ -1402,7 +1450,13 @@ html.is-planner-page body {
   font-weight: 700;
 }
 
-.schedule-card__add-milestone:hover {
+.schedule-card__add-milestone:disabled {
+  border-color: #cdd5f2;
+  color: #9aa0b4;
+  cursor: not-allowed;
+}
+
+.schedule-card__add-milestone:hover:not(:disabled) {
   background: var(--color-brand-pink-light);
 }
 
@@ -1513,10 +1567,11 @@ html.is-planner-page body {
   top: calc(100% + 4px);
   left: 0;
   width: 100%;
-  max-height: 280px;
+  max-height: min(280px, calc(100vh - 260px));
   margin: 0;
   padding: 6px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   list-style: none;
   border: 1px solid #dde2f4;
   border-radius: 12px;
@@ -1579,31 +1634,33 @@ html.is-planner-page body {
   gap: 8px;
 }
 
-.schedule-modal__select,
 .schedule-modal__date-input {
-  padding: 8px 12px;
-  border: 1px solid #cdd5f2;
-  border-radius: 12px;
-  background: #eef1ff;
+  /* 시험 회차 드롭박스(공통 Select)와 같은 높이·모양 */
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--color-brand-lavender);
   color: #151b29;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
 }
 
-.schedule-modal__select {
-  max-width: 320px;
-  /* 시험 회차 고르는 칸: 브라우저 기본 화살표 대신 다른 페이지와 같은 선 꺾쇠 ⌄ */
-  padding-right: 36px;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231E1B1C' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 14px center;
-  background-size: 11px 7px;
-  cursor: pointer;
+/* 시험 회차: 공통 드롭박스. 항목 글자가 길면 목록만 글자 길이만큼 넓어진다 */
+.exam-round-picker__select {
+  width: 340px;
 }
 
-.schedule-modal__select:disabled {
-  cursor: default;
+.exam-round-picker__select .select__trigger > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.exam-round-picker__select .select__list {
+  right: auto;
+  width: max-content;
+  min-width: 100%;
+  max-width: 480px;
 }
 
 .schedule-modal__inline-error {

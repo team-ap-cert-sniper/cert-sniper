@@ -4,6 +4,7 @@ import { createAiPlan } from '@/api/aiPlannerApi';
 import { getQualificationDetail } from '@/api/qualificationApi';
 import { getTargetExams } from '@/api/targetExamApi';
 import ConfirmModal from '@/components/common/ConfirmModal';
+import Select from '@/components/common/Select';
 import { Skeleton } from '@/components/common/Skeleton';
 import useDebounce from '@/hooks/useDebounce';
 import useOptions from '@/hooks/useOptions';
@@ -284,27 +285,24 @@ export default function AiPlannerPage() {
             <SurveyStep number={2} title="응시 시험 회차" description="선택한 자격증의 앞으로 남은 시험 회차입니다.">
               {/* 자격증을 고른 뒤 회차를 불러오는 동안은 스켈레톤 */}
               {schedulesLoading ? (
-                <Skeleton height={54} radius={12} />
+                <Skeleton height={44} radius={10} />
               ) : (
-                <select
-                  className="ai-planner__input"
+                <Select
+                  className="ai-planner__select"
+                  label="응시 회차"
                   value={scheduleId}
+                  options={
+                    schedules.length === 0
+                      ? []
+                      : [
+                          { value: '', label: '회차 선택' },
+                          ...schedules.map((s) => ({ value: String(s.schedule_id), label: scheduleLabel(s) })),
+                        ]
+                  }
+                  placeholder={!exam ? '먼저 목표 자격증을 선택해 주세요' : '앞으로 남은 시험 회차가 없습니다'}
                   disabled={!exam || schedules.length === 0}
-                  onChange={(event) => chooseSchedule(event.target.value)}
-                >
-                  <option value="">
-                    {!exam
-                      ? '먼저 목표 자격증을 선택해 주세요'
-                      : schedules.length === 0
-                        ? '앞으로 남은 시험 회차가 없습니다'
-                        : '회차 선택'}
-                  </option>
-                  {schedules.map((s) => (
-                    <option key={s.schedule_id} value={String(s.schedule_id)}>
-                      {scheduleLabel(s)}
-                    </option>
-                  ))}
-                </select>
+                  onChange={chooseSchedule}
+                />
               )}
               {schedule && (
                 <div className="ai-planner__notice">

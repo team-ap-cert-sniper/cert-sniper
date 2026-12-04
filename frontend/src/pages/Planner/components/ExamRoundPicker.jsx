@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getQualificationDetail } from '@/api/qualificationApi';
+import Select from '@/components/common/Select';
 import { addDays, todayString } from '@/pages/Planner/plannerDate';
 
 /**
@@ -31,6 +32,20 @@ export default function ExamRoundPicker({ jmcd, value, onChange, missingDate = f
   const schedules = loading ? [] : result.schedules;
   const schedule = schedules.find((s) => String(s.schedule_id) === value.scheduleId);
 
+  // 공통 드롭박스 항목: 맨 위는 '선택 안 함' (회차가 없거나 불러오는 중이면 목록 없이 안내 문구만)
+  const options =
+    schedules.length === 0
+      ? []
+      : [
+          { value: '', label: '시험 회차 (선택 안 함)' },
+          ...schedules.map((s) => ({
+            value: String(s.schedule_id),
+            label: `${[s.exam_round, s.exam_stage].filter(Boolean).join(' ')} · ${
+              s.exam_start_date === s.exam_end_date ? s.exam_start_date : `${s.exam_start_date} ~ ${s.exam_end_date}`
+            }`,
+          })),
+        ];
+
   const choose = (scheduleId) => {
     const picked = schedules.find((s) => String(s.schedule_id) === scheduleId);
     // 시험이 하루뿐이면 시험일을 바로 정한다
@@ -42,26 +57,15 @@ export default function ExamRoundPicker({ jmcd, value, onChange, missingDate = f
 
   return (
     <div className="exam-round-picker">
-      <select
-        className="schedule-modal__select"
+      <Select
+        className="exam-round-picker__select"
+        label="시험 회차"
         value={value.scheduleId}
+        options={options}
+        placeholder={loading ? '회차를 불러오는 중' : '남은 시험 회차 없음 (미정)'}
         disabled={loading || schedules.length === 0}
-        onChange={(event) => choose(event.target.value)}
-      >
-        <option value="">
-          {loading
-            ? '회차를 불러오는 중'
-            : schedules.length === 0
-              ? '남은 시험 회차 없음 (미정)'
-              : '시험 회차 (선택 안 함)'}
-        </option>
-        {schedules.map((s) => (
-          <option key={s.schedule_id} value={String(s.schedule_id)}>
-            {[s.exam_round, s.exam_stage].filter(Boolean).join(' ')} ·{' '}
-            {s.exam_start_date === s.exam_end_date ? s.exam_start_date : `${s.exam_start_date} ~ ${s.exam_end_date}`}
-          </option>
-        ))}
-      </select>
+        onChange={choose}
+      />
       {schedule && schedule.exam_start_date !== schedule.exam_end_date && (
         <input
           type="date"

@@ -256,6 +256,14 @@ export default function Timeline({
   const selectedColumn = diffDays(stripStart, selectedDate);
 
   const barsOf = (examId) => (data?.bars ?? []).filter((bar) => bar.target_exam_id === examId);
+  /** 이름 칸을 누르면 그 자격증을 고르고, 그 자격증의 첫 일정바 시작일로 미끄러지듯 이동 (불러온 범위 안에 일정바가 없으면 이동 없이 선택만) */
+  const selectExam = (exam) => {
+    onSelectExam?.(exam.id);
+    const first = barsOf(exam.id)
+      .map((bar) => bar.start_date)
+      .sort()[0];
+    if (first) setJump({ to: toDay(first), key: `exam-${exam.id}-${first}-${window.performance.now()}` });
+  };
   const examRows = targetExams.slice(0, EXAM_ROWS);
   const personalById = new Map((data?.personal_schedules ?? []).map((schedule) => [schedule.id, schedule]));
   // 개인 일정은 회원마다 하나 (목표 자격증 5 + 개인 일정 1)
@@ -431,7 +439,7 @@ export default function Timeline({
               <button
                 type="button"
                 className="timeline__row-select"
-                onClick={() => onSelectExam?.(exam.id)}
+                onClick={() => selectExam(exam)}
                 aria-pressed={exam.id === selectedId}
                 title={`${exam.jmfldnm} 선택`}
               >
