@@ -26,15 +26,26 @@ function Column({ items, emptyMessage, selected, onSelect, wide = false, labelOf
 function ColumnList({ items, selected, onSelect, wide, labelOf, keyOf }) {
   const listRef = useRef(null);
 
-  // 고른 항목이 칸 밖(스크롤 아래)에 있으면 칸 안에서만 보이게 스크롤 (페이지는 움직이지 않음)
+  // 고른 항목이 칸 밖(스크롤 아래)에 있으면 칸 가운데로 스크롤 (페이지는 움직이지 않음).
+  // 칸 너비가 바뀌는 전환이 끝나면 줄바꿈으로 높이가 달라지므로 한 번 더 맞춤
   useEffect(() => {
     const list = listRef.current;
-    const active = list?.querySelector('.is-active');
-    if (!active) return;
-    const top = active.offsetTop - list.offsetTop;
-    if (top < list.scrollTop || top + active.offsetHeight > list.scrollTop + list.clientHeight) {
-      list.scrollTop = top - (list.clientHeight - active.offsetHeight) / 2;
-    }
+    const grid = list?.parentElement;
+    const reveal = () => {
+      const active = list.querySelector('.is-active');
+      if (!active) return;
+      const box = list.getBoundingClientRect();
+      const item = active.getBoundingClientRect();
+      if (item.top < box.top || item.bottom > box.bottom) {
+        list.scrollTop += item.top - box.top - (box.height - item.height) / 2;
+      }
+    };
+    const onResize = (event) => {
+      if (event.target === grid && event.propertyName === 'grid-template-columns') reveal();
+    };
+    reveal();
+    grid?.addEventListener('transitionend', onResize);
+    return () => grid?.removeEventListener('transitionend', onResize);
   }, [selected, items]);
 
   return (

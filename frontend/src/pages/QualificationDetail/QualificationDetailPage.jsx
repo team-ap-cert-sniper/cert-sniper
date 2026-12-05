@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { getQualificationDetail } from '@/api/qualificationApi';
 import EmptyState from '@/components/common/EmptyState';
 import { errorMessage } from '@/components/passstory/utils';
@@ -48,9 +48,13 @@ function Detail({ detail }) {
 export default function QualificationDetailPage() {
   const { jmcd } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const [loaded, setLoaded] = useState({ jmcd: null, detail: null, error: '' });
   const [searchOpen, setSearchOpen] = useState(false);
   const pageRef = useReveal(loaded.detail && loaded.jmcd, '.qualification-card');
+  // 종목 없이 들어올 때마다(헤더 메뉴 등) 탐색 선택을 처음 상태로 되돌림
+  const [browserKey, setBrowserKey] = useState(location.key);
+  if (!jmcd && location.key !== browserKey) setBrowserKey(location.key);
 
   useEffect(() => {
     if (!jmcd) return undefined;
@@ -82,13 +86,7 @@ export default function QualificationDetailPage() {
     <section className="qualification-page" ref={pageRef}>
       {/* 검색 + 종목 탐색: 추천 페이지처럼 연보라 바탕 위 흰 영역 */}
       <div className="qualification-finder">
-        <form
-          className="qualification-search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setSearchOpen(true);
-          }}
-        >
+        <div className="qualification-search">
           {/* 칸을 누르면 종목 검색 팝업이 열리고, 검색어는 팝업에서 입력 */}
           <input
             readOnly
@@ -102,11 +100,8 @@ export default function QualificationDetailPage() {
               }
             }}
           />
-          <button type="submit" className="qualification-button">
-            검색
-          </button>
-        </form>
-        <QualificationBrowser current={loaded.detail?.qualification} onSelect={open} />
+        </div>
+        <QualificationBrowser key={browserKey} current={jmcd ? loaded.detail?.qualification : null} onSelect={open} />
       </div>
       {searchOpen && <QualificationSearchModal onSelect={open} onClose={() => setSearchOpen(false)} />}
 

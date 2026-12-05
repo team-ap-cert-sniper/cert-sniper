@@ -99,9 +99,20 @@ export default function QualificationSearchModal({ initialQuery = '', onSelect, 
       .catch((e) => update(() => ({ loadingMore: false, error: errorMessage(e) })));
   };
 
+  // 검색어 없이 필터를 고르면 입력칸으로 포커스를 옮김
+  const focusInputIfEmpty = () => {
+    if (!input.trim()) inputRef.current.focus();
+  };
+
   const chooseType = (value) => {
     setQualgbcd(value);
     if (value === 'S') setGradeLevel('');
+    focusInputIfEmpty();
+  };
+
+  const chooseGrade = (value) => {
+    setGradeLevel(value);
+    focusInputIfEmpty();
   };
 
   const submit = (e) => {
@@ -214,7 +225,7 @@ export default function QualificationSearchModal({ initialQuery = '', onSelect, 
             options={GRADE_OPTIONS}
             value={gradeLevel}
             disabled={qualgbcd === 'S'}
-            onChange={setGradeLevel}
+            onChange={chooseGrade}
           />
           <p className="qualification-search-modal__total" aria-live="polite">
             {current && !(current.error && current.items.length === 0) && `총 ${current.total}개`}
