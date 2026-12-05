@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import LogoutModal from '@/components/common/LogoutModal';
-import { logout } from '@/api/authApi';
 import useAuth from '@/hooks/useAuth';
 import useHideOnScroll from '@/hooks/useHideOnScroll';
-import { authStore } from '@/store/authStore';
+import useLogout from '@/hooks/useLogout';
 
 const MENUS = [
   { to: '/qualifications', label: '자격증 상세' },
@@ -14,20 +13,14 @@ const MENUS = [
 ];
 
 export default function Header() {
-  const navigate = useNavigate();
+  const logout = useLogout();
   const { isLoggedIn, isAdmin } = useAuth();
   const [confirmLogout, setConfirmLogout] = useState(false);
   const hidden = useHideOnScroll();
 
-  const handleLogout = async () => {
-    const { refreshToken } = authStore.getState();
-    try {
-      if (refreshToken) await logout({ refresh_token: refreshToken });
-    } finally {
-      authStore.logout();
-      setConfirmLogout(false);
-      navigate('/');
-    }
+  const handleLogout = () => {
+    setConfirmLogout(false);
+    logout();
   };
 
   return (

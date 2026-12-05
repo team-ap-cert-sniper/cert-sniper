@@ -113,14 +113,16 @@ export default function RecommendPage() {
     setMajorResult(update);
   };
 
-  // 찜 등록·해제: 화면 먼저 바꾸고 실패하면 되돌림
+  // 찜 등록·해제: 화면 먼저 바꾸고 실패하면 되돌림. 성공 여부를 돌려줌(찜 버튼이 완료·취소 팝업을 띄움)
   const toggleFavorite = async (item) => {
     setFavorited(item.jmcd, !item.favorited);
     try {
       await (item.favorited ? removeFavorite(item.jmcd) : addFavorite(item.jmcd));
+      return true;
     } catch (e) {
       setFavorited(item.jmcd, item.favorited);
       setAlert(errorMessage(e));
+      return false;
     }
   };
 

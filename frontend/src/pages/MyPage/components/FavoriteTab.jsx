@@ -25,16 +25,20 @@ export default function FavoriteTab() {
 
   const toggle = (jmcd) => {
     const wasOff = off.has(jmcd);
-    (wasOff ? addFavorite(jmcd) : removeFavorite(jmcd))
-      .then(() =>
+    return (wasOff ? addFavorite(jmcd) : removeFavorite(jmcd))
+      .then(() => {
         setOff((prev) => {
           const next = new Set(prev);
           if (wasOff) next.delete(jmcd);
           else next.add(jmcd);
           return next;
-        }),
-      )
-      .catch((e) => setError(errorMessage(e)));
+        });
+        return true;
+      })
+      .catch((e) => {
+        setError(errorMessage(e));
+        return false;
+      });
   };
 
   if (!items && !error) return <CardListSkeleton />;

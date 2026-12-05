@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet } from 'react-router-dom';
 import ClickBurst from '@/components/common/ClickBurst';
 import HoverCursor from '@/components/common/HoverCursor';
 import LogoutModal from '@/components/common/LogoutModal';
-import { logout } from '@/api/authApi';
-import { authStore } from '@/store/authStore';
+import useLogout from '@/hooks/useLogout';
 import '@/styles/admin.css';
 import '@/styles/cursor.css';
 
@@ -19,18 +18,8 @@ const MENUS = [
 ];
 
 export default function AdminLayout() {
-  const navigate = useNavigate();
+  const logout = useLogout();
   const [confirmLogout, setConfirmLogout] = useState(false);
-
-  const handleLogout = async () => {
-    const { refreshToken } = authStore.getState();
-    try {
-      if (refreshToken) await logout({ refresh_token: refreshToken });
-    } finally {
-      authStore.logout();
-      navigate('/');
-    }
-  };
 
   return (
     <div className="admin-root">
@@ -61,7 +50,7 @@ export default function AdminLayout() {
       <main className="admin__main">
         <Outlet />
       </main>
-      {confirmLogout && <LogoutModal onConfirm={handleLogout} onCancel={() => setConfirmLogout(false)} />}
+      {confirmLogout && <LogoutModal onConfirm={logout} onCancel={() => setConfirmLogout(false)} />}
     </div>
   );
 }
