@@ -108,9 +108,9 @@
 │  └─ 📄 UserController.java              /api/v1/users/me (조회·수정·탈퇴 신청·철회)
 ├─ 📁 service/
 │  ├─ 📄 UserService.java                 회원정보 조회·수정·재검증
-│  └─ 📄 WithdrawalService.java           탈퇴 대기·철회 (현재 비밀번호 확인, 모든 기기 로그아웃)
+│  └─ 📄 WithdrawalService.java           탈퇴 대기·철회 (현재 비밀번호 확인, 모든 기기 로그아웃)·유예 끝난 계정 정리
 ├─ 📁 scheduler/
-│  └─ 📄 WithdrawalCleanupScheduler.java  매일 04:00 실행. 7일 유예 끝난 계정 정리(삭제·비식별)는 구현 전
+│  └─ 📄 WithdrawalCleanupScheduler.java  매일 04:00 실행. 7일 유예 끝난 계정 정리 (합격수기·닉네임만 남기고 개인 데이터 삭제·개인정보 비식별)
 ├─ 📁 repository/
 │  ├─ 📄 UserRepository.java
 │  ├─ 📄 UserCertificateRepository.java
@@ -386,7 +386,9 @@
 │  └─ 📄 RecommendationServiceTest.java    기준 사례 30개·보유 자격·학부 합산
 ├─ 📁 user/  [최기완]
 │  ├─ 📄 UserServiceTest.java              정지 자동 해제·정지 검증·닉네임 중복
-│  └─ 📄 WithdrawalServiceTest.java        탈퇴 신청(비밀번호·대기·토큰 폐기)·중복·철회
+│  └─ 📄 WithdrawalServiceTest.java        탈퇴 신청(비밀번호·대기·토큰 폐기)·중복·철회·유예 끝난 계정 정리
+├─ 📁 favorite/  [최기완]
+│  └─ 📄 FavoriteServiceTest.java          찜 등록·중복·없는 종목·해제·목록·추천 카드용 코드·탈퇴 시 전체 삭제
 ├─ 📁 passstory/  [최기완]
 │  ├─ 📄 PassStoryRequestValidationTest.java  합격 점수·응시일 입력 검증
 │  └─ 📄 PassStoryServiceTest.java         수정 잠금·재검토 대기·권한·삭제·숨김 글 조회·자격증별 1개·관리자 상태 변경
@@ -461,7 +463,7 @@
 | auth 로그인 | `UserService.cancelWithdrawal` (최기완) | 탈퇴 대기 계정이 로그인하면 자동 철회 | AUTH-02·04 |
 | auth 토큰 재발급·비밀번호 변경 | `UserService.getUser` (최기완) | 회원 조회 (변경은 현재 비밀번호 확인) | AUTH-02·06 |
 | user 탈퇴·비밀번호 변경, admin 정지 | `AuthService.revokeAllTokens` (유다연) | 로그인 토큰 전체 폐기 | AUTH-04·05·06, ADMIN-07 |
-| user 탈퇴 확정 (구현 전, 현재 호출 안 함) | `FavoriteService.deleteAllByUser` (최기완), `TargetExamService.deleteAllByUser` · `PlannerService.deleteAllByUser` (박준성) | 개인 데이터 삭제 (회원 행은 비식별 처리, 글·문의는 남음) | AUTH-04 |
+| user 탈퇴 확정 (매일 04:00 스케줄러) | `FavoriteService.deleteAllByUser` (최기완), `TargetExamService.deleteAllByUser` · `PlannerService.deleteAllByUser` (박준성), `InquiryService.deleteAllByUser` (황정규) | 개인 데이터 삭제 (회원 행은 닉네임만 남기고 비식별 처리, 합격수기·신고 이력·저격 등급은 남음) | AUTH-04 |
 | user 회원정보 | `OptionService.getSchoolNames` (이은아) | 대학·학부·학과 표시명 | AUTH-03 |
 | planner, memo | `TargetExamService.validateOwner` (박준성) | 내 목표 자격증인지 확인 | CF-04-01·07·14 |
 | planner (`ScheduleLimitValidator`) | `TargetExamRepository.countByUserId` (박준성) | 목표 자격증 5개 제한 계산 | CF-04-16 |

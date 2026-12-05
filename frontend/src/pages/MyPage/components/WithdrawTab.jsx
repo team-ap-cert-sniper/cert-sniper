@@ -1,22 +1,20 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { cancelWithdrawal, requestWithdrawal } from '@/api/userApi';
-import AlertModal from '@/components/common/AlertModal';
-import ConfirmModal from '@/components/common/ConfirmModal';
+import { requestWithdrawal } from '@/api/userApi';
 import FieldError from '@/components/common/FieldError';
+import PopupModal from '@/components/common/PopupModal';
 import { errorMessage } from '@/components/passstory/utils';
 import { CardSkeleton } from '@/pages/MyPage/components/MyPageSkeleton';
 import { authStore } from '@/store/authStore';
-import { formatDate } from '@/utils/date';
 
 const GRACE_DAYS = 7;
 
-export default function WithdrawTab({ profile, profileError, reloadProfile }) {
+export default function WithdrawTab({ profile, profileError }) {
   const navigate = useNavigate();
   const [password, setPassword] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState('');
-  const [modal, setModal] = useState(null); // 'confirm' | 'requested' | 'canceled'
+  const [modal, setModal] = useState(null); // 'confirm' | 'requested'
 
   const withdraw = async () => {
     setModal(null);
@@ -28,16 +26,6 @@ export default function WithdrawTab({ profile, profileError, reloadProfile }) {
     }
   };
 
-  const cancel = async () => {
-    try {
-      await cancelWithdrawal();
-      setModal('canceled');
-      reloadProfile(); // 상태가 바뀌었으니 이때만 다시 조회
-    } catch (e) {
-      setError(errorMessage(e));
-    }
-  };
-
   // 탈퇴 신청 시 서버가 모든 토큰을 폐기하므로 이 기기도 로그아웃 후 메인으로
   const leave = () => {
     authStore.logout();
@@ -45,31 +33,6 @@ export default function WithdrawTab({ profile, profileError, reloadProfile }) {
   };
 
   if (!profile) return profileError ? <p className="field-error">{profileError}</p> : <CardSkeleton lines={4} />;
-
-  if (profile?.status === 'WITHDRAWAL_PENDING') {
-    const deadline = new Date(profile.withdrawal_requested_at);
-    deadline.setDate(deadline.getDate() + GRACE_DAYS);
-    return (
-      <section>
-        <h2 className="mypage-title">회원 탈퇴</h2>
-        <div className="mypage-card">
-          <div className="mypage-notice">
-            <strong>탈퇴 대기 중입니다</strong>
-            <p>
-              {formatDate(profile.withdrawal_requested_at)}에 탈퇴를 신청했습니다. {formatDate(deadline)} 이후 계정이
-              삭제됩니다.
-            </p>
-          </div>
-          <div className="mypage-actions mypage-actions--end">
-            <button type="button" className="btn btn--primary" onClick={cancel}>
-              탈퇴 철회
-            </button>
-          </div>
-          <FieldError message={error} />
-        </div>
-      </section>
-    );
-  }
 
   return (
     <section>
@@ -85,12 +48,12 @@ export default function WithdrawTab({ profile, profileError, reloadProfile }) {
             <span>신청 {GRACE_DAYS}일 뒤 계정과 개인정보가 삭제됩니다. 그 전에는 로그인해 철회할 수 있습니다.</span>
           </li>
           <li>
-            <strong>찜·플래너·메모 삭제</strong>
-            <span>찜한 자격증, 플래너 일정, 메모는 삭제되어 복구할 수 없습니다.</span>
+            <strong>찜·플래너·메모·문의 삭제</strong>
+            <span>찜한 자격증, 플래너 일정, 메모, 1:1 문의는 삭제되어 복구할 수 없습니다.</span>
           </li>
           <li>
-            <strong>작성 글은 유지</strong>
-            <span>작성한 합격수기와 문의는 삭제되지 않고 남습니다.</span>
+            <strong>합격수기는 유지</strong>
+            <span>작성한 합격수기는 삭제되지 않고 닉네임과 함께 남습니다.</span>
           </li>
         </ol>
         <label className="mypage-check mypage-check--box">
@@ -132,20 +95,25 @@ export default function WithdrawTab({ profile, profileError, reloadProfile }) {
       </form>
 
       {modal === 'confirm' && (
-        <ConfirmModal
-          message="정말 탈퇴하시겠습니까?"
-          confirmText="탈퇴"
-          onConfirm={withdraw}
-          onCancel={() => setModal(null)}
+        <PopupModal
+          icon={null}
+          title="정말 탈퇴하시겠습니까?"
+          message={`${GRACE_DAYS}일 안에 다시 로그인하면 철회할 수 있어요.`}
+          onClose={() => setModal(null)}
+          buttons={[
+            { text: '취소', variant: 'secondary', onClick: () => setModal(null) },
+            { text: '탈퇴', variant: 'primary', onClick: withdraw },
+          ]}
         />
       )}
       {modal === 'requested' && (
-        <AlertModal
-          message={`탈퇴 신청이 완료되었습니다. ${GRACE_DAYS}일 안에 다시 로그인하면 철회할 수 있습니다.`}
-          onClose={leave}
+        <PopupModal
+          icon={null}
+          title="탈퇴 신청이 완료되었습니다."
+          message={`${GRACE_DAYS}일 안에 다시 로그인하면 철회할 수 있어요.`}
+          buttons={[{ text: '확인', variant: 'primary', onClick: leave }]}
         />
       )}
-      {modal === 'canceled' && <AlertModal message="탈퇴가 철회되었습니다." onClose={() => setModal(null)} />}
     </section>
   );
 }

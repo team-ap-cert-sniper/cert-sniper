@@ -1,6 +1,7 @@
 package com.certsniper.user;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -12,15 +13,23 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.certsniper.auth.service.AuthService;
+import com.certsniper.favorite.service.FavoriteService;
 import com.certsniper.global.exception.BusinessException;
 import com.certsniper.global.exception.ErrorCode;
+import com.certsniper.planner.service.PlannerService;
+import com.certsniper.support.service.InquiryService;
+import com.certsniper.targetexam.service.TargetExamService;
 import com.certsniper.user.dto.WithdrawRequest;
+import com.certsniper.user.entity.AccountStatusHistory;
 import com.certsniper.user.entity.User;
 import com.certsniper.user.repository.AccountStatusHistoryRepository;
+import com.certsniper.user.repository.UserCertificateRepository;
 import com.certsniper.user.repository.UserRepository;
 import com.certsniper.user.service.WithdrawalService;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
+import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
@@ -30,7 +39,13 @@ class WithdrawalServiceTest {
     private final AccountStatusHistoryRepository historyRepo = mock(AccountStatusHistoryRepository.class);
     private final PasswordEncoder encoder = mock(PasswordEncoder.class);
     private final AuthService authService = mock(AuthService.class);
-    private final WithdrawalService service = new WithdrawalService(userRepo, historyRepo, encoder, authService);
+    private final UserCertificateRepository certRepo = mock(UserCertificateRepository.class);
+    private final FavoriteService favoriteService = mock(FavoriteService.class);
+    private final TargetExamService targetExamService = mock(TargetExamService.class);
+    private final PlannerService plannerService = mock(PlannerService.class);
+    private final InquiryService inquiryService = mock(InquiryService.class);
+    private final WithdrawalService service = new WithdrawalService(userRepo, historyRepo, encoder, authService,
+            certRepo, favoriteService, targetExamService, plannerService, inquiryService);
 
     private User stored() {
         User u = User.create("a@b.c", "hash", "홍길동", "길동", null, null, null, null);
@@ -77,5 +92,38 @@ class WithdrawalServiceTest {
         service.cancelWithdrawal(1L);
         assertEquals("ACTIVE", u.getStatus());
         assertNull(u.getWithdrawalRequestedAt());
+    }
+
+    @Test
+    void 유예가_끝나면_닉네임만_남기고_개인정보와_개인_데이터_삭제() {
+        User u = stored();
+        u.requestWithdrawal(LocalDateTime.now().minusDays(8));
+        when(userRepo.findExpiredWithdrawalIds(any())).thenReturn(List.of(1L));
+
+        service.deleteExpiredWithdrawals();
+
+        assertEquals("WITHDRAWN", u.getStatus());
+        assertEquals("길동", u.getNickname());
+        assertNotEquals("a@b.c", u.getEmail());
+        assertNotEquals("홍길동", u.getName());
+        assertNotEquals("hash", u.getPassword());
+        assertNull(u.getUniversityId());
+        assertNull(u.getGrade());
+        verify(favoriteService).deleteAllByUser(1L);
+        verify(inquiryService).deleteAllByUser(1L);
+        verify(certRepo).deleteAllByUserId(1L);
+        verify(plannerService).deleteAllByUser(1L);
+        verify(targetExamService).deleteAllByUser(1L);
+        ArgumentCaptor<AccountStatusHistory> history = ArgumentCaptor.forClass(AccountStatusHistory.class);
+        verify(historyRepo).save(history.capture());
+        assertEquals("WITHDRAW_CONFIRM", history.getValue().getChangeType());
+    }
+
+    @Test
+    void 유예가_끝난_회원이_없으면_아무것도_안_함() {
+        when(userRepo.findExpiredWithdrawalIds(any())).thenReturn(List.of());
+        service.deleteExpiredWithdrawals();
+        verify(historyRepo, never()).save(any());
+        verify(favoriteService, never()).deleteAllByUser(anyLong());
     }
 }

@@ -193,7 +193,7 @@
 │     ├─ 📄 FavoriteTab.jsx               관심 자격증·AI 플래너 만들기                      CF-03-02·09
 │     ├─ 📄 MyPostTab.jsx                 내 작성글: 공개 중인 글 · 숨김 처리된 글(숨김·재검토 대기) 전환, 숨김 안내  CF-05-03·10
 │     ├─ 📄 MyReportTab.jsx               신고내역: 숨김 확정 횟수·제재 기준, 숨김 확정 · 검토 중(숨김) 목록  CF-05-13
-│     └─ 📄 WithdrawTab.jsx               탈퇴·철회                                         AUTH-04
+│     └─ 📄 WithdrawTab.jsx               탈퇴 신청 (철회는 로그인하면 자동)                AUTH-04
 ├─ 📁 Support/ [황정규]                    VIEW-12~13  /support?menu=
 │  ├─ 📄 SupportPage.jsx                  왼쪽 메뉴 틀                                      CS-01
 │  ├─ 📄 supportShared.js                 고객센터 공통 문구·날짜·번호·페이지 값 도우미
@@ -329,7 +329,7 @@
 | VIEW-11 | 내 작성글 카드 · 글이 없을 때 합격수기 쓰러 가기 | `/pass-stories/:id` (숨김 확정 글은 상세에서 수정) · `/pass-stories/new` | CF-05-03·10 |
 | VIEW-11 | 신고내역 자격증 이름 | `/pass-stories/:id` | CF-05-13 |
 | VIEW-11 | 관심 자격증이 없을 때 자격증 추천 받으러 가기 | `/recommend` | CF-03-09 |
-| VIEW-11 | 회원정보 수정 저장 · 탈퇴 철회 | 같은 화면 + 완료 안내 | AUTH-03·04 |
+| VIEW-11 | 회원정보 수정 저장 | 같은 화면 + 완료 안내 | AUTH-03 |
 | VIEW-11 | 비밀번호 변경 완료 팝업 | 로그아웃 → `/login` (모든 기기 로그인 해제) | AUTH-06 |
 | VIEW-11 | 회원 탈퇴 완료 팝업 | 로그아웃 → `/` | AUTH-04 |
 | VIEW-12 | 왼쪽 메뉴 공지사항 · FAQ · 1:1 문의하기 · 나의 문의 내역 | 같은 화면 내용 전환 (문의 메뉴는 비회원이면 로그인 필요 팝업) | CS-01 |

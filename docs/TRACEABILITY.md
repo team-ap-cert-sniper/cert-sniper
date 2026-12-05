@@ -9,7 +9,7 @@
 | AUTH-01 | 회원가입 및 온보딩 | 유다연 | VIEW-02 | pages/Auth | POST /api/v1/auth/register · GET /auth/nickname-check · POST /auth/email-code · /auth/email-verify | auth, user | users, user_certificates (인증코드는 백엔드 메모리) |
 | AUTH-02 | 로그인 / 로그아웃 | 유다연 | VIEW-03 | pages/Auth | POST /api/v1/auth/login · /auth/token-refresh · /auth/logout | auth | users, user_tokens |
 | AUTH-03 | 회원정보 조회·변경 | 최기완 | VIEW-11 | pages/MyPage | GET · PATCH /api/v1/users/me | user | users, user_certificates |
-| AUTH-04 | 회원 탈퇴 (현재 비밀번호 확인 → 7일 유예, 유예 중 철회·로그인하면 자동 철회. 7일 후 계정 정리는 구현 전) | 최기완 | VIEW-11 | pages/MyPage | POST · DELETE /api/v1/users/me/withdrawal | user, auth | users, account_status_histories, user_tokens |
+| AUTH-04 | 회원 탈퇴 (현재 비밀번호 확인 → 7일 유예, 유예 중 로그인하면 자동 철회(로그인 화면에서 철회 안내 팝업, 마이페이지 철회 버튼 없음). 7일 후 매일 04:00 정리: 합격수기와 닉네임만 남기고 찜·목표 자격증·플래너·메모·문의·보유 자격증 삭제, 이메일·이름·비밀번호·학력은 비식별) | 최기완 | VIEW-11 | pages/MyPage | POST · DELETE /api/v1/users/me/withdrawal | user, auth | users, account_status_histories, user_tokens, user_certificates, favorites, target_exams, planners, inquiries |
 | AUTH-05 | 비밀번호 재설정 | 유다연 | VIEW-04 | pages/Auth | POST /api/v1/auth/email-code · /auth/email-verify · /auth/password-reset | auth | users (인증코드는 백엔드 메모리) |
 | AUTH-06 | 비밀번호 변경(마이페이지) | 최기완 | VIEW-11 | pages/MyPage | POST /api/v1/auth/email-code · /auth/email-verify · PATCH /auth/password | auth | users (인증코드는 백엔드 메모리) |
 | CF-00-01 | 공통 헤더 및 메뉴 이동 | 유다연 | 공통 | components/common, router | POST /api/v1/auth/logout | global/security | (저장 없음) |

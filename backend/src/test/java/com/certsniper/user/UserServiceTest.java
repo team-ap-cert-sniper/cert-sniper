@@ -55,6 +55,22 @@ class UserServiceTest {
     }
 
     @Test
+    void 탈퇴_대기_중_로그인하면_철회하고_true() {
+        User u = stored();
+        u.requestWithdrawal(DateUtils.now());
+        assertEquals(true, service.cancelWithdrawal(1L));
+        assertEquals("ACTIVE", u.getStatus());
+        verify(historyRepo).save(any());
+    }
+
+    @Test
+    void 탈퇴_대기가_아니면_그대로_false() {
+        stored();
+        assertEquals(false, service.cancelWithdrawal(1L));
+        verify(historyRepo, never()).save(any());
+    }
+
+    @Test
     void 과거_날짜나_사유_없이_정지하면_VALIDATION_ERROR() {
         stored();
         assertEquals(ErrorCode.VALIDATION_ERROR, assertThrows(BusinessException.class,

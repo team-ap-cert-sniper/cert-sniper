@@ -114,6 +114,12 @@ public class InquiryService {
         return inquiryRepository.countByStatus(WAITING);
     }
 
+    /** user 탈퇴 확정: 문의 전체 삭제 (답변은 DB에서 같이 삭제) */
+    @Transactional
+    public void deleteAllByUser(Long userId) {
+        inquiryRepository.deleteAllByUserId(userId);
+    }
+
     private static PageRequest pageRequest(int page, int size) {
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR);

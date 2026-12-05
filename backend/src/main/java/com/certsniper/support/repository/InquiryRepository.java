@@ -5,6 +5,7 @@ import java.time.LocalDateTime;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -30,6 +31,11 @@ public interface InquiryRepository extends JpaRepository<Inquiry, Long> {
     Page<ListRow> searchForAdmin(@Param("status") String status, @Param("userId") Long userId, Pageable pageable);
 
     long countByStatus(String status);
+
+    // 벌크 삭제: 답변은 DB의 ON DELETE CASCADE로 같이 삭제된다
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from Inquiry i where i.userId = :userId")
+    void deleteAllByUserId(@Param("userId") Long userId);
 
     /** 목록 조회용 컬럼 */
     interface ListRow {

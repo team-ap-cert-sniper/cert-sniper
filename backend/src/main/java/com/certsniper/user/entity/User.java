@@ -120,4 +120,21 @@ public class User extends BaseTimeEntity {
         this.status = "WITHDRAWAL_PENDING";
         this.withdrawalRequestedAt = at;
     }
+
+    /**
+     * 탈퇴 확정: 합격수기 작성자 표시용 닉네임만 남기고 개인정보를 지운다.
+     * 행을 지우면 pass_stories가 ON DELETE CASCADE로 같이 사라지므로 행은 남긴다.
+     * email UNIQUE·name 2~4자 CHECK를 지키는 자리값, 비밀번호는 BCrypt 형식이 아니라 어떤 입력과도 맞지 않는다.
+     */
+    public void withdraw() {
+        this.status = "WITHDRAWN";
+        this.email = "withdrawn-" + id + "@deleted";
+        this.password = "WITHDRAWN";
+        this.name = "탈퇴회원";
+        this.universityId = null;
+        this.collegeId = null;
+        this.majorId = null;
+        this.grade = null;
+        this.suspendedUntil = null;
+    }
 }

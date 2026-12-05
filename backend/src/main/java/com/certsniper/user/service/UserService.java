@@ -165,15 +165,17 @@ public class UserService {
         }
     }
 
-    /** auth 로그인: 탈퇴 대기면 ACTIVE로 되돌리고 이력 기록 (아니면 그대로) */
+    /** auth 로그인: 탈퇴 대기면 ACTIVE로 되돌리고 이력 기록 (아니면 그대로). 철회했으면 true */
     @Transactional
-    public void cancelWithdrawal(Long userId) {
+    public boolean cancelWithdrawal(Long userId) {
         User u = getUser(userId);
-        if ("WITHDRAWAL_PENDING".equals(u.getStatus())) {
-            u.activate();
-            accountStatusHistoryRepository.save(AccountStatusHistory.of(
-                    userId, "WITHDRAW_CANCEL", "WITHDRAWAL_PENDING", "ACTIVE", null, null, null));
+        if (!"WITHDRAWAL_PENDING".equals(u.getStatus())) {
+            return false;
         }
+        u.activate();
+        accountStatusHistoryRepository.save(AccountStatusHistory.of(
+                userId, "WITHDRAW_CANCEL", "WITHDRAWAL_PENDING", "ACTIVE", null, null, null));
+        return true;
     }
 
     /** passstory·admin 목록: 작성자 닉네임 (회원 ID → 닉네임) */

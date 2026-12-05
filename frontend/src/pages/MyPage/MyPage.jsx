@@ -94,7 +94,7 @@ export default function MyPage() {
         <p className="mypage__crumb">
           마이페이지 › {current.group} › <strong>{current.label}</strong>
         </p>
-        <Component profile={me} profileError={meError} onProfileChange={setMe} reloadProfile={loadMe} />
+        <Component profile={me} profileError={meError} onProfileChange={setMe} />
       </div>
     </section>
   );

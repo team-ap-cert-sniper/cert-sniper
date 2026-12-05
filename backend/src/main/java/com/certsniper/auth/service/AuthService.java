@@ -112,8 +112,8 @@ public class AuthService {
         loginAttemptStore.reset(email);
         userService.releaseExpiredSuspension(user.getId());
         requireNotSuspended(user);
-        userService.cancelWithdrawal(user.getId());
-        return issueTokens(user, UUID.randomUUID().toString());
+        boolean withdrawalCanceled = userService.cancelWithdrawal(user.getId());
+        return issueTokens(user, UUID.randomUUID().toString(), withdrawalCanceled);
     }
 
     private void requireNotLocked(String email) {
@@ -155,7 +155,7 @@ public class AuthService {
         }
         userService.releaseExpiredSuspension(user.getId());
         requireNotSuspended(user);
-        return issueTokens(user, saved.getTokenFamily());
+        return issueTokens(user, saved.getTokenFamily(), false);
     }
 
     /** 로그아웃: 이 기기의 Refresh Token 폐기 + 이 기기 Access Token도 바로 막음 (이미 없으면 그냥 성공) */
@@ -196,7 +196,7 @@ public class AuthService {
         return ((days > 0 ? days + "일 " : "") + (hours > 0 ? hours + "시간 " : "") + (mins > 0 ? mins + "분" : "")).trim();
     }
 
-    private LoginResponse issueTokens(User user, String tokenFamily) {
+    private LoginResponse issueTokens(User user, String tokenFamily, boolean withdrawalCanceled) {
         String accessToken = jwtTokenProvider.createAccessToken(user.getId(), user.getRole(), tokenFamily);
         String refreshToken = jwtTokenProvider.createRefreshToken();
         userTokenRepository.save(UserToken.issue(
@@ -204,6 +204,7 @@ public class AuthService {
                 jwtTokenProvider.hash(refreshToken),
                 tokenFamily,
                 DateUtils.now().plus(jwtTokenProvider.getRefreshTokenValidity())));
-        return new LoginResponse(accessToken, refreshToken, user.getId(), user.getNickname(), user.getRole());
+        return new LoginResponse(accessToken, refreshToken, user.getId(), user.getNickname(), user.getRole(),
+                withdrawalCanceled);
     }
 }

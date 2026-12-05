@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { login } from '@/api/authApi';
+import PopupModal from '@/components/common/PopupModal';
 import { authStore } from '@/store/authStore';
 import { normalizeEmail } from '@/utils/authRules';
 import '@/styles/auth.css';
@@ -16,6 +17,11 @@ export default function LoginPage() {
   const [remember, setRemember] = useState(false);
   const [errorLines, setErrorLines] = useState([]);
   const [submitting, setSubmitting] = useState(false);
+  // 탈퇴 대기 중 로그인하면 서버가 탈퇴 신청을 철회함 → 안내 후 이동
+  const [withdrawalCanceled, setWithdrawalCanceled] = useState(false);
+
+  // 로그인 필요 팝업에서 넘어왔으면 원래 화면으로, 아니면 메인으로
+  const goNext = () => navigate(location.state?.from ?? '/', { replace: true });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -28,8 +34,8 @@ export default function LoginPage() {
     try {
       const data = await login({ email: normalizeEmail(email), password });
       authStore.login(data, { remember });
-      // 로그인 필요 팝업에서 넘어왔으면 원래 화면으로, 아니면 메인으로
-      navigate(location.state?.from ?? '/', { replace: true });
+      if (data.withdrawal_canceled) setWithdrawalCanceled(true);
+      else goNext();
     } catch (err) {
       const { status, data } = err.response ?? {};
       if (status === 401) setErrorLines(LOGIN_FAILED_LINES);
@@ -113,6 +119,16 @@ export default function LoginPage() {
           </Link>
         </p>
       </form>
+
+      {withdrawalCanceled && (
+        <PopupModal
+          icon={null}
+          title="탈퇴가 철회되었습니다."
+          message="계정을 그대로 이용할 수 있어요."
+          onClose={goNext}
+          buttons={[{ text: '확인', variant: 'primary', onClick: goNext }]}
+        />
+      )}
     </div>
   );
 }
