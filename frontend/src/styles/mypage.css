@@ -522,15 +522,51 @@ a.mypage-tag:hover {
   line-height: 1.7;
 }
 
+/* ---------- 유동형 레이아웃: 1100 · 900 · 480 ---------- */
+@media (max-width: 1100px) {
+  .mypage {
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+
 @media (max-width: 900px) {
   .mypage {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 20px;
     padding-top: 24px;
   }
 
+  /* 세로 메뉴 → 위쪽 가로 탭 (넘치면 옆으로 스크롤) */
   .mypage__side {
     position: static;
+    padding: 14px 16px;
+  }
+
+  .mypage__me {
+    margin-bottom: 12px;
+  }
+
+  .mypage__side nav {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .mypage__group {
+    display: contents;
+  }
+
+  .mypage__group p {
+    display: none;
+  }
+
+  .mypage__group button {
+    flex: none;
+    padding: 8px 14px;
+    border-radius: 999px;
+    white-space: nowrap;
   }
 
   .mypage-row,
@@ -550,6 +586,12 @@ a.mypage-tag:hover {
 
   .mypage-card {
     padding: 20px;
+  }
+}
+
+@media (max-width: 480px) {
+  .mypage-card {
+    padding: 16px;
   }
 }
 

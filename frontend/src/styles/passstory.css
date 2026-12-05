@@ -30,6 +30,8 @@
 .ps,
 .mypage {
   cursor: default;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 /* cursor는 상속되므로 입력 칸만 텍스트 커서로 되돌림 */
@@ -677,6 +679,7 @@
 
 .ps-detail__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
@@ -832,7 +835,7 @@
   background: transparent;
 }
 
-/* ---------- 신고·삭제 팝업 ---------- */
+/* ---------- 신고 팝업 ---------- */
 .ps-modal {
   width: min(560px, calc(100vw - 32px));
   padding: 0;
@@ -932,32 +935,20 @@
   padding: 12px 20px;
 }
 
-.ps-modal--center {
-  padding: 36px 32px 28px;
-  text-align: center;
-}
+/* ---------- 유동형 레이아웃: 1100 · 900 · 640 · 480 ---------- */
+@media (max-width: 1100px) {
+  .ps-detail--with-side {
+    grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+  }
 
-.ps-modal--center .ps-modal__icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 64px;
-  height: 64px;
-  margin: 0 auto 16px;
-  border-radius: 50%;
-  background: var(--ps-danger-soft);
-  color: var(--ps-danger);
-  font-size: 28px;
-}
+  /* 내 등급은 한 줄 전체, 등급 4단계는 그 아래 한 줄 */
+  .rank-dashboard__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 
-.ps-modal--center h2 {
-  font-size: 20px;
-}
-
-.ps-modal--center p {
-  margin: 8px 0 24px;
-  color: var(--ps-danger);
-  font-size: 14px;
+  .rank-dashboard__current {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 900px) {
@@ -970,14 +961,6 @@
     order: 1;
   }
 
-  .rank-dashboard__grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .rank-dashboard__current {
-    grid-column: 1 / -1;
-  }
-
   .ps-toolbar {
     flex-direction: column;
     align-items: stretch;
@@ -987,14 +970,52 @@
     margin-left: 0;
   }
 
+  .ps-head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 640px) {
+  .rank-dashboard__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
   .ps-row,
   .ps-detail__panel dl,
   .ps-modal fieldset {
     grid-template-columns: 1fr;
   }
+}
 
-  .ps-head {
-    flex-direction: column;
-    align-items: flex-start;
+/* 휴대폰 폭: 겹친 카드 안쪽 여백을 줄여 본문 폭 확보 */
+@media (max-width: 480px) {
+  .ps,
+  .mypage {
+    padding: 24px 16px 40px;
+  }
+
+  .ps-box,
+  .rank-dashboard__current {
+    padding: 16px;
+  }
+
+  .rank-dashboard__level {
+    gap: 4px;
+    padding: 12px 6px;
+  }
+
+  .ps-detail__card,
+  .ps-form__card {
+    padding: 20px 16px;
+  }
+
+  .ps-detail__panel {
+    padding: 18px 16px;
+  }
+
+  .ps-head h1 {
+    font-size: 26px;
   }
 }
