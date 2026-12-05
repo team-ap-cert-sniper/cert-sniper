@@ -486,6 +486,7 @@ export default function Timeline({
                       color={exam.display_color}
                       viewStart={viewStart}
                       stripStart={stripStart}
+                      showTitle
                       {...placeOf(bar, stripStart)}
                     />
                   ))}

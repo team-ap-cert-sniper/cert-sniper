@@ -10,10 +10,9 @@ import {
   updatePersonalSchedule,
 } from '@/api/plannerApi';
 import { addTargetExam, updateTargetExam } from '@/api/targetExamApi';
-import ConfirmModal from '@/components/common/ConfirmModal';
+import PopupModal from '@/components/common/PopupModal';
 import useDebounce from '@/hooks/useDebounce';
 import useOptions from '@/hooks/useOptions';
-import LeaveModal from '@/pages/PassStory/components/LeaveModal';
 import ExamRoundPicker from '@/pages/Planner/components/ExamRoundPicker';
 import { CheckIcon, DeleteIcon, EditIcon } from '@/pages/Planner/components/PlannerIcons';
 import useLeaveGuard from '@/pages/Planner/leaveGuardContext';
@@ -743,35 +742,50 @@ export default function ScheduleModal({
       </div>
 
       {removing && (
-        <ConfirmModal
-          message="이 일정을 삭제할까요? 저장을 누르면 세부 일정까지 함께 삭제됩니다."
-          confirmText="삭제"
-          onConfirm={confirmRemoveCard}
-          onCancel={() => setRemoving(null)}
+        <PopupModal
+          icon={null}
+          title="이 일정바를 삭제할까요?"
+          message="저장을 누르면 세부 일정까지 함께 삭제됩니다."
+          onClose={() => setRemoving(null)}
+          buttons={[
+            { text: '취소', variant: 'secondary', onClick: () => setRemoving(null) },
+            { text: '삭제', variant: 'primary', onClick: confirmRemoveCard },
+          ]}
         />
       )}
 
       {trimming && (
-        <ConfirmModal
-          message={`기간이 바뀌어 세부 일정 ${trimming.count}개가 삭제됩니다. 그래도 저장할까요?`}
-          confirmText="저장"
-          onConfirm={() => {
-            const trimmed = trimming.cards;
-            setTrimming(null);
-            setCards(trimmed);
-            save(trimmed);
-          }}
-          onCancel={() => setTrimming(null)}
+        <PopupModal
+          icon={null}
+          title={`세부 일정 ${trimming.count}개가 삭제됩니다`}
+          message="기간이 바뀌어 기간 밖에 있는 세부 일정이 지워집니다. 그래도 저장할까요?"
+          onClose={() => setTrimming(null)}
+          buttons={[
+            { text: '취소', variant: 'secondary', onClick: () => setTrimming(null) },
+            {
+              text: '저장',
+              variant: 'primary',
+              onClick: () => {
+                const trimmed = trimming.cards;
+                setTrimming(null);
+                setCards(trimmed);
+                save(trimmed);
+              },
+            },
+          ]}
         />
       )}
 
       {leaving && (
-        <LeaveModal
+        <PopupModal
+          icon={null}
           title={leaveTitle}
           message={leaveMessage}
-          stayLabel="✎ 계속 수정하기"
-          onLeave={onClose}
-          onStay={() => setLeaving(false)}
+          onClose={() => setLeaving(false)}
+          buttons={[
+            { text: '나가기', variant: 'secondary', onClick: onClose },
+            { text: '계속 수정하기', variant: 'primary', onClick: () => setLeaving(false) },
+          ]}
         />
       )}
     </div>

@@ -974,6 +974,20 @@ html.is-planner-page body {
   top: 0;
 }
 
+/* 자격증 줄 일정바 바로 위에 적는 일정 이름 (10자 넘으면 '…', 바가 짧으면 바 폭에 맞춰 줄임) */
+.timeline-bar__label {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  overflow: hidden;
+  color: var(--planner-ink-sub);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
 /* 일정바에 마우스를 올리면 뜨는 간단한 정보 (◆ 위에서는 ◆ 말풍선만) */
 .timeline-bar__popup {
   position: absolute;

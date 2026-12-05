@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useBlocker } from 'react-router-dom';
-import LeaveModal from '@/pages/PassStory/components/LeaveModal';
+import PopupModal from '@/components/common/PopupModal';
 import { LeaveGuardContext } from '@/pages/Planner/leaveGuardContext';
-import '@/styles/passstory.css';
 
 /**
  * 플래너 화면 전체의 나가기 안내. 안쪽 화면이 useLeaveGuard로 '수정 중'을 알리면
- * 다른 메뉴 이동·뒤로가기·자격증 바꾸기는 나가기 팝업(합격스토리와 같은 LeaveModal)으로,
+ * 다른 메뉴 이동·뒤로가기·자격증 바꾸기는 나가기 팝업(고객센터·관리자와 같은 공통 PopupModal)으로,
  * 새로고침·탭 닫기는 브라우저 확인창으로 막는다
  */
 export default function PlannerLeaveGuard({ children }) {
@@ -60,12 +59,15 @@ export default function PlannerLeaveGuard({ children }) {
     <LeaveGuardContext.Provider value={value}>
       {children}
       {(blocked || pendingAction) && shown && (
-        <LeaveModal
+        <PopupModal
+          icon={null}
           title={shown.title}
           message={shown.message}
-          stayLabel="✎ 계속 수정하기"
-          onLeave={leave}
-          onStay={stay}
+          onClose={stay}
+          buttons={[
+            { text: '나가기', variant: 'secondary', onClick: leave },
+            { text: '계속 수정하기', variant: 'primary', onClick: stay },
+          ]}
         />
       )}
     </LeaveGuardContext.Provider>

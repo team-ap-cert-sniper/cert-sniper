@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { addTargetExam, deleteTargetExam, getTargetExams } from '@/api/targetExamApi';
-import ConfirmModal from '@/components/common/ConfirmModal';
+import PopupModal from '@/components/common/PopupModal';
 import { Skeleton, SkeletonGroup } from '@/components/common/Skeleton';
 import MiniCalendar from '@/components/planner/MiniCalendar';
 import DailyQuote from '@/components/planner/DailyQuote';
@@ -143,6 +143,19 @@ function PlannerContent() {
   const selectExam = (id) => {
     if (id !== selectedId) confirmLeave(() => setSelectedId(id));
   };
+  /** 목표 자격증 삭제 확인에서 '삭제' */
+  const removeExam = async () => {
+    const exam = deletingExam;
+    setDeletingExam(null);
+    try {
+      await deleteTargetExam(exam.id);
+      setNotice('');
+    } catch (e) {
+      setNotice(e.response?.data?.message ?? '목표 자격증을 삭제하지 못했습니다. 다시 시도해 주세요.');
+    } finally {
+      reloadAll();
+    }
+  };
   const goAiPlanner = () => navigate(selected ? `/ai-planner?jmcd=${selected.jmcd}` : '/ai-planner');
 
   return (
@@ -257,22 +270,16 @@ function PlannerContent() {
       )}
 
       {deletingExam && (
-        <ConfirmModal
-          message={`'${deletingExam.jmfldnm}'을(를) 목표에서 삭제할까요? 이 자격증의 일정바·세부 일정·메모가 모두 삭제되고 다시 복구할 수 없습니다.`}
-          confirmText="삭제"
-          onConfirm={async () => {
-            const exam = deletingExam;
-            setDeletingExam(null);
-            try {
-              await deleteTargetExam(exam.id);
-              setNotice('');
-            } catch (e) {
-              setNotice(e.response?.data?.message ?? '목표 자격증을 삭제하지 못했습니다. 다시 시도해 주세요.');
-            } finally {
-              reloadAll();
-            }
-          }}
-          onCancel={() => setDeletingExam(null)}
+        // 다른 페이지와 같은 공통 팝업 (바깥 클릭·Esc는 취소)
+        <PopupModal
+          icon={null}
+          title={`'${deletingExam.jmfldnm}'을(를) 목표에서 삭제할까요?`}
+          message="이 자격증의 일정바·세부 일정·메모가 모두 삭제되고 다시 복구할 수 없습니다."
+          onClose={() => setDeletingExam(null)}
+          buttons={[
+            { text: '취소', variant: 'secondary', onClick: () => setDeletingExam(null) },
+            { text: '삭제', variant: 'primary', onClick: removeExam },
+          ]}
         />
       )}
     </div>

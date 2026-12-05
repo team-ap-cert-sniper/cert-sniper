@@ -16,6 +16,10 @@ function pointsInStrip(bar, stripStart) {
   return [...byDate.entries()].map(([date, items]) => ({ date, items }));
 }
 
+/** 바 위에 적는 일정 이름 최대 글자 수 (넘으면 '…', 전체 이름은 마우스를 올리면 팝업으로) */
+const LABEL_MAX = 10;
+const shortTitle = (title) => (title.length > LABEL_MAX ? `${title.slice(0, LABEL_MAX)}…` : title);
+
 /** 팝업·말풍선 최대 너비 (planner.css와 같음). 타임라인 안쪽으로 당겨 올 때 쓴다 */
 const POPUP_WIDTH = 260;
 const BUBBLE_WIDTH = 240;
@@ -33,7 +37,8 @@ const trackRect = (element) => element.closest('.timeline__track')?.getBoundingC
  * viewStart: 가운데(보이는) 주의 시작일 — 오른쪽 끝 날짜의 팝업·말풍선 방향을 정할 때 쓴다
  * color: ◆ 색 (일정 색), barColor: 바 색 (개인 일정 층마다 연하게, 없으면 color)
  * row: 띠 안의 몇 번째 칸에 놓을지 (개인 일정이 겹쳐 쌓일 때, 없으면 첫 칸)
- * 일정 이름은 바 위에 적지 않고, 마우스를 올리면 뜨는 팝업 · 말풍선으로 본다
+ * showTitle: 바 바로 위에 일정 이름을 작게 적는다 (자격증 줄만. 10자가 넘거나 바가 짧으면 '…'로 줄임,
+ *   개인 일정은 층이 쌓여 자리가 없어서 이름 없이 마우스를 올리면 뜨는 팝업으로 본다)
  */
 export default function TimelineBar({
   bar,
@@ -46,6 +51,7 @@ export default function TimelineBar({
   cutStart,
   cutEnd,
   row,
+  showTitle = false,
 }) {
   const span = endColumn - startColumn + 1;
   const totalDays = diffDays(bar.start_date, bar.end_date) + 1;
@@ -62,6 +68,13 @@ export default function TimelineBar({
   const popupStyle = alignRight
     ? { left: 'auto', right: `calc(${((endColumn - visibleTo) / span) * 100}% + 8px)` }
     : { left: `calc(${((visibleFrom - startColumn) / span) * 100}% + 8px)`, right: 'auto' };
+  // 이름은 바의 보이는 부분 왼쪽 끝에서 시작하고, 보이는 부분 폭을 넘지 않게 (안 보이는 바면 바 전체 기준)
+  const labelFrom = visibleTo >= visibleFrom ? visibleFrom : startColumn;
+  const labelTo = visibleTo >= visibleFrom ? visibleTo : endColumn;
+  const labelStyle = {
+    left: `calc(${((labelFrom - startColumn) / span) * 100}% + 8px)`,
+    maxWidth: `calc(${((labelTo - labelFrom + 1) / span) * 100}% - 12px)`,
+  };
   const diamonds = bar.is_single_day
     ? [{ date: bar.start_date, items: points.length > 0 ? points.flatMap((point) => point.items) : [bar.title] }]
     : points;
@@ -105,6 +118,11 @@ export default function TimelineBar({
             tabIndex={0}
             aria-label={`${bar.title} ${period}`}
           />
+          {showTitle && (
+            <span className="timeline-bar__label" style={labelStyle} aria-hidden="true">
+              {shortTitle(bar.title)}
+            </span>
+          )}
           <div
             className="timeline-bar__popup"
             role="tooltip"

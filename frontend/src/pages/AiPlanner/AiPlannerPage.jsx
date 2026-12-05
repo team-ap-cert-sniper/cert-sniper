@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useBlocker, useNavigate, useSearchParams } from 'react-router-dom';
 import { createAiPlan } from '@/api/aiPlannerApi';
 import { getQualificationDetail } from '@/api/qualificationApi';
 import { getTargetExams } from '@/api/targetExamApi';
-import ConfirmModal from '@/components/common/ConfirmModal';
+import PopupModal from '@/components/common/PopupModal';
 import Select from '@/components/common/Select';
 import { Skeleton } from '@/components/common/Skeleton';
 import useDebounce from '@/hooks/useDebounce';
@@ -35,6 +35,38 @@ const WEEKDAYS = [
   { value: 'SATURDAY', label: '토' },
   { value: 'SUNDAY', label: '일' },
 ];
+/**
+ * AI가 만드는 동안 시간에 따라 차례로 보여 줄 안내 (after: 몇 초 뒤부터).
+ * 서버는 다 만든 뒤 한 번에 답하고 그 시간 대부분이 AI 응답 대기라, 진행 상황 대신 처리 순서대로 안내하고 마지막 문구에서 멈춘다
+ */
+const LOADING_STEPS = [
+  { after: 0, text: '설문 내용을 확인하고 있어요' },
+  { after: 4, text: 'AI가 과목을 어떤 순서로 공부할지 정하고 있어요' },
+  { after: 20, text: 'AI가 과목마다 공부할 주제를 고르고 있어요' },
+  { after: 50, text: '공부하는 요일에 맞춰 날짜를 나누고 있어요' },
+  { after: 80, text: '거의 다 됐어요. 조금만 기다려 주세요' },
+];
+
+/** 로딩 화면의 단계 안내 한 줄 (1초마다 지난 시간을 세서 문구를 바꾼다) */
+function LoadingStep() {
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => setElapsed((seconds) => seconds + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const index = LOADING_STEPS.findLastIndex((step) => elapsed >= step.after);
+  return (
+    <p className="ai-planner__loading-step" key={index}>
+      <span className="ai-planner__loading-count">
+        {index + 1}/{LOADING_STEPS.length}
+      </span>
+      {LOADING_STEPS[index].text}
+    </p>
+  );
+}
+
+/** 처음 들어왔을 때 고른 공부 요일 (이 값에서 바꾸면 '작성 중') */
+const DEFAULT_STUDY_DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'];
 /** 학습 스타일 → 이론 비율(%) */
 const STYLES = [
   { value: 50, label: '균형형', hint: '개념과 문제 풀이를 고르게' },
@@ -67,7 +99,7 @@ export default function AiPlannerPage() {
   const [startDate, setStartDate] = useState(today);
   const [baseLevel, setBaseLevel] = useState(BASE_LEVELS[0].value);
   const [dailyHours, setDailyHours] = useState(2);
-  const [studyDays, setStudyDays] = useState(['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY']);
+  const [studyDays, setStudyDays] = useState(DEFAULT_STUDY_DAYS);
   const [theoryRatio, setTheoryRatio] = useState(STYLES[0].value);
 
   const [targetExams, setTargetExams] = useState(null);
@@ -78,12 +110,16 @@ export default function AiPlannerPage() {
   // 추천 카드·관심 자격증·플래너에서 ?jmcd= 로 넘어온 자격증 (불러오는 동안 설문 전체가 스켈레톤)
   const initialJmcd = searchParams.get('jmcd');
   const [prefilling, setPrefilling] = useState(Boolean(initialJmcd));
+  // 넘어와서 미리 채운 자격증 (이것만 있으면 아직 '작성 중'이 아니다)
+  const [prefilledJmcd, setPrefilledJmcd] = useState(null);
   useEffect(() => {
     if (!initialJmcd) return undefined;
     let ignore = false;
     getQualificationDetail(initialJmcd)
       .then((data) => {
-        if (!ignore) setExam({ jmcd: data.jmcd, jmfldnm: data.qualification.jmfldnm });
+        if (ignore) return;
+        setExam({ jmcd: data.jmcd, jmfldnm: data.qualification.jmfldnm });
+        setPrefilledJmcd(data.jmcd);
       })
       .catch(() => {
         if (!ignore) setMessage('넘어온 자격증 정보를 불러오지 못했습니다. 자격증을 다시 검색해 주세요.');
@@ -139,6 +175,43 @@ export default function AiPlannerPage() {
   const schedule = schedules.find((s) => String(s.schedule_id) === scheduleId);
   const examDateMin = schedule ? [schedule.exam_start_date, addDays(today, 1)].sort()[1] : undefined;
   const existing = exam && targetExams?.find((t) => t.jmcd === exam.jmcd);
+
+  // 처음 들어왔을 때 값에서 하나라도 바꿨으면 작성 중 (넘어온 자격증만 채워진 상태는 아님)
+  const dirty =
+    (exam?.jmcd ?? null) !== prefilledJmcd ||
+    keyword.trim() !== '' ||
+    scheduleId !== '' ||
+    examDate !== '' ||
+    startDate !== today ||
+    baseLevel !== BASE_LEVELS[0].value ||
+    dailyHours !== 2 ||
+    studyDays.length !== DEFAULT_STUDY_DAYS.length ||
+    studyDays.some((day) => !DEFAULT_STUDY_DAYS.includes(day)) ||
+    theoryRatio !== STYLES[0].value;
+  // 직접 플래너 생성하기·생성 완료처럼 일부러 이동할 때는 묻지 않는다
+  const leavingOnPurpose = useRef(false);
+  const goOnPurpose = (to, options) => {
+    leavingOnPurpose.current = true;
+    navigate(to, options);
+  };
+  // 작성 중이거나 AI가 만드는 중에 다른 메뉴·뒤로가기로 나가면 확인 팝업
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      !leavingOnPurpose.current && (dirty || creating) && currentLocation.pathname !== nextLocation.pathname,
+  );
+  // 새로고침·탭 닫기는 브라우저 기본 확인창 (문구는 브라우저가 정한다)
+  useEffect(() => {
+    if (!dirty && !creating) return undefined;
+    const warn = (event) => event.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty, creating]);
+
+  /** 나가기 버튼: 이전 페이지로 (바로 들어와서 이전 페이지가 없으면 플래너). 작성 중이면 위 확인 팝업이 뜬다 */
+  const leavePage = () => {
+    if (window.history.state?.idx > 0) navigate(-1);
+    else navigate('/planner');
+  };
 
   const chooseExam = (item) => {
     setExam({ jmcd: item.jmcd, jmfldnm: item.jmfldnm });
@@ -200,7 +273,7 @@ export default function AiPlannerPage() {
         study_days: studyDays,
         theory_ratio: theoryRatio,
       });
-      navigate('/planner', { state: { jmcd: exam.jmcd } });
+      goOnPurpose('/planner', { state: { jmcd: exam.jmcd } });
     } catch (e) {
       setCreating(false);
       setMessage(
@@ -225,7 +298,7 @@ export default function AiPlannerPage() {
           <button
             type="button"
             className="ai-planner__direct"
-            onClick={() => navigate('/planner', exam ? { state: { addJmcd: exam.jmcd } } : undefined)}
+            onClick={() => goOnPurpose('/planner', exam ? { state: { addJmcd: exam.jmcd } } : undefined)}
           >
             직접 플래너 생성하기
             <span className="chevron" aria-hidden="true" />
@@ -241,7 +314,12 @@ export default function AiPlannerPage() {
                 <h1 className="ai-planner__title">AI 학습 플래너 생성</h1>
                 <p className="ai-planner__subtitle">자격증 시험 일정에 맞춰 공부 계획을 만들어 드려요</p>
               </div>
-              <span className="ai-planner__badge">설문 입력</span>
+              <div className="ai-planner__head-actions">
+                <span className="ai-planner__badge">설문 입력</span>
+                <button type="button" className="ai-planner__leave" onClick={leavePage}>
+                  나가기
+                </button>
+              </div>
             </header>
 
             <SurveyStep number={1} title="목표 자격증" description="자격증 이름으로 검색해서 선택해 주세요.">
@@ -421,11 +499,15 @@ export default function AiPlannerPage() {
       </div>
 
       {confirmReplace && (
-        <ConfirmModal
-          message={`${exam.jmfldnm}은(는) 이미 목표 자격증이에요. 다시 만들면 이 자격증의 일정바·세부 일정이 모두 새 계획으로 바뀌고, 직접 만들거나 고친 일정도 함께 사라집니다. (메모는 그대로 남아요)`}
-          confirmText="다시 만들기"
-          onConfirm={generate}
-          onCancel={() => setConfirmReplace(false)}
+        <PopupModal
+          icon={null}
+          title={`${exam.jmfldnm}은(는) 이미 목표 자격증이에요`}
+          message="다시 만들면 이 자격증의 일정바·세부 일정이 모두 새 계획으로 바뀌고, 직접 만들거나 고친 일정도 함께 사라집니다. (메모는 그대로 남아요)"
+          onClose={() => setConfirmReplace(false)}
+          buttons={[
+            { text: '취소', variant: 'secondary', onClick: () => setConfirmReplace(false) },
+            { text: '다시 만들기', variant: 'primary', onClick: generate },
+          ]}
         />
       )}
 
@@ -433,9 +515,36 @@ export default function AiPlannerPage() {
         <div className="ai-planner__loading" role="status" aria-live="polite">
           <div className="ai-planner__spinner" aria-hidden="true" />
           <p className="ai-planner__loading-title">학습 플래너를 만드는 중입니다…</p>
-          <p className="ai-planner__loading-sub">AI가 계획을 짜고 있어요. 1~3분 정도 걸릴 수 있어요.</p>
+          <LoadingStep />
+          <p className="ai-planner__loading-sub">1~3분 정도 걸릴 수 있어요.</p>
         </div>
       )}
+
+      {/* 다른 메뉴·뒤로가기로 나갈 때: 만드는 중이면 계속 저장된다는 안내, 작성 중이면 내용이 사라진다는 안내 */}
+      {blocker.state === 'blocked' &&
+        (creating ? (
+          <PopupModal
+            icon={null}
+            title="플래너를 만드는 중이에요"
+            message="지금 나가도 플래너는 계속 만들어져 저장됩니다. 나가시겠습니까?"
+            onClose={() => blocker.reset()}
+            buttons={[
+              { text: '나가기', variant: 'secondary', onClick: () => blocker.proceed() },
+              { text: '기다리기', variant: 'primary', onClick: () => blocker.reset() },
+            ]}
+          />
+        ) : (
+          <PopupModal
+            icon={null}
+            title="작성 중인 설문이 있어요"
+            message="현재 작성 중인 내용이 사라집니다. 그래도 나가시겠습니까?"
+            onClose={() => blocker.reset()}
+            buttons={[
+              { text: '나가기', variant: 'secondary', onClick: () => blocker.proceed() },
+              { text: '계속 작성하기', variant: 'primary', onClick: () => blocker.reset() },
+            ]}
+          />
+        ))}
     </div>
   );
 }

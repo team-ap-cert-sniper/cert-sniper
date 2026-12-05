@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { deleteMemo, getMemo, saveMemo } from '@/api/memoApi';
-import ConfirmModal from '@/components/common/ConfirmModal';
+import PopupModal from '@/components/common/PopupModal';
 import { Skeleton, SkeletonGroup } from '@/components/common/Skeleton';
 import { TOOLS, readActiveTools, shortcutAria, shortcutText, shortcutTool } from '@/components/common/richTextTools';
 import useLeaveGuard from '@/pages/Planner/leaveGuardContext';
@@ -42,6 +42,53 @@ function countLines(root) {
   return lines + (looseText ? 1 : 0);
 }
 
+/** 줄 맨 앞에 쓰고 스페이스를 누르면 목록으로 바뀌는 표시 (구글 문서·노션과 같은 방식) */
+const LIST_MARKERS = { '-': 'insertUnorderedList', '*': 'insertUnorderedList', '1.': 'insertOrderedList' };
+const BLOCK_TAGS = ['P', 'DIV', 'UL', 'OL', 'BR'];
+
+/**
+ * 커서가 있는 줄의 처음부터 커서까지 범위. 이미 목록 안이거나 글자를 고른 상태면 null
+ * (문단 안이면 그 문단 처음부터, 문단 밖에 바로 쓴 글이면 앞의 줄바꿈·문단 다음부터)
+ */
+function lineBeforeCaret(editor) {
+  const selection = window.getSelection();
+  if (!selection?.rangeCount || !selection.isCollapsed) return null;
+  const caret = selection.getRangeAt(0);
+  const container = caret.startContainer;
+  if (container === editor || !editor.contains(container)) return null;
+  const element = container.nodeType === Node.ELEMENT_NODE ? container : container.parentElement;
+  if (element.closest('li')) return null;
+  const range = document.createRange();
+  const paragraph = element.closest('p');
+  if (paragraph && editor.contains(paragraph)) {
+    range.setStart(paragraph, 0);
+  } else {
+    let first = container;
+    while (first.parentNode !== editor) first = first.parentNode;
+    while (first.previousSibling && !BLOCK_TAGS.includes(first.previousSibling.nodeName)) {
+      first = first.previousSibling;
+    }
+    range.setStartBefore(first);
+  }
+  range.setEnd(container, caret.startOffset);
+  return range;
+}
+
+/** 커서가 목록 항목(li) 맨 앞에 있으면 그 li, 아니면 null */
+function listItemAtStart(editor) {
+  const selection = window.getSelection();
+  if (!selection?.rangeCount || !selection.isCollapsed) return null;
+  const caret = selection.getRangeAt(0);
+  const container = caret.startContainer;
+  const element = container.nodeType === Node.ELEMENT_NODE ? container : container.parentElement;
+  const item = element?.closest('li');
+  if (!item || !editor.contains(item)) return null;
+  const before = document.createRange();
+  before.setStart(item, 0);
+  before.setEnd(container, caret.startOffset);
+  return before.toString() === '' ? item : null;
+}
+
 /**
  * 저장 전에 줄 나눔을 문단(p)으로 맞춘다: 브라우저가 줄을 div로 나누거나 첫 줄을 문단 밖에 두면
  * 서버가 div를 지울 때 줄이 붙어 버리기 때문
@@ -53,6 +100,11 @@ function normalizeHtml(html) {
     const p = document.createElement('p');
     p.append(...div.childNodes);
     div.replaceWith(p);
+  });
+  // 둘째 줄부터 목록으로 바꾸면 브라우저가 문단(p) 안에 목록을 넣는데, 다시 읽으면 빈 문단이 앞뒤로 생긴다 → 지운다
+  // (사용자가 만든 빈 줄은 <p><br></p>라 남는다)
+  box.querySelectorAll('p').forEach((paragraph) => {
+    if (!paragraph.hasChildNodes()) paragraph.remove();
   });
   // 문단 밖에 바로 쓴 글(첫 줄 등)은 이어진 것끼리 문단 하나로 묶는다
   let loose = null;
@@ -94,6 +146,7 @@ async function persist(targetExamId, memo, text, html) {
  * 취소: 바뀐 내용이 있으면 '사라집니다' 확인 후 되돌린다. 수정하다가 자격증을 바꾸거나 다른 메뉴로 가면 나가기 안내.
  * 보기 중에는 수정 옆에 삭제 버튼 (확인 후 메모 삭제).
  * 서식 단축키: 맥 ⌘B · ⌘I · ⌘U · ⌘⇧8(글머리 기호) · ⌘⇧7(번호), 윈도우는 ⌘ 대신 Ctrl.
+ * 줄 맨 앞에 "- "·"* "를 쓰면 글머리 목록, "1. "을 쓰면 번호 목록으로 바뀐다 (바로 백스페이스를 누르면 되돌림).
  * 서식 버튼에 마우스를 올리면(키보드로 옮겨도) 이름과 단축키가 말풍선으로 뜬다.
  * 커서가 있는 글자에 적용된 서식(굵게 · 목록 등)은 그 버튼이 진하게 표시된다.
  */
@@ -152,9 +205,50 @@ export default function MemoPanel({ targetExamId, name }) {
     // 엔터로 새 줄을 만들 때 div 대신 문단(p)으로 (서버가 허용하는 태그)
     document.execCommand('defaultParagraphSeparator', false, 'p');
 
+    // 방금 자동으로 만든 목록 (바로 백스페이스를 누르면 원래 글자로 되돌린다)
+    let autoList = null;
+
+    /** 줄 맨 앞의 "- "·"* "·"1. " → 목록으로 바꾸기. 바꿨으면 true */
+    const autoFormatList = (event) => {
+      if (event.inputType !== 'insertText' || event.data !== ' ') return false;
+      const line = lineBeforeCaret(editor);
+      const marker = line?.toString();
+      const command = LIST_MARKERS[marker];
+      if (!command) return false;
+      event.preventDefault();
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(line);
+      // 표시 글자를 지우고 그 줄을 목록으로 (execCommand라 입력 이벤트가 나서 글자 수·줄 수도 다시 센다)
+      document.execCommand('delete');
+      document.execCommand(command);
+      autoList = { marker, command, item: listItemAtStart(editor) };
+      return true;
+    };
+
+    const undoAutoList = (event) => {
+      if (!autoList || ['Shift', 'Meta', 'Control', 'Alt'].includes(event.key)) return;
+      // 백스페이스가 아닌 다른 키(방향키 등)를 누르면 되돌리기는 끝
+      if (event.key !== 'Backspace') {
+        autoList = null;
+        return;
+      }
+      const { marker, command, item } = autoList;
+      autoList = null;
+      if (!item || listItemAtStart(editor) !== item) return;
+      event.preventDefault();
+      document.execCommand(command);
+      document.execCommand('insertText', false, `${marker} `);
+    };
+    editor.addEventListener('keydown', undoAutoList);
+
     // 500자가 찼으면 더 입력되지 않게 막는다 (한글 조합 중에는 막지 않고, 조합이 끝난 뒤에 넘친 부분을 되돌린다)
     const blockOverflow = (event) => {
-      if (event.isComposing || !event.inputType.startsWith('insert')) return;
+      if (event.isComposing) return;
+      if (autoFormatList(event)) return;
+      // 다른 글자를 치면 되돌리기는 끝
+      autoList = null;
+      if (!event.inputType.startsWith('insert')) return;
       const selection = window.getSelection();
       const selected = selection && !selection.isCollapsed ? selection.toString().length : 0;
       if (plainText(editor).length - selected >= MAX_LENGTH) event.preventDefault();
@@ -175,6 +269,7 @@ export default function MemoPanel({ targetExamId, name }) {
     document.addEventListener('selectionchange', syncActive);
     return () => {
       editor.removeEventListener('beforeinput', blockOverflow);
+      editor.removeEventListener('keydown', undoAutoList);
       document.removeEventListener('selectionchange', syncActive);
     };
   }, [editing, memo]);
@@ -396,25 +491,35 @@ export default function MemoPanel({ targetExamId, name }) {
       )}
 
       {confirmCancel && (
-        <ConfirmModal
-          message="수정한 내용이 저장되지 않고 사라집니다. 그래도 취소하시겠습니까?"
-          confirmText="예"
-          cancelText="아니요"
-          onConfirm={() => {
-            setConfirmCancel(false);
-            closeEditor();
-          }}
-          onCancel={() => setConfirmCancel(false)}
+        <PopupModal
+          icon={null}
+          title="수정한 내용이 저장되지 않고 사라집니다"
+          message="그래도 취소하시겠습니까?"
+          onClose={() => setConfirmCancel(false)}
+          buttons={[
+            { text: '아니요', variant: 'secondary', onClick: () => setConfirmCancel(false) },
+            {
+              text: '예',
+              variant: 'primary',
+              onClick: () => {
+                setConfirmCancel(false);
+                closeEditor();
+              },
+            },
+          ]}
         />
       )}
 
       {confirmDelete && (
-        <ConfirmModal
-          message="삭제하시겠습니까?"
-          confirmText="예"
-          cancelText="아니요"
-          onConfirm={removeMemo}
-          onCancel={() => setConfirmDelete(false)}
+        <PopupModal
+          icon={null}
+          title="삭제하시겠습니까?"
+          message="삭제한 메모는 다시 복구할 수 없습니다."
+          onClose={() => setConfirmDelete(false)}
+          buttons={[
+            { text: '아니요', variant: 'secondary', onClick: () => setConfirmDelete(false) },
+            { text: '예', variant: 'primary', onClick: removeMemo },
+          ]}
         />
       )}
     </section>

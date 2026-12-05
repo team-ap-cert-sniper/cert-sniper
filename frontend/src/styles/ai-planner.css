@@ -99,6 +99,28 @@ html:has(.ai-planner) body {
   white-space: nowrap;
 }
 
+/* 제목 줄 오른쪽: 설문 입력 표시 · 나가기 버튼 */
+.ai-planner__head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-planner__leave {
+  padding: 5px 14px;
+  border: 1px solid var(--ai-line);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--ai-ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ai-planner__leave:hover {
+  background: var(--ai-pill);
+}
+
 /* 설문 한 단계 */
 .survey-step {
   display: flex;
@@ -346,7 +368,8 @@ html:has(.ai-planner) body {
 /* 생성 중 화면 */
 .ai-planner__loading {
   position: fixed;
-  z-index: 200;
+  /* 헤더(50)는 덮고, 뒤로가기 때 뜨는 확인 팝업(100)은 위에 보이게 */
+  z-index: 90;
   inset: 0;
   display: flex;
   flex-direction: column;
@@ -374,6 +397,38 @@ html:has(.ai-planner) body {
 .ai-planner__loading-sub {
   color: var(--ai-ink-sub);
   font-size: 14px;
+}
+
+/* 지금 하고 있는 일 안내 (문구가 바뀔 때마다 살짝 떠오름) */
+.ai-planner__loading-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ai-plum);
+  font-size: 16px;
+  font-weight: 600;
+  animation: ai-planner-step-in 0.4s ease-out;
+}
+
+.ai-planner__loading-count {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ai-pill);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@keyframes ai-planner-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-planner__loading-step {
+    animation: none;
+  }
 }
 
 @keyframes ai-planner-spin {
