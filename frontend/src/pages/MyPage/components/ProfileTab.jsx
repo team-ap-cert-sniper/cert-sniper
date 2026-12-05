@@ -332,9 +332,8 @@ export default function ProfileTab({ profile, profileError, onProfileChange }) {
       </form>
       {(blocker.state === 'blocked' || confirmCancel) && (
         <LeaveModal
+          isEdit
           title="수정 중인 회원정보가 있어요"
-          message="지금 나가면 수정한 내용이 저장되지 않습니다. 정말 나가시겠습니까?"
-          stayLabel="✎ 계속 수정하기"
           onLeave={() => {
             setConfirmCancel(false);
             if (blocker.state === 'blocked') blocker.proceed();

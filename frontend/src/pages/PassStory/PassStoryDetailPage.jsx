@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { deletePassStory, getPassStory } from '@/api/passStoryApi';
 import { reportPassStory } from '@/api/reportApi';
-import AlertModal from '@/components/common/AlertModal';
+import PopupModal from '@/components/common/PopupModal';
 import Pagination from '@/components/common/Pagination';
 import { PAGE_SIZE, fetchStories } from '@/components/passstory/fetchStories';
 import HiddenNotice from '@/components/passstory/HiddenNotice';
@@ -87,7 +87,7 @@ export default function PassStoryDetailPage() {
   // 받은 글을 id와 함께 보관: 좌측 목록에서 다른 글로 옮기면 새 글이 올 때까지 스켈레톤
   const [loaded, setLoaded] = useState({ id: null, story: null, error: '' });
   const { story, error } = loaded.id === id ? loaded : { story: null, error: '' };
-  const [modal, setModal] = useState(null); // 'delete' | 'report' | { alert: string }
+  const [modal, setModal] = useState(null); // 'delete' | 'report' | { title, message }
 
   const load = useCallback(() => {
     return getPassStory(id)
@@ -104,15 +104,15 @@ export default function PassStoryDetailPage() {
   const remove = () =>
     deletePassStory(id)
       .then(() => navigate('/pass-stories'))
-      .catch((e) => setModal({ alert: errorMessage(e) }));
+      .catch((e) => setModal({ title: '삭제하지 못했어요', message: errorMessage(e) }));
 
   const report = (reportType) =>
     reportPassStory(id, { report_type: reportType })
       .then(() => {
-        setModal({ alert: '신고가 접수되었습니다. 글은 관리자 검토 전까지 숨김 처리됩니다.' });
+        setModal({ title: '신고가 접수되었습니다.', message: '관리자 검토 전까지 글이 숨겨져요.' });
         load();
       })
-      .catch((e) => setModal({ alert: errorMessage(e, REPORT_ERRORS) }));
+      .catch((e) => setModal({ title: '신고하지 못했어요', message: errorMessage(e, REPORT_ERRORS) }));
 
   if (error) {
     return (
@@ -193,7 +193,15 @@ export default function PassStoryDetailPage() {
 
       {modal === 'delete' && <DeleteModal onConfirm={remove} onCancel={() => setModal(null)} />}
       {modal === 'report' && <ReportModal onSubmit={report} onCancel={() => setModal(null)} />}
-      {modal?.alert && <AlertModal message={modal.alert} onClose={() => setModal(null)} />}
+      {modal?.title && (
+        <PopupModal
+          icon={null}
+          title={modal.title}
+          message={modal.message}
+          onClose={() => setModal(null)}
+          buttons={[{ text: '확인', variant: 'primary', onClick: () => setModal(null) }]}
+        />
+      )}
     </section>
   );
 }

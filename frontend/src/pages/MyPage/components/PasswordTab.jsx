@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { changePassword } from '@/api/authApi';
-import AlertModal from '@/components/common/AlertModal';
+import PopupModal from '@/components/common/PopupModal';
 import EmailVerifyField from '@/components/common/EmailVerifyField';
 import FieldError from '@/components/common/FieldError';
 import { errorMessage } from '@/components/passstory/utils';
@@ -126,7 +126,12 @@ export default function PasswordTab({ profile, profileError }) {
       </div>
 
       {done && (
-        <AlertModal message="비밀번호가 변경되었습니다. 다시 로그인해 주세요." buttonText="로그인" onClose={finish} />
+        <PopupModal
+          icon={null}
+          title="비밀번호가 변경되었습니다."
+          message="다시 로그인해 주세요."
+          buttons={[{ text: '로그인', variant: 'primary', onClick: finish }]}
+        />
       )}
     </section>
   );
