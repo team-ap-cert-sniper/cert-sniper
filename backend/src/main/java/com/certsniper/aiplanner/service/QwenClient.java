@@ -22,6 +22,8 @@ public class QwenClient {
     static final String SYSTEM_PROMPT = "너는 한국 국가자격증 시험 학습 계획 전문가다. 반드시 지정된 JSON 형식으로만 답한다.";
     /** 시험 과목 설명이 너무 길면 잘라서 보낸다 (프롬프트가 길수록 느려짐) */
     static final int MAX_SUBJECTS_LENGTH = 300;
+    /** 답이 너무 들쭉날쭉하지 않게 낮춘 값 (0이면 항상 가장 그럴듯한 말만 고름) */
+    static final double TEMPERATURE = 0.3;
 
     /** Ollama에 "이 모양의 JSON으로만 답해" 라고 알려 주는 형식 */
     static final Map<String, Object> DRAFT_SCHEMA = Map.of(
@@ -47,13 +49,27 @@ public class QwenClient {
         this.model = model;
     }
 
-    /** 프롬프트를 보내고 AI 초안을 받는다. 연결 실패·시간 초과·형식 오류는 500 */
+    /**
+     * 프롬프트를 보내고 AI 초안을 받는다. 연결 실패·시간 초과·형식 오류는 500.
+     * 같은 설문(= 같은 프롬프트)이면 같은 계획이 나오도록 프롬프트로 만든 seed를 함께 보낸다
+     */
     public AiDraft requestDraft(String prompt) {
+        return requestDraft(prompt, seedOf(prompt));
+    }
+
+    /**
+     * seed: AI가 단어를 고를 때 쓰는 난수의 시작값. 같은 seed·같은 질문이면 같은 답이 나온다.
+     * null이면 seed 없이 보내서 부를 때마다 답이 조금씩 달라진다 (일관성 비교 테스트용)
+     */
+    public AiDraft requestDraft(String prompt, Integer seed) {
+        Map<String, Object> options = seed == null
+                ? Map.of("temperature", TEMPERATURE)
+                : Map.of("temperature", TEMPERATURE, "seed", seed);
         Map<String, Object> body = Map.of(
                 "model", model,
                 "stream", false,
                 "format", DRAFT_SCHEMA,
-                "options", Map.of("temperature", 0.3),
+                "options", options,
                 "messages", List.of(
                         Map.of("role", "system", "content", SYSTEM_PROMPT),
                         Map.of("role", "user", "content", prompt)));
@@ -70,6 +86,14 @@ public class QwenClient {
         }
         String content = response == null ? "" : response.path("message").path("content").asText("");
         return parseDraft(objectMapper, content);
+    }
+
+    /**
+     * 프롬프트로 seed 만들기. 프롬프트에는 자격증·시험 과목·공부 일수·하루 시간·수준·이론 비율이 다 들어 있어서
+     * 설문이 같으면 같은 숫자, 하나라도 다르면 다른 숫자가 된다 (음수가 되지 않게 맨 앞 비트를 지움)
+     */
+    static int seedOf(String prompt) {
+        return prompt.hashCode() & Integer.MAX_VALUE;
     }
 
     /** AI가 준 글자를 AiDraft로 바꾼다. ```json 같은 감싸는 표시가 있으면 벗겨 낸다 */

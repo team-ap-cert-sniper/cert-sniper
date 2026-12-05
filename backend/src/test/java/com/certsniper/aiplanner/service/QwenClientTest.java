@@ -39,6 +39,16 @@ class QwenClientTest {
     }
 
     @Test
+    void 같은_질문이면_seed가_같고_다른_질문이면_달라진다() {
+        String prompt = "자격증: 정보처리기사, 공부 기간 30일, 하루 2시간";
+        assertEquals(QwenClient.seedOf(prompt), QwenClient.seedOf(new String(prompt)));
+        assertTrue(QwenClient.seedOf(prompt) != QwenClient.seedOf(prompt.replace("2시간", "3시간")));
+        // Ollama seed는 0 이상이어야 한다
+        assertTrue(QwenClient.seedOf(prompt) >= 0);
+        assertTrue(QwenClient.seedOf("음수 해시가 나오는 글자도 0 이상으로 바뀐다 " + "가".repeat(50)) >= 0);
+    }
+
+    @Test
     void JSON이_아니면_500() {
         BusinessException e = assertThrows(BusinessException.class,
                 () -> QwenClient.parseDraft(objectMapper, "죄송합니다. 계획을 만들 수 없습니다."));
