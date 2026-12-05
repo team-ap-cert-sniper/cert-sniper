@@ -33,7 +33,8 @@ STAGE_ORDER = {'필기': 0, '1차': 1, '2차': 2, '3차': 3, '실기': 4, '면�
 # 추천 순위 점수표. 항목별 점수와 이유를 score_breakdown 으로 함께 돌려준다.
 SCORE = {
     'JOB_CATEGORY': 30, 'INTEREST_FIELD': 20,
-    'existing_direct_links': 40, 'recommended': 35, 'same_subfield': 30, 'faculty_aggregate': 40,
+    'existing_direct_links': 40, 'recommended': 35, 'faculty_aggregate': 40,
+    'faculty_majors': 25, 'same_subfield': 10, 'related_majors': 15, 'same_job_category': 3,
     'NOW': 20, 'NO_RESTRICTION': 20, 'FROM_GRADE_NEXT': 10, 'FROM_GRADE_LATER': 5, 'CHECK_QUALIFICATION': 5,
     'AFTER_GRADUATION_EXPERIENCE': 0, 'UPCOMING_2026': 10, 'LEVEL_FIT': 5, 'LEVEL_UNFIT': -20,
     'NO_ELIGIBILITY_REQUIRED': 5,
@@ -41,7 +42,47 @@ SCORE = {
 RESULT_LIMIT = 5                                  # 추천 화면 최대 개수(후보가 적으면 그 수만큼)
 CONDITION_KEYS = {'qualgbcd', 'job_category_codes', 'interest_field_codes', 'owned_jmcds'}
 BASIS_LABEL = {'existing_direct_links': '학과 직접 연결', 'recommended': '전공 연관', 'same_subfield': '동계열 공통',
-               'faculty_aggregate': '학부 소속 학과 합산'}
+               'faculty_aggregate': '학부 소속 학과 합산', 'faculty_majors': '같은 학부 학과',
+               'related_majors': '같은 계열 학과', 'same_job_category': '같은 직무 분류'}
+SHARE_BASES = ('faculty_aggregate', 'faculty_majors', 'related_majors')   # 연결된 학과 비율만큼 점수
+MAJOR_BASES = ('existing_direct_links', 'recommended')   # 학과 자체 연결(same_subfield 는 계열 단계)
+MIN_SHARE = 0.2                                   # 학부·계열 학과 중 이 비율 이상이 연결한 자격만 후보
+CATEGORY_LIMIT = 2                                # 추천 결과에서 같은 직무 분류(중분류) 최대 개수
+# 추천 단계: 전공 → 학부 → 계열 → 같은 직무 분류(보충). 앞 단계부터 고르고 보여줌(같은 단계는 점수순)
+STAGE = {'existing_direct_links': 0, 'recommended': 0, 'faculty_aggregate': 0, 'faculty_majors': 1,
+         'same_subfield': 2, 'related_majors': 2, 'same_job_category': 3}
+OFF_GROUP_STAGE = 4                               # 학과 계열에 맞지 않는 전공·학부 연결은 맨 뒤
+# 학과 계열(대학알리미 대계열): 학과·학부 이름에 들어간 계열 단어들의 계열을 모두 합친다. 단어 하나가 두 계열에 걸칠 수 있다.
+# 예: 지리교육과 = 교육·지리 → 인문사회계열, 컴퓨터교육과 = 교육·컴퓨터 → 인문사회·공학계열
+H, N, E, M, A = '인문사회계열', '자연과학계열', '공학계열', '의약계열', '예체능계열'
+FIELD_KEYWORDS = {
+    '교육': (H,), 'AI': (E,), 'IT': (E,), '인공지능': (E,), '데이터': (E, N), '컴퓨터': (E,), '소프트웨어': (E,),
+    '정보보호': (E,), '보안': (E,), '정보통신': (E,), '통신': (E,), '전자': (E,), '전기': (E,), '반도체': (E,),
+    '디스플레이': (E,), '로봇': (E,), '기계': (E,), '자동차': (E,), '항공': (E,), '항공서비스': (H,), '조선': (E,), '해양': (E, N),
+    '수산': (N,), '건축': (E,), '토목': (E,), '건설': (E,), '도시': (E,), '교통': (E,), '부동산': (H,),
+    '환경': (E, N), '에너지': (E,), '원자력': (E,), '화학': (N, E), '화공': (E,), '신소재': (E,), '금속': (E,),
+    '고분자': (E,), '섬유': (E, N), '생명': (N,), '바이오': (N, E), '생물': (N,), '미생물': (N,), '식품': (N,),
+    '영양': (N,), '조리': (N,), '외식': (N,), '제과': (N,), '농업': (N,), '원예': (N,), '산림': (N,), '조경': (E, N),
+    '동물': (N,), '축산': (N,), '보건': (M,), '의료': (M,), '방사선': (M,), '물리치료': (M,), '재활': (M,),
+    '안경': (M,), '광학': (E,), '약학': (M,), '뷰티': (A, N), '미용': (A, N), '피부': (A, N), '헤어': (A, N), '메이크업': (A, N),
+    '패션': (N, A), '의류': (N,), '디자인': (A,), '실내': (A, E), '인테리어': (A, E), '공간': (A, E), '미술': (A,), '공예': (A,), '사진': (A,), '영상': (A,),
+    '방송': (H, A), '미디어': (H, A), '게임': (A, E), '애니메이션': (A,), '콘텐츠': (A,), '음향': (A,), '체육': (A,),
+    '스포츠': (A,), '레저': (A,), '경호': (H,), '경찰': (H,), '소방': (E,), '안전': (E,), '법학': (H,), '행정': (H,),
+    '세무': (H,), '회계': (H,), '금융': (H,), '경영': (H,), '경제': (H,), '무역': (H,), '통상': (H,), '물류': (H,),
+    '유통': (H,), '마케팅': (H,), '관광': (H,), '호텔': (H,), '비서': (H,), '사회복지': (H,), '복지': (H,),
+    '아동': (H,), '유아': (H,), '청소년': (H,), '상담': (H,), '심리': (H,), '문헌정보': (H,), '문화재': (H,),
+    '한국어': (H,), '통계': (N, H), '지리': (H,), '지질': (N,), '기상': (N,), '전지': (E,),
+}
+# 계열 단어와 글자가 겹치는 다른 단어(문화학과의 '화학', 공연영화학부의 '화학')
+NAME_WORDS = (*FIELD_KEYWORDS, '문화', '영화')
+# 계열별로 계열·같은 직무 분류 단계에 넣는 Q-Net 직무분야(대분류). '' = 직무분야 없는 국가전문자격
+GROUP_FIELDS = {
+    H: ('', '01', '02', '03', '04', '05', '07', '09', '10', '11', '12'),
+    N: ('04', '06', '12', '13', '15', '17', '18', '19', '22', '24', '26'),
+    E: ('01', '09', '14', '15', '16', '17', '18', '19', '20', '21', '23', '25', '26'),
+    M: ('06', '07'),
+    A: ('08', '12', '19', '21', '23'),
+}
 # 트렌드: 최근 완결 연도의 1차(필기·1차·단일시험) 응시자 수 순위. 국가기술·국가전문 분리.
 FIRST_STAGES = ('필기', '1차', '시험')
 QUALGB = {'T': '국가기술자격', 'S': '국가전문자격'}   # qualgbcd → 자격구분명
@@ -70,6 +111,84 @@ class JeogyeokjeungService:
                 self.major_faculty.setdefault(mid, fs)
             elif not mid and members:
                 self.faculty_items[fs] = f
+        self.faculty_of = {m: fs for fs, members in self.db.faculty_members.items() for m in members}
+        # 계열 단어 → 그 단어가 이름에 들어간 학과(학과 자체 연결이 있는 학과만)
+        self.keyword_majors = {k: [] for k in FIELD_KEYWORDS}
+        for mid, m in sorted(self.db.majors.items()):
+            if self._major_links(mid):
+                for k in self._keywords(m['major_name']):
+                    self.keyword_majors[k].append(mid)
+
+    def _major_links(self, major_id):
+        return [l for l in self.db.major_links.get(major_id, []) if l['basis'] in MAJOR_BASES]
+
+    @staticmethod
+    def _keywords(name):
+        """이름에 들어간 계열 단어. 앞에서부터 그 자리에서 가장 긴 단어를 잡고, 잡은 글자는 다시 쓰지 않는다
+        (항공서비스학과 → 항공서비스, 관광학과 → 관광, 문화학과 → 없음)"""
+        found, i = [], 0
+        while i < len(name):
+            word = max((w for w in NAME_WORDS if name.startswith(w, i)), key=len, default='')
+            if word in FIELD_KEYWORDS and word not in found:
+                found.append(word)
+            i += len(word) or 1
+        return found
+
+    def _groups(self, name):
+        """학과 계열: 이름에 들어간 계열 단어들의 계열을 합침. 단어가 없으면 빈 집합"""
+        return {g for k in self._keywords(name) for g in FIELD_KEYWORDS[k]}
+
+    def _fits(self, code, groups):
+        """계열에 맞는 직무분야 자격인지 (계열을 모르면 모두 맞음)"""
+        return not groups or any(self.db.qualifications[code]['obligfldcd'] in GROUP_FIELDS[g] for g in groups)
+
+    def _shared_links(self, majors):
+        """학과들의 학과 자체 연결을 모아 MIN_SHARE 이상 연결된 자격: (종목코드, 연결 학과 수) 많은 순 → 종목코드 순"""
+        counts = {}
+        for mid in majors:
+            for link in self._major_links(mid):
+                counts[link['jmcd']] = counts.get(link['jmcd'], 0) + 1
+        return sorted(((k, n) for k, n in counts.items() if n * 5 >= len(majors)), key=lambda t: (-t[1], t[0]))
+
+    def _field_candidates(self, name, exclude):
+        """계열 단계: 이름 단어가 같은 학과(exclude 제외)의 공통 연결"""
+        pool = sorted({mid for k in self._keywords(name) for mid in self.keyword_majors[k]} - set(exclude))
+        return [(code, n / len(pool)) for code, n in self._shared_links(pool)] if pool else []
+
+    def _job_category_candidates(self, codes, year):
+        """후보 자격과 같은 직무 분류(중분류)의 다른 자격: 후보 순서대로 분류를 열고,
+        분류 안은 최근 연도 1차 응시자 많은 순 → 종목코드 순"""
+        seen, result = set(), []
+        for code in codes:
+            category = self.db.qualifications[code]['mdobligfldcd']
+            if category and category not in seen:
+                seen.add(category)
+                result += sorted((k for k, q in self.db.qualifications.items() if q['mdobligfldcd'] == category),
+                                 key=lambda k: (-self._first_stage_counts(k).get(year, (0,))[0], k))
+        return result
+
+    def _stage(self, v, groups):
+        """추천 단계. 학과 계열에 맞지 않는 직무분야 자격은 근거와 상관없이 맨 뒤"""
+        return STAGE[v['basis']] if self._fits(v['jmcd'], groups) else OFF_GROUP_STAGE
+
+    def _diverse(self, ranked, groups):
+        """단계순(같은 단계는 점수순) 목록에서 RESULT_LIMIT개를 고름: 전공 단계는 그대로 넣고, 그 뒤 단계는
+        같은 직무 분류가 CATEGORY_LIMIT개까지. 모자라면 남은 계열 맞는 자격, 그다음 계열에 맞지 않는 자격 순으로 채움.
+        고른 결과도 단계순"""
+        picked, rest, off, per = [], [], [], {}
+        for v in ranked:
+            stage = self._stage(v, groups)
+            category = self.db.qualifications[v['jmcd']]['mdobligfldcd']
+            if stage == OFF_GROUP_STAGE:
+                off.append(v)
+            elif len(picked) < RESULT_LIMIT and (stage == 0 or not category or per.get(category, 0) < CATEGORY_LIMIT):
+                picked.append(v)
+                per[category] = per.get(category, 0) + 1
+            else:
+                rest.append(v)
+        picked += (rest + off)[:RESULT_LIMIT - len(picked)]
+        order = {v['jmcd']: i for i, v in enumerate(ranked)}
+        return sorted(picked, key=lambda v: order[v['jmcd']])
 
     # ---------- 입력 검증 ----------
     def _check_codes(self, p: dict, keys) -> None:
@@ -190,7 +309,10 @@ class JeogyeokjeungService:
     # ---------- 추천 ----------
     def recommend(self, profile: dict, today: str | None = None) -> dict:
         """전공 맞춤 추천: 대학교·전공·학년(+보유 자격)만 쓴다. 희망 직무·관심 분야는 받지 않는다.
-        점수 = 학과 연결 + 응시 시점 + 올해 남은 시험 + 시작 등급 / 재학 중 응시 불가 등급 감점. 점수순 최대 5개(후보가 적으면 그 수만큼).
+        후보 = 전공(학과 자체 연결) → 학부(같은 학부 다른 학과 공통) → 계열(동계열 공통·이름 단어가 같은 학과 공통) → 같은 직무 분류.
+        점수 = 연결 근거 + 응시 시점 + 올해 남은 시험 + 시작 등급 / 재학 중 응시 불가 등급 감점.
+        학과 계열(이름으로 정한 대계열)에 맞지 않는 직무분야 자격은 전공·학부 연결이어도 맨 뒤 단계.
+        recommended = 단계순(같은 단계는 점수순) 전체, items = 그중 앞에서부터 같은 직무 분류 2개까지 최대 5개.
         학교 정보가 없으면 결과 없이 needs_school_info=True (화면은 관심 분야·희망 직무 선택 안내).
         학교 정보는 있는데 학과 연결 자격이 없으면 needs_school_info=False, items=[] (화면은 학과 연결 없음 안내).
         today: 'YYYY-MM-DD'(남은 시험 회차 계산 기준). 없으면 오늘 날짜."""
@@ -215,12 +337,13 @@ class JeogyeokjeungService:
                     'exam_window': grade_exam_window(q, school_type, p['grade'], owned_rows),
                     'personal_eligibility_verified': False, 'card': self._card(code, current)}
 
-        def scored(v, share=1.0):
+        def scored(v, share):
             q, w, g = self.db.qualifications[v['jmcd']], v['exam_window'], p['grade']
             parts = []
-            if v['basis'] in SCORE:
-                pts = round(SCORE[v['basis']] * share)
-                parts.append(('ACADEMIC_LINK', pts, BASIS_LABEL[v['basis']] + (f' {share:.0%}' if v['basis'] == 'faculty_aggregate' else '')))
+            if v['basis'] in SHARE_BASES:
+                parts.append(('ACADEMIC_LINK', round(SCORE[v['basis']] * share), f"{BASIS_LABEL[v['basis']]} {share:.0%}"))
+            else:
+                parts.append(('ACADEMIC_LINK', SCORE[v['basis']], BASIS_LABEL[v['basis']]))
             st = w['status']
             if st == 'FROM_GRADE':
                 key = 'FROM_GRADE_NEXT' if g.isdigit() and w['from_grade'] - int(g) == 1 else 'FROM_GRADE_LATER'
@@ -241,16 +364,11 @@ class JeogyeokjeungService:
             v['score_breakdown'] = [{'factor': f, 'points': pt, 'reason': r} for f, pt, r in parts if pt]
             return v
 
-        base = {}
-        fac = p.get('major_id') if p.get('major_id') in self.faculty_items else self.major_faculty.get(p.get('major_id'))
-        if p.get('major_id') and not fac:          # 전공 기준
-            scope = 'MAJOR'
-            for link in self.db.major_links.get(p['major_id'], []):
-                base.setdefault(link['jmcd'], item(link['jmcd'], link['basis']))
-            order = {k: i for i, k in enumerate(base)}
-            recommended = sorted((scored(v) for k, v in base.items() if k not in owned),
-                                 key=lambda v: (-v['score'], order[v['jmcd']]))
-        elif fac:                                  # 학부 이름 항목: 소속 전공 추천 합산, 많이 겹치는 순
+        # 후보: 전공(학과 자체 연결) → 학부(같은 학부 다른 학과) → 계열(동계열 공통·이름 단어가 같은 학과·같은 직무 분류) 순.
+        # 앞 단계에 나온 자격은 뒤 단계에서 다시 넣지 않는다. 값 = (근거, 연결 비율)
+        candidates = {}
+        fac = p['major_id'] if p['major_id'] in self.faculty_items else self.major_faculty.get(p['major_id'])
+        if fac:                                    # 학부 이름 항목: 소속 전공 추천 합산, 많이 겹치는 순
             scope = 'FACULTY'
             members = sorted(self.db.faculty_members[fac])
             share, best_rank = {}, {}                # 겹친 학과 수, 소속 학과 중 가장 높은 연결 순위(동점 정렬용)
@@ -259,21 +377,49 @@ class JeogyeokjeungService:
                     code, rank = link['jmcd'], int(link['link_rank'])
                     share[code] = share.get(code, 0) + 1
                     best_rank[code] = min(best_rank.get(code, rank), rank)
-            for code in share:
-                base[code] = dict(item(code, 'faculty_aggregate'),
-                                  faculty_share={'majors': share[code], 'of': len(members)})
-            recommended = sorted((scored(v, share[v['jmcd']] / len(members)) for k, v in base.items() if k not in owned),
-                                 key=lambda v: (-v['score'], -share[v['jmcd']], best_rank[v['jmcd']], v['jmcd']))
+            for code in sorted(share, key=lambda k: (-share[k], best_rank[k], k)):
+                candidates[code] = ('faculty_aggregate', share[code] / len(members))
+            field_name, exclude = self.db.faculties[fac]['faculty_name'] if fac in self.faculty_items \
+                else self.db.majors[p['major_id']]['major_name'], members
+        else:                                      # 전공 기준
+            scope = 'MAJOR'
+            for link in self._major_links(p['major_id']):
+                candidates.setdefault(link['jmcd'], (link['basis'], 1.0))
+            members = sorted(self.db.faculty_members.get(self.faculty_of.get(p['major_id']), set()) - {p['major_id']})
+            for code, n in self._shared_links(members) if members else []:
+                candidates.setdefault(code, ('faculty_majors', n / len(members)))
+            for link in self.db.major_links.get(p['major_id'], []):
+                if link['basis'] == 'same_subfield' and self._fits(link['jmcd'], self._groups(self.db.majors[p['major_id']]['major_name'])):
+                    candidates.setdefault(link['jmcd'], ('same_subfield', 1.0))
+            field_name, exclude = self.db.majors[p['major_id']]['major_name'], [p['major_id']]
+        groups = self._groups(field_name)        # 계열·같은 직무 분류 단계는 학과 계열에 맞는 직무분야만(동계열 공통도 같음)
+        for code, ratio in self._field_candidates(field_name, exclude):
+            if self._fits(code, groups):
+                candidates.setdefault(code, ('related_majors', ratio))
+        for code in self._job_category_candidates(list(candidates), self._trend_year(current.isoformat())):
+            if self._fits(code, groups):
+                candidates.setdefault(code, ('same_job_category', 1.0))
+
+        order = {k: i for i, k in enumerate(candidates)}
+        recommended = []
+        for code, (basis, ratio) in candidates.items():
+            if code in owned:
+                continue
+            v = item(code, basis)
+            if basis == 'faculty_aggregate':
+                v['faculty_share'] = {'majors': share[code], 'of': len(members)}
+            recommended.append(scored(v, ratio))
+        recommended.sort(key=lambda v: (self._stage(v, groups), -v['score'], order[v['jmcd']]))
         grade = p['grade']
         return {'schema_version': '3', 'qualification_scope': 'QNET_MASTER_613',
                 'profile': p, 'recommendation_scope': scope,
                 'recommended': recommended,
-                'owned_excluded_count': len(set(base) & owned),
+                'owned_excluded_count': len(set(candidates) & owned),
                 'grade_guidance': '기초 학습과 시험 과목 탐색' if grade in ('1', '2') else '학습 일정 수립 및 공식 응시요건 별도 확인',
                 'exam_window_basis': EXAM_WINDOW_SOURCE, 'personal_eligibility_verified': False,
                 'score_basis_date': current.isoformat(),
                 'needs_school_info': False,
-                'items': recommended[:RESULT_LIMIT], 'result_limit': RESULT_LIMIT}
+                'items': self._diverse(recommended, groups), 'result_limit': RESULT_LIMIT}
 
     def recommend_by_condition(self, conditions: dict, today: str | None = None) -> dict:
         """추천 화면에서 조건을 직접 고른 경우: 자격구분·관심 분야·희망 직무만 쓴다.

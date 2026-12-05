@@ -9,7 +9,7 @@ import java.util.List;
 public record RecommendationItem(
         @Schema(description = "자격 종목코드") String jmcd,
         @Schema(description = "자격 종목명") String jmfldnm,
-        @Schema(description = "연결 근거 (existing_direct_links · recommended · same_subfield · faculty_aggregate)") String basis,
+        @Schema(description = "연결 근거 (전공: existing_direct_links · recommended · faculty_aggregate, 학부: faculty_majors, 계열: same_subfield · related_majors · same_job_category)") String basis,
         @Schema(description = "학부 합산 겹침 (FACULTY 추천만)") FacultyShare facultyShare,
         @Schema(description = "응시 시점") ExamWindow examWindow,
         @Schema(description = "일치한 조건") List<InterestMatch> interestMatches,

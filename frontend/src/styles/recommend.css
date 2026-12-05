@@ -667,6 +667,17 @@ body:has(.recommend) {
   gap: 12px;
 }
 
+.recommend-card__head .favorite-button {
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.recommend-card__head .favorite-button svg {
+  width: 44px;
+  height: 44px;
+}
+
 .recommend-card__rank {
   margin: 0;
   color: var(--color-brand-ink-sub);

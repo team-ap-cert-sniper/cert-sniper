@@ -52,9 +52,12 @@ class Service(unittest.TestCase):
     def test_example_profile(self):
         r = self.s.recommend(EXAMPLE)
         json.dumps(r, ensure_ascii=False)  # JSON 직렬화 가능
-        codes = [x['jmcd'] for x in r['recommended']]
-        self.assertEqual(codes, ['1320', '9521', '2290'])  # 학과 연결 점수순: 정보처리기사 → 사회조사분석사2급 → 동계열 정보처리산업기사
-        self.assertEqual(r['recommended'][2]['basis'], 'same_subfield')
+        # 전공(정보처리기사) → 학부(첨단IT학부 다른 전공) → 같은 직무 분류 순.
+        # 전공 연결인 사회조사분석사2급(경영)은 학과 계열(공학·자연과학)에 맞지 않아 맨 뒤라 5개 안에 못 듦
+        self.assertEqual([(x['jmcd'], x['basis']) for x in r['items']],
+                         [('1320', 'recommended'), ('2290', 'faculty_majors'), ('6892', 'faculty_majors'),
+                          ('9545', 'faculty_majors'), ('1998', 'same_job_category')])
+        self.assertEqual(r['items'][1]['score_breakdown'][0]['reason'], '같은 학부 학과 50%')
 
     def test_output_contract_keys(self):
         r = self.s.recommend(EXAMPLE)
@@ -65,7 +68,7 @@ class Service(unittest.TestCase):
         self.assertEqual(set(self.s.recommend({})), set(r))                        # 학교 정보 없음도 같은 키
         self.assertEqual(r['result_limit'], 5)
         self.assertEqual(len(r['items']), min(5, len(r['recommended'])))
-        self.assertEqual([x['jmcd'] for x in r['items']], [x['jmcd'] for x in r['recommended'][:5]])
+        self.assertLessEqual({x['jmcd'] for x in r['items']}, {x['jmcd'] for x in r['recommended']})
         self.assertEqual(set(r['recommended'][0]), {'jmcd', 'qualification_id', 'jmfldnm', 'basis', 'exam_window',
                                                     'personal_eligibility_verified', 'score', 'score_breakdown', 'card'})
 
@@ -111,8 +114,58 @@ class Service(unittest.TestCase):
         g = json.loads((ROOT / 'tests/golden_recommendations.json').read_text(encoding='utf-8'))
         for c in g['cases']:
             r = self.s.recommend(c['profile'], today=g['today'])
-            self.assertEqual([[x['jmcd'], x['basis'], x['exam_window']['status'], x['score']] for x in r['recommended']],
-                             c['recommended'], c['profile']['major_id'])
+            self.assertEqual([[x['jmcd'], x['basis'], x['exam_window']['status'], x['score']] for x in r['items']],
+                             c['items'], c['profile']['major_id'])
+
+    def test_field_stage_fills_major_with_few_links(self):
+        # 서울여대 AI뇌융합학습전공: 학과 자체 연결 없이 동계열 공통(직업상담사2급, 사회복지 분야)만 있던 학과.
+        # 이름의 AI로 공학계열 → 공학계열에 맞지 않는 동계열 공통은 빼고, AI 학과들의 정보처리 자격과 같은 분류로 채움
+        r = self.s.recommend({'university_id': 'aae7f26143f1a83f', 'major_id': '58811c5643560296', 'grade': '3'},
+                             today='2026-11-11')
+        self.assertEqual([(x['jmfldnm'], x['basis']) for x in r['items']],
+                         [('정보처리산업기사', 'related_majors'), ('정보처리기사', 'related_majors'),
+                          ('프로그래밍기능사', 'same_job_category'), ('정보기기운용기능사', 'same_job_category'),
+                          ('사무자동화산업기사', 'same_job_category')])
+
+    def test_field_group_filters_unrelated_job_fields(self):
+        # 지리교육과는 사범(교육)이라 인문사회계열: 지리 학과에 붙은 측량·토목(건설)은 넣지 않는다
+        self.assertEqual(self.s._groups('지리교육과'), {'인문사회계열'})
+        self.assertEqual(self.s._groups('빅데이터전공'), {'공학계열', '자연과학계열'})
+        self.assertEqual(self.s._groups('관현악과'), set())
+        mid = next(m for m, row in self.s.db.majors.items()
+                   if row['major_name'] == '지리교육과' and self.s.db.schools[row['school_id']]['school_name'] == '동국대학교')
+        r = self.s.recommend({'university_id': self.s.db.majors[mid]['school_id'], 'major_id': mid, 'grade': '3'},
+                             today='2026-11-11')
+        self.assertTrue(r['items'])
+        self.assertTrue(all(self.s.db.qualifications[x['jmcd']]['obligfldcd'] != '14' for x in r['items']))
+
+    def test_items_limit_same_job_category(self):
+        # 계열에 맞는 다른 분류 후보가 남아 있으면 같은 직무 분류는 2개까지.
+        # 전공 단계는 그대로 두고, 그 뒤 단계에서만 같은 분류를 더 넣지 않는다
+        from jeogyeokjeung.service import CATEGORY_LIMIT, OFF_GROUP_STAGE
+        cat = lambda x: self.s.db.qualifications[x['jmcd']]['mdobligfldcd']
+        for m in list(self.s.db.majors.values())[:2000]:
+            r = self.s.recommend({'university_id': m['school_id'], 'major_id': m['major_id'], 'grade': '3'}, today='2026-11-11')
+            groups = self.s._groups(m['major_name'])
+            stage = lambda x: self.s._stage(x, groups)
+            cats = [cat(x) for x in r['items']]
+            others = {cat(x) for x in r['recommended'] if stage(x) < OFF_GROUP_STAGE} - set(cats)
+            if others:
+                for c in set(cats) - {''}:
+                    major = sum(1 for x in r['items'] if cat(x) == c and stage(x) == 0)
+                    later = sum(1 for x in r['items'] if cat(x) == c and 0 < stage(x) < OFF_GROUP_STAGE)
+                    self.assertLessEqual(later, max(0, CATEGORY_LIMIT - major), m['major_name'])
+
+    def test_off_group_links_go_last(self):
+        # 빅데이터전공(공학·자연과학계열)에 직접 붙은 사회조사분석사2급(경영 분야)은 계열에 맞는 후보 뒤로
+        r = self.s.recommend(EXAMPLE, today='2026-11-11')
+        self.assertNotIn('9521', [x['jmcd'] for x in r['items']])
+        self.assertGreater([x['jmcd'] for x in r['recommended']].index('9521'),
+                           max(i for i, x in enumerate(r['recommended'])
+                               if self.s._fits(x['jmcd'], self.s._groups('빅데이터전공'))))
+        # 더 긴 계열 단어가 있으면 그 안의 짧은 단어는 쓰지 않는다
+        self.assertEqual(self.s._groups('항공서비스학과'), {'인문사회계열'})
+        self.assertEqual(self.s._groups('컴퓨터교육과'), {'인문사회계열', '공학계열'})
 
     def test_golden_condition_cases(self):
         g = json.loads((ROOT / 'tests/golden_condition_recommendations.json').read_text(encoding='utf-8'))
@@ -185,11 +238,10 @@ class Service(unittest.TestCase):
         self.assertEqual(r['recommendation_scope'], 'FACULTY')
         first = r['recommended'][0]
         self.assertEqual((first['basis'], first['faculty_share']), ('faculty_aggregate', {'majors': 5, 'of': 5}))
-        scores = [x['score'] for x in r['recommended']]
-        self.assertEqual(scores, sorted(scores, reverse=True))
+        self.assertEqual(r['items'], [x for x in r['recommended'] if x in r['items']])
         fs = self.s.major_faculty[items[0]['id']]
         union = {l['jmcd'] for m in self.s.db.faculty_members[fs] for l in self.s.db.major_links[m]}
-        self.assertEqual({x['jmcd'] for x in r['recommended']}, union)
+        self.assertEqual({x['jmcd'] for x in r['recommended'] if x['basis'] == 'faculty_aggregate'}, union)
         self.assertEqual(self.s.recommend(EXAMPLE)['recommendation_scope'], 'MAJOR')   # 일반 전공은 전공 기준
 
     def test_major_options_cover_faculties_and_label_duplicates(self):
@@ -210,8 +262,9 @@ class Service(unittest.TestCase):
 
     def test_score_ranking(self):
         r = self.s.recommend(EXAMPLE, today='2026-11-11')
-        scores = [x['score'] for x in r['recommended']]
-        self.assertEqual(scores, sorted(scores, reverse=True))
+        groups = self.s._groups('빅데이터전공')
+        ranks = [(self.s._stage(x, groups), -x['score']) for x in r['recommended']]
+        self.assertEqual(ranks, sorted(ranks))                                     # 단계순, 같은 단계는 점수순
         for x in r['recommended']:
             self.assertEqual(x['score'], sum(b['points'] for b in x['score_breakdown']))
         top = r['recommended'][0]
@@ -291,7 +344,7 @@ class Service(unittest.TestCase):
     def test_major_without_links_returns_empty_items(self):
         db = self.s.db
         mid = next(m for m, row in sorted(db.majors.items())
-                   if row['school_id'] and not db.major_links.get(m) and not self.s.major_faculty.get(m) and m not in self.s.faculty_items)
+                   if not db.major_links.get(m) and m not in self.s.faculty_of and not self.s._keywords(row['major_name']))
         r = self.s.recommend({'university_id': db.majors[mid]['school_id'], 'major_id': mid, 'grade': '2'})
         self.assertFalse(r['needs_school_info'])
         self.assertEqual((r['recommended'], r['items']), ([], []))

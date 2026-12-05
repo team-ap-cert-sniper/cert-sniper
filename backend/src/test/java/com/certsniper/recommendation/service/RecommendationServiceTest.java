@@ -2,6 +2,7 @@ package com.certsniper.recommendation.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -13,15 +14,19 @@ import com.certsniper.global.exception.ErrorCode;
 import com.certsniper.global.util.DateUtils;
 import com.certsniper.option.service.OptionService;
 import com.certsniper.qualification.service.QualificationCatalog;
+import com.certsniper.qualification.service.QualificationStatisticsCatalog;
+import com.certsniper.qualification.service.TrendService;
 import com.certsniper.recommendation.dto.RecommendationItem;
 import com.certsniper.recommendation.dto.RecommendationRequest;
 import com.certsniper.recommendation.dto.RecommendationResponse;
+import com.certsniper.university.service.UniversityCatalog;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,9 +54,13 @@ class RecommendationServiceTest {
     @BeforeEach
     void setUp() {
         QualificationCatalog catalog = DATA.qualificationCatalog();
-        recommendationService = new RecommendationService(mock(OptionService.class), catalog,
-                DATA.universityCatalog(aggregateColleges), DATA.linkCatalog(),
-                new RecommendationCards(DATA.scheduleCatalog(), DATA.statisticsCatalog(), catalog,
+        QualificationStatisticsCatalog statisticsCatalog = DATA.statisticsCatalog();
+        UniversityCatalog universityCatalog = DATA.universityCatalog(aggregateColleges);
+        MajorLinkCatalog linkCatalog = DATA.linkCatalog();
+        recommendationService = new RecommendationService(mock(OptionService.class), catalog, universityCatalog,
+                linkCatalog, new RelatedMajorCatalog(universityCatalog, linkCatalog),
+                new TrendService(statisticsCatalog, catalog),
+                new RecommendationCards(DATA.scheduleCatalog(), statisticsCatalog, catalog,
                         mock(FavoriteRepository.class)));
     }
 
@@ -59,7 +68,7 @@ class RecommendationServiceTest {
         return StreamSupport.stream(GOLDEN.get("cases").spliterator(), false).map(c -> {
             JsonNode profile = c.get("profile");
             List<List<Object>> expected = new ArrayList<>();
-            c.get("recommended").forEach(r -> expected.add(
+            c.get("items").forEach(r -> expected.add(
                     List.of(r.get(0).asText(), r.get(1).asText(), r.get(2).asText(), r.get(3).asInt())));
             return Arguments.of(profile.get("university_id").asText(), profile.get("major_id").asText(),
                     profile.get("grade").asText(), expected);
@@ -79,16 +88,20 @@ class RecommendationServiceTest {
                 DATA.universityIds.get(university), DATA.majorIds.get(major), grade, List.of()));
 
         assertThat(response.recommendationScope()).isEqualTo("MAJOR");
-        assertThat(rows(response))
-                .isEqualTo(expected.stream().limit(RecommendationService.RESULT_LIMIT).toList());
+        assertThat(rows(response)).isEqualTo(expected);
     }
 
     @Test
-    void 보유_자격과_하위_등급은_추천에서_뺀다() {
+    void 보유_자격과_하위_등급은_빼고_계열에_맞지_않는_전공_연결은_뒤로_보낸다() {
         RecommendationResponse response =
                 recommend(new RecommendationRequest(UNIVERSITY, MAJOR, "4", List.of("1320")));
 
-        assertThat(rows(response)).containsExactly(List.of("9521", "recommended", "NO_RESTRICTION", 55));
+        assertThat(rows(response)).containsExactly(
+                List.of("6892", "faculty_majors", "NO_RESTRICTION", 36),
+                List.of("9545", "faculty_majors", "NO_RESTRICTION", 26),
+                List.of("6921", "same_job_category", "NO_RESTRICTION", 33),
+                List.of("1998", "same_job_category", "NOW", 28),
+                List.of("2193", "same_job_category", "NOW", 23));
         assertThat(response.ownedExcludedCount()).isEqualTo(2);
     }
 
@@ -98,8 +111,11 @@ class RecommendationServiceTest {
                 recommend(new RecommendationRequest(UNIVERSITY, MAJOR, "1", List.of("2290")));
 
         assertThat(rows(response)).containsExactly(
-                List.of("9521", "recommended", "NO_RESTRICTION", 55),
-                List.of("1320", "recommended", "FROM_GRADE", 40));
+                List.of("1320", "recommended", "FROM_GRADE", 40),
+                List.of("6892", "faculty_majors", "NO_RESTRICTION", 41),
+                List.of("9545", "faculty_majors", "NO_RESTRICTION", 26),
+                List.of("6921", "same_job_category", "NO_RESTRICTION", 38),
+                List.of("2193", "same_job_category", "NOW", 23));
         assertThat(response.ownedExcludedCount()).isEqualTo(1);
     }
 
@@ -129,11 +145,12 @@ class RecommendationServiceTest {
                 List.of("1301", "existing_direct_links", "NOW", 65),
                 List.of("2301", "recommended", "NOW", 55),
                 List.of("2085", "recommended", "NOW", 55),
-                List.of("0561", "existing_direct_links", "AFTER_GRADUATION_EXPERIENCE", 20));
+                List.of("0561", "existing_direct_links", "AFTER_GRADUATION_EXPERIENCE", 20),
+                List.of("7932", "same_job_category", "NO_RESTRICTION", 33));
     }
 
     @Test
-    void 학부_합산_점수가_같으면_겹친_학과가_많은_종목이_먼저다() {
+    void 학부_합산_점수가_같으면_겹친_학과가_많은_종목이_먼저고_보충은_같은_직무_분류() {
         RecommendationResponse response = recommend(new RecommendationRequest(
                 DATA.universityIds.get("e1166648c9c24f3e"), DATA.collegeIds.get("FS:c9b012695f4c968f3428"), null,
                 "2", List.of()));
@@ -141,8 +158,11 @@ class RecommendationServiceTest {
         assertThat(rows(response)).containsExactly(
                 List.of("2290", "faculty_aggregate", "FROM_GRADE", 30),
                 List.of("9521", "faculty_aggregate", "NO_RESTRICTION", 30),
-                List.of("1320", "faculty_aggregate", "FROM_GRADE", 25));
-        assertThat(response.items()).extracting(i -> i.facultyShare().majors()).containsExactly(2, 1, 2);
+                List.of("1320", "faculty_aggregate", "FROM_GRADE", 25),
+                List.of("6921", "same_job_category", "NO_RESTRICTION", 38),
+                List.of("9536", "same_job_category", "NO_RESTRICTION", 23));
+        assertThat(response.items()).extracting(i -> i.facultyShare() == null ? null : i.facultyShare().majors())
+                .containsExactly(2, 1, 2, null, null);
     }
 
     @Test
@@ -164,6 +184,26 @@ class RecommendationServiceTest {
         assertThat(response.items()).extracting(i -> i.facultyShare().of()).containsOnly(8);
         assertThat(linkReasons(response)).containsExactly("학부 소속 학과 합산 25%", "학부 소속 학과 합산 12%",
                 "학부 소속 학과 합산 50%", "학부 소속 학과 합산 12%", "학부 소속 학과 합산 12%");
+    }
+
+    @Test
+    void 학과_연결이_적으면_계열_단계에서_같은_계열_학과_연결로_채운다() {
+        RecommendationResponse response = recommend(new RecommendationRequest(
+                DATA.universityIds.get("aae7f26143f1a83f"), DATA.majorIds.get("58811c5643560296"), "3", List.of()));
+
+        assertThat(response.items()).extracting(RecommendationItem::jmfldnm, RecommendationItem::basis)
+                .containsExactly(tuple("정보처리산업기사", "related_majors"), tuple("정보처리기사", "related_majors"),
+                        tuple("프로그래밍기능사", "same_job_category"), tuple("정보기기운용기능사", "same_job_category"),
+                        tuple("사무자동화산업기사", "same_job_category"));
+    }
+
+    @Test
+    void 사범_계열_학과는_인문사회계열이라_건설_자격을_계열_단계에_넣지_않는다() {
+        assertThat(RelatedMajorCatalog.groups("지리교육과")).containsExactly("인문사회계열");
+        assertThat(RelatedMajorCatalog.groups("빅데이터전공")).containsExactlyInAnyOrder("공학계열", "자연과학계열");
+        assertThat(RelatedMajorCatalog.groups("관현악과")).isEmpty();
+        assertThat(RelatedMajorCatalog.fits(DATA.qualifications.get("1380"), Set.of("인문사회계열"))).isFalse();
+        assertThat(RelatedMajorCatalog.fits(DATA.qualifications.get("1380"), Set.of())).isTrue();
     }
 
     @Test

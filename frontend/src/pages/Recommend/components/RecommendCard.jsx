@@ -12,11 +12,15 @@ const REGISTRATION_LABELS = {
   VACANCY_OPEN: '빈자리 접수 중',
   UNKNOWN: '접수일 미정',
 };
+// 전공 맞춤 연결 근거: [추천 단계, 근거]. 추천은 전공 → 학부 → 계열 순으로 채움
 const BASIS_LABELS = {
-  existing_direct_links: '학과 직접 연결',
-  recommended: '전공 연관',
-  same_subfield: '동계열 공통',
-  faculty_aggregate: '학부 소속 학과 합산',
+  existing_direct_links: ['전공', '학과 직접 연결'],
+  recommended: ['전공', '전공 연관'],
+  faculty_aggregate: ['학부', '소속 학과 합산'],
+  faculty_majors: ['학부', '같은 학부 학과'],
+  same_subfield: ['계열', '동계열 공통'],
+  related_majors: ['계열', '같은 계열 학과'],
+  same_job_category: ['계열', '같은 직무 분류'],
 };
 const MATCH_LABELS = { JOB_CATEGORY: '희망 직무', INTEREST_FIELD: '관심 분야' };
 const NO_SCHEDULE = '일정 없음';
@@ -27,12 +31,13 @@ const monthDay = (date) => {
 };
 const period = (start, end) => (start && end ? `${monthDay(start)} ~ ${monthDay(end)}` : '');
 
-// 자격증 추천 유형: 조건 선택은 일치한 조건, 전공 맞춤은 학과 연결 근거
+// 자격증 추천 유형: 조건 선택은 일치한 조건, 전공 맞춤은 추천 단계와 연결 근거
 function recommendType(item) {
   if (item.interest_matches?.length) {
     return `${item.interest_matches.map((m) => MATCH_LABELS[m.type]).join('·')} 맞춤`;
   }
-  return `전공 맞춤 · ${BASIS_LABELS[item.basis] ?? item.basis}`;
+  const [stage, basis] = BASIS_LABELS[item.basis] ?? ['전공', item.basis];
+  return `${stage} 맞춤 · ${basis}`;
 }
 
 const aboutPercent = (value) => `약 ${formatPercent(value, 0)}`;

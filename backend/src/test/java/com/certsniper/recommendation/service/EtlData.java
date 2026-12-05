@@ -62,6 +62,8 @@ public final class EtlData {
     private final List<College> colleges = new ArrayList<>();
     /** 학과 ID → 대학교 ID */
     private final Map<Long, Long> majorUniversities = new HashMap<>();
+    /** 학과 ID → 학과 이름 */
+    private final Map<Long, String> majorNames = new HashMap<>();
     /** 학과 ID → 소속 학부 ID */
     private final Map<Long, Long> majorColleges = new HashMap<>();
     /** 종목코드 → 자격증 (종목코드 순) */
@@ -93,6 +95,7 @@ public final class EtlData {
             long id = majorIds.size() + 1L;
             majorIds.put(row.get("major_id"), id);
             majorUniversities.put(id, universityIds.get(row.get("school_id")));
+            majorNames.put(id, row.get("major_name"));
         }
         csv("faculty_majors").forEach(row -> {
             Long college = collegeIds.get(row.get("faculty_scope_id"));
@@ -198,6 +201,7 @@ public final class EtlData {
                     Map<String, Object> values = new HashMap<>();
                     values.put("id", id);
                     values.put("universityId", majorUniversities.get(id));
+                    values.put("name", majorNames.get(id));
                     values.put("collegeId", majorColleges.get(id));
                     values.put("aggregateCollegeId", aggregateColleges.get(id));
                     return entity(Major.class, values);

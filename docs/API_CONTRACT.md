@@ -76,8 +76,8 @@
 - `university_id`·`major_id`·`grade`는 **셋 다 넣거나 셋 다 비웁니다**(회원가입에서 학교 정보 없음을 고른 회원). 하나만 있으면 400. Java는 `major_id` 자리에 `college_id`를 줄 수 있습니다.
 - 셋 다 비어 있으면 결과 없이 `needs_school_info: true` → 화면은 "관심 분야·희망 직무를 골라 주세요" 안내(조건 선택 추천으로 유도).
 - `owned_jmcds`(선택, `user_certificates.jmcd`, 최대 613개, 넘으면 400): 보유 자격과 그 하위 등급은 결과에서 뺍니다.
-- **화면 표시**: `items` = 학과 연결 추천(`recommended`) 점수순 **최대 5개**(`result_limit`). 학과 연결이 5개보다 적으면 그 수만큼만 나옵니다.
-- **결과 0개 구분**: `needs_school_info: true` → 학교 정보 없음 안내 / `needs_school_info: false`이고 `items`가 빈 목록 → 학과 연결 없음 안내(관심 분야·희망 직무로 찾아보기). 두 경우 모두 화면은 조건 검색창을 펼칩니다.
+- **화면 표시**: `items` = `recommended`(단계순, 같은 단계는 점수순) 앞에서부터 **최대 5개**(`result_limit`). 전공 단계는 그대로 넣고, 그 뒤 단계는 같은 직무 분류(중분류)가 2개까지만 들어갑니다. 다른 분류 후보가 모자라면 남은 순서대로 채웁니다. 후보가 5개보다 적으면 그 수만큼만 나옵니다.
+- **결과 0개 구분**: `needs_school_info: true` → 학교 정보 없음 안내 / `needs_school_info: false`이고 `items`가 빈 목록 → 전공·학부·계열 어디에도 연결 자격이 없음 안내(관심 분야·희망 직무로 찾아보기). 두 경우 모두 화면은 조건 검색창을 펼칩니다.
 - `major_id`는 `options majors`의 `id`(전공 ID 또는 '(학부 전체)' 항목의 학부 ID). 같은 학교여야 함. `scope`가 `FACULTY`인 항목이면 `recommendation_scope = FACULTY`(소속 전공 합산, `faculty_share` 포함).
 - Java: `scope`가 `MAJOR`인 항목은 `major_id`, `FACULTY`인 항목은 `college_id`로 보냅니다(둘 중 하나, 회원정보 `users.major_id`·`users.college_id`와 같음). `college_id`가 오면 `recommendation_scope = FACULTY`. 학부 이름과 같은 학과 행은 `majors.aggregate_college_id`로 같은 학부를 찾으므로 결과는 Python과 같습니다.
 
@@ -103,18 +103,23 @@
   "exam_window_basis": "https://www.q-net.or.kr/crf006.do?id=crf00603&gSite=Q",
   "personal_eligibility_verified": false,
   "needs_school_info": false,
-  "items": [ ...recommended 앞 최대 5개... ],
+  "items": [ ...recommended 앞에서부터 같은 직무 분류 2개까지 최대 5개... ],
   "result_limit": 5
 }
 ```
 - `recommendation_scope`: `MAJOR`(전공 기준) | `FACULTY`(학부 이름 항목 선택 — 소속 전공 추천 합산) | `NONE`(학교 정보 없음).
-- `FACULTY`: `recommended[].basis = faculty_aggregate`, 각 항목에 `faculty_share {majors, of}`(학부 소속 전공 of개 중 majors개에 연결). 정렬: 점수 → 겹침 많은 순 → 소속 학과 중 가장 높은 연결 순위(`link_rank` 최소) → 종목코드.
-- **순위 점수**: 각 항목에 `score`(합계)와 `score_breakdown[] {factor, points, reason}`. 정렬은 `score` 내림차순. 점수표(`jeogyeokjeung/service.py`의 `SCORE`):
-  학과 연결(직접 +40 / 전공연관 +35 / 동계열 +30 / 학부 합산 40×겹침비율) ·
+- **추천 단계**: 전공 → 학부 → 계열 → 같은 직무 분류 순으로 후보를 모읍니다. 앞 단계에 나온 자격은 뒤 단계에 다시 넣지 않습니다.
+  - 전공: 학과 자체 연결 `existing_direct_links` · `recommended`. 학부 이름 항목을 고른 `FACULTY`는 소속 학과 연결 합산 `faculty_aggregate`(각 항목에 `faculty_share {majors, of}`, 학부 소속 전공 of개 중 majors개에 연결. 겹침 많은 순 → 소속 학과 중 가장 높은 연결 순위 → 종목코드 순으로 넣음).
+  - 학부(`MAJOR`만): `faculty_majors` = 같은 학부 다른 학과 중 1/5 이상이 가진 학과 자체 연결.
+  - 계열: `same_subfield`(같은 소계열 학과 절반 이상이 가진 동계열 공통 자격) → `related_majors`(학과·학부 이름에 같은 계열 단어(`FIELD_KEYWORDS`, 예: AI·컴퓨터·상담)가 들어간 다른 학과 중 1/5 이상이 가진 학과 자체 연결).
+  - 같은 직무 분류: `same_job_category` = 앞 후보와 직무 분류(중분류)가 같은 다른 자격. 분류 안은 최근 연도 1차 응시자 많은 순 → 종목코드 순.
+  - 학과 계열: 학과·학부 이름에 들어간 계열 단어들로 대학알리미 대계열(인문사회·자연과학·공학·의약·예체능)을 정합니다(여러 개면 합침, 더 긴 단어에 포함된 단어는 안 씀. 예: 지리교육과 → 인문사회, 컴퓨터교육과 → 인문사회·공학, 항공서비스학과 → 인문사회). `same_subfield`·`related_majors`·`same_job_category`는 그 계열에 맞는 Q-Net 직무분야(대분류, `GROUP_FIELDS`)만 넣고, 계열에 맞지 않는 전공·학부 연결은 맨 뒤 단계로 보내 계열에 맞는 후보를 다 쓴 다음에만 채웁니다. 계열 단어가 없는 학과는 거르지 않습니다.
+- **순위 점수**: 각 항목에 `score`(합계)와 `score_breakdown[] {factor, points, reason}`. `recommended` 정렬은 단계 → `score` 내림차순 → 후보에 들어온 순서. 점수표(`jeogyeokjeung/service.py`의 `SCORE`):
+  연결 근거(직접 +40 / 전공연관 +35 / 학부 합산 40×겹침비율 / 같은 학부 학과 25×비율 / 같은 계열 학과 15×비율 / 동계열 +10 / 같은 직무 분류 +3, 비율은 reason에 %로 표시) ·
   응시 시점(지금 가능·제한 없음 +20 / 다음 학년부터 +10 / 그 뒤 +5 / 개별 확인 +5 / 졸업·경력 후 0) ·
   `today` 이후 2026 남은 시험 회차 +10 · 지금 학년에 딸 수 있는 시작 등급 +5 (4년제: 1·2학년 기능사, 3학년 산업기사, 4학년·졸업 기사 / 전문대: 1학년 기능사, 2학년↑ 산업기사) · 재학생의 기술사·기능장 −20.
   `today`(YYYY-MM-DD)를 안 주면 서버 날짜. 응답 `score_basis_date`에 기준일.
-- `recommended`: 학과에 연결된 자격증. `basis` = `existing_direct_links`(기존 직접연결) | `recommended`(전공연관 추천) | `same_subfield`(같은 소계열 학과 절반 이상이 가진 동계열 공통 자격). 점수 순, 같으면 연결 순위 순. 보유 자격증은 빠짐.
+- `recommended`: 추천 후보 전체. `basis`는 위 추천 단계의 근거. 보유 자격증과 그 하위 등급은 빠짐.
 - `exam_window.status`: `NO_RESTRICTION`(제한 없음) · `NOW`(지금 응시 가능 학년) · `FROM_GRADE`(`from_grade`학년부터) · `AFTER_GRADUATION_EXPERIENCE`(졸업·경력 후) · `CHECK_QUALIFICATION`(국가전문자격 등 개별 확인).
 - `exam_window.related_major_required`: 산업기사·기사·기술사·기능장은 기본 true. 단 Q-Net 시험정보 관련학과가 '모든 학과 응시가능'인 6종목(정보처리기사·정보처리산업기사·사무자동화산업기사·컴퓨터시스템기사·정보관리기술사·컴퓨터시스템응용기술사)은 false.
 - `exam_window.via_owned_qualification`(있을 때만): 보유 자격만으로 바로 응시 가능할 때 그 보유 종목코드. 산업기사 = 같은 직무분야 다른 종목 산업기사 등급 이상 보유, 기사 = 기사 등급 이상, 기술사 = 다른 기술사(Q-Net 응시자격별 안내). '동일 및 유사 직무분야' = 직무분야(대분류) 같음 + 국가기술자격법 시행규칙 [별표 11의2] 유사 직무분야(2026-12-31까지 시행본). 예: 전기기사 보유 → 소방설비산업기사(전기분야) 바로 응시, 정보기술(211) 종목은 모든 직무분야 보유 자격 인정.

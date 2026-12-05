@@ -60,6 +60,11 @@ public class UniversityCatalog {
         return id == null ? null : data.get().majors().get(id);
     }
 
+    /** 전체 전공 */
+    public Collection<Major> majors() {
+        return data.get().majors().values();
+    }
+
     /** 그 대학의 전공 전체 */
     public List<Major> majorsOfUniversity(Long universityId) {
         return data.get().majorsByUniversity().getOrDefault(universityId, List.of());
