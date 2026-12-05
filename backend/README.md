@@ -273,7 +273,7 @@
 ├─ 📁 controller/  📄 AiPlannerController.java      POST /api/v1/ai-planner
 ├─ 📁 service/
 │  ├─ 📄 AiPlannerService.java            진입 검사·Qwen 초안 요청·저장(그 자격증 일정 전체 교체), 과목 최대 5개
-│  ├─ 📄 QwenClient.java                  Qwen2.5(Ollama) 호출·프롬프트 (과목 초안: 제목·일수·주제)
+│  ├─ 📄 QwenClient.java                  Qwen2.5(Ollama) 호출·프롬프트 (과목 초안: 제목·일수·주제, 같은 설문이면 같은 결과가 나오게 프롬프트로 seed 고정)
 │  ├─ 📄 DailyPointPlanner.java           과목 기간을 공부하는 날 기준으로 나눠 날짜 배정, 날마다 주제·복습 (공부하지 않는 날은 휴식 표시)
 │  └─ 📄 AiPlanValidator.java             설문 검사·AI 초안 다듬기(과목 최대 5개)·서버 플랜 검증(기간·연속성)
 └─ 📁 dto/
@@ -406,7 +406,8 @@
 │  ├─ 📄 AiPlannerServiceTest.java         생성·저장, AI 실패 시 저장 안 함, 중복 요청 429
 │  ├─ 📄 AiPlanValidatorTest.java          설문 날짜·요일, 초안 다듬기(최대 5과목), 플랜 연속성
 │  ├─ 📄 DailyPointPlannerTest.java        공부하는 날 기준 기간 배분·휴식·복습 반복
-│  └─ 📄 QwenClientTest.java               응답 JSON 읽기·프롬프트
+│  ├─ 📄 QwenClientTest.java               응답 JSON 읽기·프롬프트·seed
+│  └─ 📄 QwenConsistencyManualTest.java    같은 설문으로 여러 번 생성해 결과 비교 (실제 AI 호출, AI_MANUAL=true일 때만 실행)
 └─ 📁 (각 패키지)/                          담당자가 같은 구조로 추가 (예: planner/ScheduleLimitValidatorTest.java)
 ```
 
