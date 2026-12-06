@@ -2,9 +2,10 @@ import { useState } from 'react';
 import PopupModal from '@/components/common/PopupModal';
 import '@/styles/favorite-button.css';
 
+// 다른 확인 팝업과 같은 작은 팝업(아이콘 없음)
 const NOTICES = {
-  added: { icon: 'check', title: '찜하기 완료', message: '마이페이지 관심 자격증에 담았습니다.' },
-  removed: { icon: null, title: '찜하기 취소', message: '관심 자격증에서 삭제했습니다.' },
+  added: { title: '찜하기 완료', message: '마이페이지 관심 자격증에 담았습니다.' },
+  removed: { title: '찜하기 취소', message: '관심 자격증에서 삭제했습니다.' },
 };
 
 // 찜하기 버튼: 글자 + 조준경 안의 하트. 찜하면 가운데 하트만 빨갛게 채워짐
@@ -42,6 +43,7 @@ export default function FavoriteButton({ favorited, onClick }) {
       </button>
       {notice && (
         <PopupModal
+          icon={null}
           {...NOTICES[notice]}
           onClose={close}
           buttons={[{ text: '확인', variant: 'primary', onClick: close }]}
