@@ -18,7 +18,7 @@ import { CheckIcon, DeleteIcon, EditIcon } from '@/pages/Planner/components/Plan
 import useLeaveGuard from '@/pages/Planner/leaveGuardContext';
 import { MAX_PERSONAL_LANES, maxOverlap } from '@/pages/Planner/personalLanes';
 import { PLANNER_COLORS } from '@/pages/Planner/plannerColors';
-import { addDays, diffDays, monthDay } from '@/pages/Planner/plannerDate';
+import { addDays, monthDay } from '@/pages/Planner/plannerDate';
 
 const COLORS = PLANNER_COLORS;
 /** 당일 일정은 일정바 이름을 받지 않고 이 이름으로 저장 (타임라인에서 한 줄로 모임) */
@@ -27,6 +27,8 @@ const SINGLE_DAY_TITLE = '당일 일정';
 const MAX_TITLE = 30;
 const MAX_MILESTONE = 50;
 const MAX_SUBJECTS = 5;
+/** 세부 일정은 하루에 이만큼까지 (기간 전체가 아니라 날짜마다 따로 센다) */
+const MAX_MILESTONES_PER_DAY = 3;
 /** 개인 일정 이름 최대 길이 (서버와 같음) */
 const MAX_NAME = 20;
 
@@ -90,6 +92,27 @@ const outsideMilestones = (card) =>
     ? []
     : card.milestones.filter((ms) => ms.date && (ms.date < card.start || ms.date > card.end));
 
+/** 날짜별 세부 일정 개수 (당일 일정은 모두 그 날짜로 센다) */
+const countByDate = (card) => {
+  const counts = new Map();
+  for (const ms of card.milestones) {
+    const date = card.single ? card.start : ms.date;
+    if (date) counts.set(date, (counts.get(date) ?? 0) + 1);
+  }
+  return counts;
+};
+
+/** 세부 일정을 더 넣을 수 있는 첫 날짜 (기간 안에서 하루 한도가 남은 날), 없으면 null */
+const firstOpenDate = (card) => {
+  const end = card.single ? card.start : card.end;
+  if (!card.start || !end) return null;
+  const counts = countByDate(card);
+  for (let date = card.start; date <= end; date = addDays(date, 1)) {
+    if ((counts.get(date) ?? 0) < MAX_MILESTONES_PER_DAY) return date;
+  }
+  return null;
+};
+
 /**
  * 같은 자격증 안에서 기간이 겹치는 일정바 찾기 (당일 일정 포함). 다른 자격증끼리는 겹쳐도 된다
  * 겹치면 안내 문구, 없으면 null (개인 일정은 겹쳐도 되고 tooManyOverlaps로 층 수만 본다)
@@ -120,7 +143,7 @@ function tooManyOverlaps(cards) {
 }
 
 /** 입력 검사: 문제가 있으면 안내 문구, 없으면 null */
-function validate(cards, personal, originalSubjectCount) {
+function validate(cards, personal, originalSubjectCount, originalDayCounts) {
   const subjects = new Set(cards.map((card) => barValues(card).title));
   // 과목이 늘어날 때만 막는다 (예전 데이터로 이미 5개를 넘었어도 고치기·지우기는 되게)
   if (!personal && subjects.size > MAX_SUBJECTS && subjects.size > originalSubjectCount) {
@@ -135,9 +158,6 @@ function validate(cards, personal, originalSubjectCount) {
     if (!start || !end) return `${name}의 ${single ? '날짜' : '시작일과 종료일'}을 선택해 주세요.`;
     if (end < start) return `${name}의 종료일이 시작일보다 빠릅니다.`;
     if (single && card.milestones.length === 0) return '당일 일정에 할 일을 하나 이상 적어 주세요.';
-    if (card.milestones.length + card.restCount > diffDays(start, end) + 1 && !single) {
-      return `${name}의 세부 일정은 기간 일수(${diffDays(start, end) + 1}일)까지만 만들 수 있습니다.`;
-    }
     for (const milestone of card.milestones) {
       const date = single ? start : milestone.date;
       if (!milestone.content.trim()) return `${name}의 비어 있는 세부 일정을 채우거나 지워 주세요.`;
@@ -146,6 +166,13 @@ function validate(cards, personal, originalSubjectCount) {
       }
       if (!date) return `${name}의 세부 일정 날짜를 선택해 주세요.`;
       if (date < start || date > end) return `${name}의 세부 일정 날짜가 기간 밖입니다.`;
+    }
+    // 하루 한도는 그날 개수가 늘어날 때만 막는다 (예전 규칙으로 이미 넘었어도 고치기·지우기는 되게)
+    for (const [date, count] of countByDate(card)) {
+      const before = originalDayCounts.get(`${card.id}|${date}`) ?? 0;
+      if (count > MAX_MILESTONES_PER_DAY && count > before) {
+        return `${name}의 ${monthDay(date)} 세부 일정은 하루 ${MAX_MILESTONES_PER_DAY}개까지 만들 수 있습니다.`;
+      }
     }
   }
   return personal ? tooManyOverlaps(cards) : findOverlap(cards);
@@ -263,9 +290,13 @@ export default function ScheduleModal({
       const start = lastEnd ? addDays(lastEnd, 1) : '';
       return [...list, { ...emptyCard(), start, end: start }];
     });
+  // 새 세부 일정은 하루 한도가 남은 첫 날짜로 넣는다
   const addMilestone = (card) =>
     changeCard(card.key, {
-      milestones: [...card.milestones, { key: newKey(), id: null, date: card.start, content: '' }],
+      milestones: [
+        ...card.milestones,
+        { key: newKey(), id: null, date: firstOpenDate(card) ?? card.start, content: '' },
+      ],
     });
   const removeMilestone = (card, msKey) =>
     changeCard(card.key, { milestones: card.milestones.filter((ms) => ms.key !== msKey) });
@@ -295,7 +326,15 @@ export default function ScheduleModal({
       return outside.length ? { ...card, milestones: card.milestones.filter((ms) => !outside.includes(ms)) } : card;
     });
     const trimCount = list.reduce((sum, card) => sum + outsideMilestones(card).length, 0);
-    const error = nameError || addError || validate(trimmed, personal, originalSubjectCount);
+    const originalDayCounts = new Map();
+    for (const bar of bars) {
+      for (const ms of bar.milestones) {
+        if (ms.is_rest) continue;
+        const key = `${bar.id}|${ms.point_date}`;
+        originalDayCounts.set(key, (originalDayCounts.get(key) ?? 0) + 1);
+      }
+    }
+    const error = nameError || addError || validate(trimmed, personal, originalSubjectCount, originalDayCounts);
     if (error) {
       setMessage(error);
       return;
@@ -646,8 +685,14 @@ export default function ScheduleModal({
                   <button
                     type="button"
                     className="schedule-card__add-milestone"
-                    disabled={!card.start || (!card.single && !card.end)}
-                    title={!card.start || (!card.single && !card.end) ? '날짜를 먼저 선택해 주세요' : undefined}
+                    disabled={!card.start || (!card.single && !card.end) || !firstOpenDate(card)}
+                    title={
+                      !card.start || (!card.single && !card.end)
+                        ? '날짜를 먼저 선택해 주세요'
+                        : !firstOpenDate(card)
+                          ? `모든 날짜에 세부 일정이 ${MAX_MILESTONES_PER_DAY}개씩 있어요`
+                          : undefined
+                    }
                     onClick={() => addMilestone(card)}
                   >
                     + 세부 일정 추가
