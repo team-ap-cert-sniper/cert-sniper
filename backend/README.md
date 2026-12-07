@@ -158,11 +158,12 @@
 ├─ 📁 controller/
 │  └─ 📄 RecommendationController.java    POST /api/v1/recommendations(전공 맞춤) · /recommendations/conditions(조건 선택)
 ├─ 📁 service/
-│  ├─ 📄 RecommendationService.java       전공 맞춤 추천(대학교·전공·학년)·최대 5개, 0개면 needs_school_info로 안내 구분  CF-01-05
+│  ├─ 📄 RecommendationService.java       전공 맞춤 추천(대학교·전공·학년): 전공 → 학부 → 계열 → 같은 직무 분류 단계순·최대 5개, 0개면 needs_school_info로 안내 구분  CF-01-05
 │  ├─ 📄 ConditionRecommendationService.java 조건 선택 추천(학교·전공·학년 제외)        CF-01-09
 │  ├─ 📄 ExamWindowRules.java             응시 시점 판정·학년 시작 등급·하위 등급 (etl eligibility.py와 같은 규칙)  CF-01-04
 │  ├─ 📄 RecommendationCards.java         카드 정보 (한 줄 소개·최근 합격률·다음 접수·시험일·찜)  CF-01-10
-│  └─ 📄 MajorLinkCatalog.java            학과-자격증 연결 (처음 조회할 때 한 번만 읽음)
+│  ├─ 📄 MajorLinkCatalog.java            학과-자격증 연결 (처음 조회할 때 한 번만 읽음)
+│  └─ 📄 RelatedMajorCatalog.java         학부·계열 단계 후보(같은 학부 학과·같은 계열 학과)·학과 계열에 맞는 직무분야 판정  CF-01-03
 ├─ 📁 repository/
 │  └─ 📄 MajorQualificationLinkRepository.java
 ├─ 📁 entity/
@@ -374,16 +375,21 @@
 ├─ 📁 auth/  [유다연]
 │  └─ 📄 PasswordServiceTest.java          비밀번호 변경 규칙·현재 비밀번호 확인·같은 비밀번호 거절·변경 후 모든 기기 로그아웃
 ├─ 📁 global/security/  [이은아]
-│  └─ 📄 LoginUserCacheTest.java           회원 상태 한 번만 조회·변경 시 다시 조회·정지 기간
+│  ├─ 📄 LoginUserCacheTest.java           회원 상태 한 번만 조회·변경 시 다시 조회·정지 기간
+│  └─ 📄 TokenRevocationStoreTest.java     끊은 로그인의 Access Token 차단·재사용된 Refresh Token 감지
 ├─ 📁 global/util/  [이은아]
 │  └─ 📄 PercentUtilsTest.java             비율 반올림
-├─ 📁 qualification/dto/  [이은아]
-│  └─ 📄 PassRateResponseTest.java         상세 합격률·응시율 계산
+├─ 📁 qualification/  [이은아]
+│  ├─ 📄 dto/PassRateResponseTest.java     상세 합격률·응시율 계산
+│  └─ 📄 service/QualificationServiceTest.java  etl 기준 사례와 일정·합격률·트렌드 비교
+├─ 📁 examschedule/dto/  [이은아]
+│  └─ 📄 ExamScheduleResponseTest.java     etl 기준 사례와 일정 상태 비교
 ├─ 📁 recommendation/service/  [이은아]
+│  ├─ 📄 ConditionRecommendationServiceTest.java  조건 선택 추천 기준 사례 77개 (후보 수·종목·점수·순서)
 │  ├─ 📄 EtlData.java                      etl CSV를 읽는 테스트 데이터
 │  ├─ 📄 ExamWindowRulesTest.java          학년·보유 자격별 응시 시점
 │  ├─ 📄 RecommendationCardsTest.java      추천 카드 합격률
-│  └─ 📄 RecommendationServiceTest.java    기준 사례 30개·보유 자격·학부 합산
+│  └─ 📄 RecommendationServiceTest.java    기준 사례 30개·보유 자격·학부 합산·계열 단계·계열에 맞지 않는 연결 뒤로
 ├─ 📁 user/  [최기완]
 │  ├─ 📄 UserServiceTest.java              정지 자동 해제·정지 검증·닉네임 중복
 │  └─ 📄 WithdrawalServiceTest.java        탈퇴 신청(비밀번호·대기·토큰 폐기)·중복·철회·유예 끝난 계정 정리

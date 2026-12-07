@@ -141,9 +141,9 @@
 │     ├─ 📄 PassStoryPreview.jsx          합격수기 최신순 3개 미리보기                      CF-01-12
 │     └─ 📄 ScoreReason.jsx               추천 근거·항목별 점수                            CF-01-08
 ├─ 📁 QualificationDetail/ [이은아]        VIEW-06  /qualifications · /qualifications/:jmcd
-│  ├─ 📄 QualificationDetailPage.jsx      검색 첫 화면 / 선택 자격증 상세                  CF-02-01~06·08~10
+│  ├─ 📄 QualificationDetailPage.jsx      검색 첫 화면(헤더로 들어올 때마다 탐색 초기화) / 선택 자격증 상세  CF-02-01~06·08~10
 │  └─ 📁 components/
-│     ├─ 📄 QualificationSearchModal.jsx  종목명 검색 팝업·자격구분·등급 필터·더 보기         CF-02-09
+│     ├─ 📄 QualificationSearchModal.jsx  종목명 검색 팝업(입력을 멈추면 자동 검색)·자격구분·등급 필터·더 보기  CF-02-09
 │     ├─ 📄 QualificationBrowser.jsx      자격구분 → 직무분야 → 분류 → 종목 탐색 (없는 값은 기타)  CF-02-09
 │     ├─ 📄 QualificationInfo.jsx         기본정보·자격증 소개(한 줄 소개·개요·수행직무)·시험과목  CF-02-01~02
 │     ├─ 📄 EligibilityInfo.jsx           수수료·응시자격 요약·조건 목록                    CF-02-03
@@ -302,7 +302,7 @@
 | VIEW-05 | 학교 정보 없는 회원 진입 | 같은 화면, 관심 분야·희망 직무 선택 안내 + 조건 검색창 펼침 | CF-01-05 |
 | VIEW-05 | 전공 맞춤 결과 0개 (학과 연결 자격 없음) | 같은 화면, 관심 분야·희망 직무로 찾아보기 안내 + 조건 검색창 펼침 | CF-01-05 |
 | VIEW-05 | 조건 선택 결과 0개 | 같은 화면, 조건 변경 안내 (고른 조건 유지) | CF-01-05, CF-01-09 |
-| VIEW-06 | 검색하기 → 결과 팝업에서 선택 · 탐색 목록 종목 선택 | 같은 화면 아래 상세 (`/qualifications/:jmcd`) | CF-02-09 |
+| VIEW-06 | 검색창 → 종목 검색 팝업에서 선택 · 탐색 목록 종목 선택 | 같은 화면 아래 상세 (`/qualifications/:jmcd`) | CF-02-09 |
 | VIEW-06 | Q-Net 응시자격 자가진단 확인 | Q-Net (새 창) | CF-02-03 |
 | VIEW-07 | 목표 자격증 추가 (드롭다운 · 타임라인 빈 줄 +) · 자격증 줄 연필 · 개인 일정 연필 | 같은 화면 팝업 (메모는 팝업 없이 화면에서 바로 수정) | CF-04-01·07·09·10·14·17·18 |
 | VIEW-07 | 목표 자격증 휴지통 (드롭다운 · 자격증 줄) | 확인 팝업 → 일정·메모 같이 삭제 | CF-04-11 |
