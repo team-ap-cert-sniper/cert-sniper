@@ -97,11 +97,11 @@ class RecommendationServiceTest {
                 recommend(new RecommendationRequest(UNIVERSITY, MAJOR, "4", List.of("1320")));
 
         assertThat(rows(response)).containsExactly(
-                List.of("6892", "faculty_majors", "NO_RESTRICTION", 36),
-                List.of("9545", "faculty_majors", "NO_RESTRICTION", 26),
                 List.of("6921", "same_job_category", "NO_RESTRICTION", 33),
+                List.of("6892", "same_job_category", "NO_RESTRICTION", 33),
                 List.of("1998", "same_job_category", "NOW", 28),
-                List.of("2193", "same_job_category", "NOW", 23));
+                List.of("2193", "same_job_category", "NOW", 23),
+                List.of("9545", "same_job_category", "NO_RESTRICTION", 23));
         assertThat(response.ownedExcludedCount()).isEqualTo(2);
     }
 
@@ -112,10 +112,10 @@ class RecommendationServiceTest {
 
         assertThat(rows(response)).containsExactly(
                 List.of("1320", "recommended", "FROM_GRADE", 40),
-                List.of("6892", "faculty_majors", "NO_RESTRICTION", 41),
-                List.of("9545", "faculty_majors", "NO_RESTRICTION", 26),
                 List.of("6921", "same_job_category", "NO_RESTRICTION", 38),
-                List.of("2193", "same_job_category", "NOW", 23));
+                List.of("6892", "same_job_category", "NO_RESTRICTION", 38),
+                List.of("2193", "same_job_category", "NOW", 23),
+                List.of("9545", "same_job_category", "NO_RESTRICTION", 23));
         assertThat(response.ownedExcludedCount()).isEqualTo(1);
     }
 
@@ -160,7 +160,7 @@ class RecommendationServiceTest {
                 List.of("9521", "faculty_aggregate", "NO_RESTRICTION", 30),
                 List.of("1320", "faculty_aggregate", "FROM_GRADE", 25),
                 List.of("6921", "same_job_category", "NO_RESTRICTION", 38),
-                List.of("9536", "same_job_category", "NO_RESTRICTION", 23));
+                List.of("6892", "same_job_category", "NO_RESTRICTION", 38));
         assertThat(response.items()).extracting(i -> i.facultyShare() == null ? null : i.facultyShare().majors())
                 .containsExactly(2, 1, 2, null, null);
     }
@@ -201,7 +201,8 @@ class RecommendationServiceTest {
     void 사범_계열_학과는_인문사회계열이라_건설_자격을_계열_단계에_넣지_않는다() {
         assertThat(RelatedMajorCatalog.groups("지리교육과")).containsExactly("인문사회계열");
         assertThat(RelatedMajorCatalog.groups("빅데이터전공")).containsExactlyInAnyOrder("공학계열", "자연과학계열");
-        assertThat(RelatedMajorCatalog.groups("관현악과")).isEmpty();
+        assertThat(RelatedMajorCatalog.groups("관현악과")).containsExactly("예체능계열");
+        assertThat(RelatedMajorCatalog.groups("자유전공학부")).isEmpty();
         assertThat(RelatedMajorCatalog.fits(DATA.qualifications.get("1380"), Set.of("인문사회계열"))).isFalse();
         assertThat(RelatedMajorCatalog.fits(DATA.qualifications.get("1380"), Set.of())).isTrue();
     }

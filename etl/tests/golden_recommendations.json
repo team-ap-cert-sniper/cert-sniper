@@ -1,5 +1,5 @@
 {
- "note": "학부·전문대 21,730개 학과(동명 코드 합침). v1 RecommendationProfileService와 26,083개 원 코드 전수 비교: 26,053 동일, 30 합친 학과 합집합(누락 0) 확인 후 고정(2026-11-11). 2026-11-11 동계열 묶음(same_subfield) 반영으로 재고정. 2026-11-11 추천 순위 점수(score, 기준일 today) 반영으로 재고정. / 2026-11-11 5번: 국가전문 응시자격 제한없음 판정·직무분야 보완 반영 재고정 / 2026-11-19 전공 맞춤 추천은 학교·학과·학년만 사용(희망직무·관심분야 점수와 관심 후보 제거)으로 재고정 / 2026-12-05 전공 → 학부 → 계열 → 같은 직무 분류 단계 추천과 직무 분류 2개 제한(전공 단계 제외), 학과 계열(대학알리미 대계열)에 맞는 직무분야만 동계열 공통·계열·보충 단계에 넣고 계열에 맞지 않는 전공·학부 연결은 맨 뒤로 보내는 규칙 반영으로 재생성. 화면에 나오는 items(최대 5개, 단계순)를 기준으로 비교",
+ "note": "학부·전문대 21,730개 학과(동명 코드 합침). v1 RecommendationProfileService와 26,083개 원 코드 전수 비교: 26,053 동일, 30 합친 학과 합집합(누락 0) 확인 후 고정(2026-11-11). 2026-11-11 동계열 묶음(same_subfield) 반영으로 재고정. 2026-11-11 추천 순위 점수(score, 기준일 today) 반영으로 재고정. / 2026-11-11 5번: 국가전문 응시자격 제한없음 판정·직무분야 보완 반영 재고정 / 2026-11-19 전공 맞춤 추천은 학교·학과·학년만 사용(희망직무·관심분야 점수와 관심 후보 제거)으로 재고정 / 2026-12-05 전공 → 학부 → 계열 → 같은 직무 분류 단계 추천과 직무 분류 2개 제한(전공 단계 제외), 학과 계열(대학알리미 대계열)에 맞는 직무분야만 동계열 공통·계열·보충 단계에 넣고 계열에 맞지 않는 전공·학부 연결은 맨 뒤로 보내는 규칙 반영으로 재생성. 화면에 나오는 items(최대 5개, 단계순)를 기준으로 비교 / 학부 단계는 같은 학부 학과 절반 이상, 계열 단계는 40% 이상이 연결한 자격만 후보로 하고, 같은 직무 분류는 전공 단계 자격의 분류에서만 열며 전공과 같은 분류는 개수 제한에서 빼고, 학과 계열 단어 보강·학과 이름에 단어가 없으면 학부 이름으로 계열을 정하는 규칙 반영으로 재생성",
  "cases": [
   {
    "profile": {
@@ -159,12 +159,6 @@
      55
     ],
     [
-     "9545",
-     "related_majors",
-     "NO_RESTRICTION",
-     26
-    ],
-    [
      "6921",
      "same_job_category",
      "NO_RESTRICTION",
@@ -175,6 +169,12 @@
      "same_job_category",
      "NO_RESTRICTION",
      33
+    ],
+    [
+     "1998",
+     "same_job_category",
+     "NOW",
+     28
     ]
    ]
   },
@@ -237,19 +237,19 @@
      25
     ],
     [
-     "9661",
-     "same_job_category",
-     "NO_RESTRICTION",
-     33
-    ],
-    [
-     "9629",
-     "same_job_category",
-     "NO_RESTRICTION",
-     33
-    ],
-    [
      "9536",
+     "same_job_category",
+     "NO_RESTRICTION",
+     23
+    ],
+    [
+     "9538",
+     "same_job_category",
+     "NO_RESTRICTION",
+     23
+    ],
+    [
+     "9503",
      "same_job_category",
      "NO_RESTRICTION",
      23
@@ -270,12 +270,6 @@
      55
     ],
     [
-     "9738",
-     "related_majors",
-     "CHECK_QUALIFICATION",
-     9
-    ],
-    [
      "9751",
      "same_job_category",
      "CHECK_QUALIFICATION",
@@ -289,6 +283,12 @@
     ],
     [
      "9753",
+     "same_job_category",
+     "CHECK_QUALIFICATION",
+     18
+    ],
+    [
+     "9754",
      "same_job_category",
      "CHECK_QUALIFICATION",
      18
@@ -309,12 +309,6 @@
      55
     ],
     [
-     "7796",
-     "related_majors",
-     "NO_RESTRICTION",
-     34
-    ],
-    [
      "9521",
      "same_subfield",
      "NO_RESTRICTION",
@@ -327,10 +321,16 @@
      33
     ],
     [
-     "7798",
+     "6892",
      "same_job_category",
      "NO_RESTRICTION",
      33
+    ],
+    [
+     "2193",
+     "same_job_category",
+     "NOW",
+     28
     ]
    ]
   },
@@ -354,19 +354,19 @@
      25
     ],
     [
-     "9661",
-     "same_job_category",
-     "NO_RESTRICTION",
-     33
-    ],
-    [
-     "9629",
-     "same_job_category",
-     "NO_RESTRICTION",
-     33
-    ],
-    [
      "9536",
+     "same_job_category",
+     "NO_RESTRICTION",
+     23
+    ],
+    [
+     "9538",
+     "same_job_category",
+     "NO_RESTRICTION",
+     23
+    ],
+    [
+     "9503",
      "same_job_category",
      "NO_RESTRICTION",
      23
@@ -389,12 +389,6 @@
    },
    "items": [
     [
-     "7796",
-     "related_majors",
-     "NO_RESTRICTION",
-     39
-    ],
-    [
      "9545",
      "related_majors",
      "NO_RESTRICTION",
@@ -413,10 +407,16 @@
      38
     ],
     [
-     "7798",
+     "0601",
      "same_job_category",
-     "NO_RESTRICTION",
-     38
+     "AFTER_GRADUATION_EXPERIENCE",
+     13
+    ],
+    [
+     "0622",
+     "same_job_category",
+     "AFTER_GRADUATION_EXPERIENCE",
+     13
     ]
    ]
   },
@@ -452,10 +452,10 @@
      15
     ],
     [
-     "1750",
-     "related_majors",
-     "FROM_GRADE",
-     9
+     "7072",
+     "same_job_category",
+     "NO_RESTRICTION",
+     38
     ]
    ]
   },
@@ -614,28 +614,28 @@
      55
     ],
     [
-     "7796",
-     "related_majors",
-     "NO_RESTRICTION",
-     39
-    ],
-    [
-     "9521",
-     "related_majors",
-     "NO_RESTRICTION",
-     24
-    ],
-    [
      "6921",
      "same_job_category",
      "NO_RESTRICTION",
      38
     ],
     [
-     "7798",
+     "6892",
      "same_job_category",
      "NO_RESTRICTION",
      38
+    ],
+    [
+     "2193",
+     "same_job_category",
+     "FROM_GRADE",
+     13
+    ],
+    [
+     "2290",
+     "same_job_category",
+     "FROM_GRADE",
+     13
     ]
    ]
   },
@@ -653,28 +653,28 @@
      50
     ],
     [
-     "9501",
-     "related_majors",
-     "NO_RESTRICTION",
-     33
-    ],
-    [
-     "9511",
-     "related_majors",
-     "NO_RESTRICTION",
-     25
-    ],
-    [
      "9521",
-     "related_majors",
+     "same_job_category",
      "NO_RESTRICTION",
-     25
+     23
     ],
     [
-     "9502",
-     "related_majors",
-     "CHECK_QUALIFICATION",
-     18
+     "9536",
+     "same_job_category",
+     "NO_RESTRICTION",
+     23
+    ],
+    [
+     "9538",
+     "same_job_category",
+     "NO_RESTRICTION",
+     23
+    ],
+    [
+     "9503",
+     "same_job_category",
+     "NO_RESTRICTION",
+     23
     ]
    ]
   },
@@ -704,16 +704,16 @@
      60
     ],
     [
-     "1114",
-     "related_majors",
-     "NOW",
-     29
+     "6335",
+     "same_job_category",
+     "NO_RESTRICTION",
+     33
     ],
     [
-     "1340",
-     "related_majors",
+     "1900",
+     "same_job_category",
      "NOW",
-     29
+     28
     ]
    ]
   },
@@ -723,38 +723,7 @@
     "major_id": "b101dc46db428f44",
     "grade": "GRADUATED"
    },
-   "items": [
-    [
-     "9663",
-     "related_majors",
-     "CHECK_QUALIFICATION",
-     20
-    ],
-    [
-     "9661",
-     "same_job_category",
-     "NO_RESTRICTION",
-     33
-    ],
-    [
-     "9629",
-     "same_job_category",
-     "NO_RESTRICTION",
-     33
-    ],
-    [
-     "9628",
-     "same_job_category",
-     "NO_RESTRICTION",
-     33
-    ],
-    [
-     "9633",
-     "same_job_category",
-     "NO_RESTRICTION",
-     33
-    ]
-   ]
+   "items": []
   },
   {
    "profile": {
@@ -856,12 +825,6 @@
      55
     ],
     [
-     "9511",
-     "faculty_majors",
-     "NO_RESTRICTION",
-     26
-    ],
-    [
      "9640",
      "same_subfield",
      "NO_RESTRICTION",
@@ -874,10 +837,16 @@
      30
     ],
     [
-     "6301",
+     "9536",
      "same_job_category",
      "NO_RESTRICTION",
-     33
+     23
+    ],
+    [
+     "9538",
+     "same_job_category",
+     "NO_RESTRICTION",
+     23
     ]
    ]
   },
@@ -901,30 +870,6 @@
      "recommended",
      "NO_RESTRICTION",
      55
-    ],
-    [
-     "9536",
-     "same_job_category",
-     "NO_RESTRICTION",
-     23
-    ],
-    [
-     "9538",
-     "same_job_category",
-     "NO_RESTRICTION",
-     23
-    ],
-    [
-     "9503",
-     "same_job_category",
-     "NO_RESTRICTION",
-     23
-    ],
-    [
-     "9701",
-     "same_job_category",
-     "NO_RESTRICTION",
-     23
     ]
    ]
   },
@@ -942,12 +887,6 @@
      55
     ],
     [
-     "9738",
-     "related_majors",
-     "CHECK_QUALIFICATION",
-     9
-    ],
-    [
      "9751",
      "same_job_category",
      "CHECK_QUALIFICATION",
@@ -961,6 +900,12 @@
     ],
     [
      "9753",
+     "same_job_category",
+     "CHECK_QUALIFICATION",
+     18
+    ],
+    [
+     "9754",
      "same_job_category",
      "CHECK_QUALIFICATION",
      18

@@ -52,11 +52,11 @@ class Service(unittest.TestCase):
     def test_example_profile(self):
         r = self.s.recommend(EXAMPLE)
         json.dumps(r, ensure_ascii=False)  # JSON 직렬화 가능
-        # 전공(정보처리기사) → 학부(첨단IT학부 다른 전공) → 같은 직무 분류 순.
+        # 전공(정보처리기사) → 학부(첨단IT학부 다른 전공 절반 이상) → 전공과 같은 직무 분류 순.
         # 전공 연결인 사회조사분석사2급(경영)은 학과 계열(공학·자연과학)에 맞지 않아 맨 뒤라 5개 안에 못 듦
         self.assertEqual([(x['jmcd'], x['basis']) for x in r['items']],
-                         [('1320', 'recommended'), ('2290', 'faculty_majors'), ('6892', 'faculty_majors'),
-                          ('9545', 'faculty_majors'), ('1998', 'same_job_category')])
+                         [('1320', 'recommended'), ('2290', 'faculty_majors'), ('1998', 'same_job_category'),
+                          ('6921', 'same_job_category'), ('2193', 'same_job_category')])
         self.assertEqual(r['items'][1]['score_breakdown'][0]['reason'], '같은 학부 학과 50%')
 
     def test_output_contract_keys(self):
@@ -131,7 +131,8 @@ class Service(unittest.TestCase):
         # 지리교육과는 사범(교육)이라 인문사회계열: 지리 학과에 붙은 측량·토목(건설)은 넣지 않는다
         self.assertEqual(self.s._groups('지리교육과'), {'인문사회계열'})
         self.assertEqual(self.s._groups('빅데이터전공'), {'공학계열', '자연과학계열'})
-        self.assertEqual(self.s._groups('관현악과'), set())
+        self.assertEqual(self.s._groups('관현악과'), {'예체능계열'})
+        self.assertEqual(self.s._groups('자유전공학부'), set())
         mid = next(m for m, row in self.s.db.majors.items()
                    if row['major_name'] == '지리교육과' and self.s.db.schools[row['school_id']]['school_name'] == '동국대학교')
         r = self.s.recommend({'university_id': self.s.db.majors[mid]['school_id'], 'major_id': mid, 'grade': '3'},
@@ -140,21 +141,52 @@ class Service(unittest.TestCase):
         self.assertTrue(all(self.s.db.qualifications[x['jmcd']]['obligfldcd'] != '14' for x in r['items']))
 
     def test_items_limit_same_job_category(self):
-        # 계열에 맞는 다른 분류 후보가 남아 있으면 같은 직무 분류는 2개까지.
-        # 전공 단계는 그대로 두고, 그 뒤 단계에서만 같은 분류를 더 넣지 않는다
+        # 전공 단계 자격과 다른 직무 분류는 뒤 단계에서 2개까지. 전공과 같은 분류는 제한 없이 넣는다
         from jeogyeokjeung.service import CATEGORY_LIMIT, OFF_GROUP_STAGE
         cat = lambda x: self.s.db.qualifications[x['jmcd']]['mdobligfldcd']
-        for m in list(self.s.db.majors.values())[:2000]:
-            r = self.s.recommend({'university_id': m['school_id'], 'major_id': m['major_id'], 'grade': '3'}, today='2026-11-11')
-            groups = self.s._groups(m['major_name'])
+        for mid, m in list(self.s.db.majors.items())[:2000]:
+            r = self.s.recommend({'university_id': m['school_id'], 'major_id': mid, 'grade': '3'}, today='2026-11-11')
+            groups = self.s._major_groups(mid)
             stage = lambda x: self.s._stage(x, groups)
+            major_cats = {cat(x) for x in r['recommended'] if stage(x) == 0}
             cats = [cat(x) for x in r['items']]
             others = {cat(x) for x in r['recommended'] if stage(x) < OFF_GROUP_STAGE} - set(cats)
             if others:
-                for c in set(cats) - {''}:
-                    major = sum(1 for x in r['items'] if cat(x) == c and stage(x) == 0)
+                for c in set(cats) - major_cats - {''}:
                     later = sum(1 for x in r['items'] if cat(x) == c and 0 < stage(x) < OFF_GROUP_STAGE)
-                    self.assertLessEqual(later, max(0, CATEGORY_LIMIT - major), m['major_name'])
+                    self.assertLessEqual(later, CATEGORY_LIMIT, m['major_name'])
+
+    def test_unrelated_faculty_links_stay_out(self):
+        # 백석대 핀테크전공(첨단IT학부): 학부의 다른 전공 한 곳에만 붙은 컴퓨터그래픽기능사·사회조사분석사2급과
+        # 그 분류에서 넓혀진 컬러리스트기사는 들어오지 않고, 전공과 같은 정보기술 분류로 채운다
+        for grade in ('1', '3', '4', 'GRADUATED'):
+            r = self.s.recommend({'university_id': '084d0e1ab9bcfde8', 'major_id': 'c9ca3cb194f296fc', 'grade': grade},
+                                 today='2026-12-08')
+            self.assertEqual(len(r['items']), 5)
+            self.assertEqual({self.s.db.qualifications[x['jmcd']]['mdobligfldnm'] for x in r['items']}, {'정보기술'}, grade)
+            self.assertTrue({'7796', '9521', '1982'}.isdisjoint(x['jmcd'] for x in r['recommended']), grade)
+
+    def test_major_group_falls_back_to_faculty(self):
+        # 학과 이름에 계열 단어가 없으면 소속 학부 이름으로 계열을 정한다
+        self.assertEqual(self.s._groups('AR·VR전공'), set())
+        self.assertEqual(self.s._major_groups('fdd7d0dd91d77896'), {'공학계열'})          # 백석대 첨단IT학부
+        self.assertEqual(self.s._major_groups('5ac7c879ad1bbfda'), {'공학계열'})          # 창원대 기계공학부 스마트제조융합전공
+
+    def test_field_keywords_do_not_match_inside_other_words(self):
+        self.assertEqual(self.s._keywords('자유전공학과(인문사회)'), ['인문'])            # 전공학의 '공학'은 계열 단어가 아님
+        self.assertEqual(self.s._keywords('경찰과학수사학과'), ['경찰', '과학수사'])
+        self.assertEqual(self.s._keywords('영어회화과'), ['영어회화'])
+        self.assertEqual(self.s._groups('간호학과'), {'의약계열'})
+        self.assertEqual(self.s._groups('핀테크전공'), {'공학계열', '인문사회계열'})
+
+    def test_shared_links_need_share(self):
+        # 학부 단계는 절반 이상, 계열 단계는 40% 이상이 연결한 자격만
+        members = sorted(self.s.db.faculty_members[self.s.faculty_of['c9ca3cb194f296fc']] - {'c9ca3cb194f296fc'})
+        for code, n in self.s._shared_links(members):
+            self.assertGreaterEqual(n * 2, len(members), code)
+        pool = sorted({m for k in self.s._keywords('정보보호학과') for m in self.s.keyword_majors[k]})
+        for code, ratio in self.s._field_candidates('정보보호학과', []):
+            self.assertGreaterEqual(round(ratio * len(pool)) * 5, len(pool) * 2, code)
 
     def test_off_group_links_go_last(self):
         # 빅데이터전공(공학·자연과학계열)에 직접 붙은 사회조사분석사2급(경영 분야)은 계열에 맞는 후보 뒤로

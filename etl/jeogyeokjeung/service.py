@@ -46,7 +46,8 @@ BASIS_LABEL = {'existing_direct_links': '학과 직접 연결', 'recommended': '
                'related_majors': '같은 계열 학과', 'same_job_category': '같은 직무 분류'}
 SHARE_BASES = ('faculty_aggregate', 'faculty_majors', 'related_majors')   # 연결된 학과 비율만큼 점수
 MAJOR_BASES = ('existing_direct_links', 'recommended')   # 학과 자체 연결(same_subfield 는 계열 단계)
-MIN_SHARE = 0.2                                   # 학부·계열 학과 중 이 비율 이상이 연결한 자격만 후보
+MIN_SHARE = (1, 2)                                # 학부 단계: 같은 학부 학과 중 절반 이상이 연결한 자격만 후보
+FIELD_MIN_SHARE = (2, 5)                          # 계열 단계: 이름 단어가 같은 학과 중 40% 이상이 연결한 자격만 후보
 CATEGORY_LIMIT = 2                                # 추천 결과에서 같은 직무 분류(중분류) 최대 개수
 # 추천 단계: 전공 → 학부 → 계열 → 같은 직무 분류(보충). 앞 단계부터 고르고 보여줌(같은 단계는 점수순)
 STAGE = {'existing_direct_links': 0, 'recommended': 0, 'faculty_aggregate': 0, 'faculty_majors': 1,
@@ -64,17 +65,38 @@ FIELD_KEYWORDS = {
     '고분자': (E,), '섬유': (E, N), '생명': (N,), '바이오': (N, E), '생물': (N,), '미생물': (N,), '식품': (N,),
     '영양': (N,), '조리': (N,), '외식': (N,), '제과': (N,), '농업': (N,), '원예': (N,), '산림': (N,), '조경': (E, N),
     '동물': (N,), '축산': (N,), '보건': (M,), '의료': (M,), '방사선': (M,), '물리치료': (M,), '재활': (M,),
-    '안경': (M,), '광학': (E,), '약학': (M,), '뷰티': (A, N), '미용': (A, N), '피부': (A, N), '헤어': (A, N), '메이크업': (A, N),
+    '안경': (M, E), '광학': (E,), '약학': (M,), '뷰티': (A, N), '미용': (A, N), '피부': (A, N), '헤어': (A, N), '메이크업': (A, N),
     '패션': (N, A), '의류': (N,), '디자인': (A,), '실내': (A, E), '인테리어': (A, E), '공간': (A, E), '미술': (A,), '공예': (A,), '사진': (A,), '영상': (A,),
     '방송': (H, A), '미디어': (H, A), '게임': (A, E), '애니메이션': (A,), '콘텐츠': (A,), '음향': (A,), '체육': (A,),
     '스포츠': (A,), '레저': (A,), '경호': (H,), '경찰': (H,), '소방': (E,), '안전': (E,), '법학': (H,), '행정': (H,),
     '세무': (H,), '회계': (H,), '금융': (H,), '경영': (H,), '경제': (H,), '무역': (H,), '통상': (H,), '물류': (H,),
     '유통': (H,), '마케팅': (H,), '관광': (H,), '호텔': (H,), '비서': (H,), '사회복지': (H,), '복지': (H,),
-    '아동': (H,), '유아': (H,), '청소년': (H,), '상담': (H,), '심리': (H,), '문헌정보': (H,), '문화재': (H,),
+    '아동': (H,), '유아': (H,), '청소년': (H,), '상담': (H,), '심리': (H,), '문헌정보': (H,), '문화재': (H, A),
     '한국어': (H,), '통계': (N, H), '지리': (H,), '지질': (N,), '기상': (N,), '전지': (E,),
+    '공학': (E,), '공과': (E,), 'ICT': (E,), '메카트로닉스': (E,), '모빌리티': (E,), '재료': (E,), '설비': (E,),
+    '자동화': (E,), '의공': (M, E), '제약': (M, E), '화장품': (N, E), '스마트팜': (N, E), '핀테크': (E, H),
+    '수학': (N,), '물리': (N, E), '천문': (N,), '자연과학': (N,), '기초과학': (N,), '식물': (N,),
+    '간호': (M,), '치위생': (M,), '치기공': (M,), '응급구조': (M,), '작업치료': (M,), '임상병리': (M,),
+    '언어치료': (M,), '의학': (M,), '의예': (M,), '치의': (M,), '한의': (M,), '수의': (M,),
+    '인문': (H,), '어문': (H,), '언어': (H,), '외국어': (H,), '영어': (H,), '영어회화': (H,), '영문': (H,), '영미': (H,),
+    '국어': (H,), '국문': (H,), '한문': (H,), '중어': (H,), '중문': (H,), '중국': (H,), '일어': (H,), '일문': (H,),
+    '일본': (H,), '독어': (H,), '독문': (H,), '불어': (H,), '불문': (H,), '프랑스': (H,), '노어': (H,), '러시아': (H,),
+    '스페인': (H,), '문예창작': (H,), '사학': (H, A), '역사': (H, A), '국사': (H, A), '철학': (H,), '정치': (H,),
+    '외교': (H,), '국제': (H,), '사회학': (H,), '사회과학': (H,), '인류': (H, A), '한국학': (H, A), '신학': (H,),
+    '기독교': (H,), '불교': (H,), '종교': (H,), '군사': (H,), '광고': (H,), '홍보': (H,), '언론': (H, A),
+    '소비자': (H,), '공공': (H,), '경상': (H,), '상경': (H,), '비즈니스': (H,),
+    '음악': (A,), '성악': (A,), '작곡': (A,), '피아노': (A,), '관현악': (A,), '기악': (A,), '국악': (A,),
+    '무용': (A,), '연극': (A,), '연기': (A,), '뮤지컬': (A,), '공연': (A,), '영화': (A,), '회화': (A,),
+    '조소': (A,), '서양화': (A,), '동양화': (A,), '한국화': (A,), '조형': (A,), '예술': (A,), '웹툰': (A,),
+    '태권도': (A,), '축구': (A,), '골프': (A,), '경기지도': (A,), '운동': (A,), 'K-POP': (A,),
+    '드론': (E,), '철도': (E,), '헬리콥터': (E,), '팩토리': (E, H), '제철': (E,), '사물인터넷': (E,), '정보과학': (E,),
+    '헬스케어': (M, E), '의과': (M,), '수리과학': (N,), '대기과학': (N,), '생활과학': (N,), '베이커리': (N,), '카페': (N,),
+    '사범': (H,), '법과': (H,), '법정': (H,), '안보': (H,), '국방': (H,), '독일': (H,), '미국': (H,), '유럽': (H,),
+    '아시아': (H,), '문화유산': (H, A), '창업': (H,), '컨설팅': (H,), '커뮤니케이션': (H, A),
+    '도예': (A,), '댄스': (A,), '무도': (A, H), '요가': (A,), '과학수사': (H,), '마사': (N,),
 }
-# 계열 단어와 글자가 겹치는 다른 단어(문화학과의 '화학', 공연영화학부의 '화학')
-NAME_WORDS = (*FIELD_KEYWORDS, '문화', '영화')
+# 계열 단어와 글자가 겹치는 다른 단어(문화학과의 '화학', 자유전공학과의 '공학')
+NAME_WORDS = (*FIELD_KEYWORDS, '문화', '전공')
 # 계열별로 계열·같은 직무 분류 단계에 넣는 Q-Net 직무분야(대분류). '' = 직무분야 없는 국가전문자격
 GROUP_FIELDS = {
     H: ('', '01', '02', '03', '04', '05', '07', '09', '10', '11', '12'),
@@ -138,22 +160,30 @@ class JeogyeokjeungService:
         """학과 계열: 이름에 들어간 계열 단어들의 계열을 합침. 단어가 없으면 빈 집합"""
         return {g for k in self._keywords(name) for g in FIELD_KEYWORDS[k]}
 
+    def _major_groups(self, major_id):
+        """학과 계열: 학과 이름에 계열 단어가 없으면 소속 학부 이름으로 정한다(핀테크전공 → 첨단IT학부 → 공학계열)"""
+        faculty = self.faculty_of.get(major_id)
+        groups = self._groups(self.db.majors[major_id]['major_name'])
+        if not groups and faculty:
+            groups = self._groups(self.db.faculties[faculty]['faculty_name'])
+        return groups
+
     def _fits(self, code, groups):
         """계열에 맞는 직무분야 자격인지 (계열을 모르면 모두 맞음)"""
         return not groups or any(self.db.qualifications[code]['obligfldcd'] in GROUP_FIELDS[g] for g in groups)
 
-    def _shared_links(self, majors):
-        """학과들의 학과 자체 연결을 모아 MIN_SHARE 이상 연결된 자격: (종목코드, 연결 학과 수) 많은 순 → 종목코드 순"""
+    def _shared_links(self, majors, share=MIN_SHARE):
+        """학과들의 학과 자체 연결을 모아 share(분자, 분모) 이상 연결된 자격: (종목코드, 연결 학과 수) 많은 순 → 종목코드 순"""
         counts = {}
         for mid in majors:
             for link in self._major_links(mid):
                 counts[link['jmcd']] = counts.get(link['jmcd'], 0) + 1
-        return sorted(((k, n) for k, n in counts.items() if n * 5 >= len(majors)), key=lambda t: (-t[1], t[0]))
+        return sorted(((k, n) for k, n in counts.items() if n * share[1] >= len(majors) * share[0]), key=lambda t: (-t[1], t[0]))
 
     def _field_candidates(self, name, exclude):
         """계열 단계: 이름 단어가 같은 학과(exclude 제외)의 공통 연결"""
         pool = sorted({mid for k in self._keywords(name) for mid in self.keyword_majors[k]} - set(exclude))
-        return [(code, n / len(pool)) for code, n in self._shared_links(pool)] if pool else []
+        return [(code, n / len(pool)) for code, n in self._shared_links(pool, FIELD_MIN_SHARE)] if pool else []
 
     def _job_category_candidates(self, codes, year):
         """후보 자격과 같은 직무 분류(중분류)의 다른 자격: 후보 순서대로 분류를 열고,
@@ -173,15 +203,18 @@ class JeogyeokjeungService:
 
     def _diverse(self, ranked, groups):
         """단계순(같은 단계는 점수순) 목록에서 RESULT_LIMIT개를 고름: 전공 단계는 그대로 넣고, 그 뒤 단계는
-        같은 직무 분류가 CATEGORY_LIMIT개까지. 모자라면 남은 계열 맞는 자격, 그다음 계열에 맞지 않는 자격 순으로 채움.
+        전공 단계 자격과 다른 직무 분류만 CATEGORY_LIMIT개까지(전공과 같은 분류는 제한 없음).
+        모자라면 남은 계열 맞는 자격, 그다음 계열에 맞지 않는 자격 순으로 채움.
         고른 결과도 단계순"""
         picked, rest, off, per = [], [], [], {}
+        major_categories = {self.db.qualifications[v['jmcd']]['mdobligfldcd'] for v in ranked if self._stage(v, groups) == 0}
         for v in ranked:
             stage = self._stage(v, groups)
             category = self.db.qualifications[v['jmcd']]['mdobligfldcd']
             if stage == OFF_GROUP_STAGE:
                 off.append(v)
-            elif len(picked) < RESULT_LIMIT and (stage == 0 or not category or per.get(category, 0) < CATEGORY_LIMIT):
+            elif len(picked) < RESULT_LIMIT and (stage == 0 or not category or category in major_categories
+                                                  or per.get(category, 0) < CATEGORY_LIMIT):
                 picked.append(v)
                 per[category] = per.get(category, 0) + 1
             else:
@@ -381,22 +414,26 @@ class JeogyeokjeungService:
                 candidates[code] = ('faculty_aggregate', share[code] / len(members))
             field_name, exclude = self.db.faculties[fac]['faculty_name'] if fac in self.faculty_items \
                 else self.db.majors[p['major_id']]['major_name'], members
+            groups = self._groups(field_name)
         else:                                      # 전공 기준
             scope = 'MAJOR'
             for link in self._major_links(p['major_id']):
                 candidates.setdefault(link['jmcd'], (link['basis'], 1.0))
+            field_name, exclude = self.db.majors[p['major_id']]['major_name'], [p['major_id']]
+            groups = self._major_groups(p['major_id'])
             members = sorted(self.db.faculty_members.get(self.faculty_of.get(p['major_id']), set()) - {p['major_id']})
             for code, n in self._shared_links(members) if members else []:
                 candidates.setdefault(code, ('faculty_majors', n / len(members)))
             for link in self.db.major_links.get(p['major_id'], []):
-                if link['basis'] == 'same_subfield' and self._fits(link['jmcd'], self._groups(self.db.majors[p['major_id']]['major_name'])):
+                if link['basis'] == 'same_subfield' and self._fits(link['jmcd'], groups):
                     candidates.setdefault(link['jmcd'], ('same_subfield', 1.0))
-            field_name, exclude = self.db.majors[p['major_id']]['major_name'], [p['major_id']]
-        groups = self._groups(field_name)        # 계열·같은 직무 분류 단계는 학과 계열에 맞는 직무분야만(동계열 공통도 같음)
+        # 계열·같은 직무 분류 단계는 학과 계열에 맞는 직무분야만(동계열 공통도 같음)
         for code, ratio in self._field_candidates(field_name, exclude):
             if self._fits(code, groups):
                 candidates.setdefault(code, ('related_majors', ratio))
-        for code in self._job_category_candidates(list(candidates), self._trend_year(current.isoformat())):
+        # 같은 직무 분류는 전공 단계 자격의 분류에서만 연다(전공 단계가 없으면 모든 후보의 분류)
+        major_stage = [k for k, (basis, _) in candidates.items() if STAGE[basis] == 0]
+        for code in self._job_category_candidates(major_stage or list(candidates), self._trend_year(current.isoformat())):
             if self._fits(code, groups):
                 candidates.setdefault(code, ('same_job_category', 1.0))
 

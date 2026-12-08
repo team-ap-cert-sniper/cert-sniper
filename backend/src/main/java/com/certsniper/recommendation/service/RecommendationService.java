@@ -41,6 +41,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -123,7 +124,8 @@ public class RecommendationService {
                 : universityCatalog.major(request.majorId()).getAggregateCollegeId();
         String fieldName = facultyId != null ? universityCatalog.college(facultyId).getName()
                 : universityCatalog.major(request.majorId()).getName();
-        Set<String> groups = RelatedMajorCatalog.groups(fieldName);
+        Set<String> groups = facultyId != null ? RelatedMajorCatalog.groups(fieldName)
+                : majorGroups(universityCatalog.major(request.majorId()));
         Map<String, Candidate> candidates = facultyId != null
                 ? facultyCandidates(universityCatalog.college(facultyId), groups, catalog)
                 : majorCandidates(universityCatalog.major(request.majorId()), groups, catalog);
@@ -216,6 +218,15 @@ public class RecommendationService {
         return result;
     }
 
+    /** 학과 계열: 학과 이름에 계열 단어가 없으면 소속 학부 이름으로 정한다(핀테크전공 → 첨단IT학부 → 공학계열) */
+    private Set<String> majorGroups(Major major) {
+        Set<String> groups = RelatedMajorCatalog.groups(major.getName());
+        if (groups.isEmpty() && major.getCollegeId() != null) {
+            return RelatedMajorCatalog.groups(universityCatalog.college(major.getCollegeId()).getName());
+        }
+        return groups;
+    }
+
     /** 계열: 이름 단어가 같은 학과의 공통 연결 중 학과 계열에 맞는 직무분야만 */
     private void fieldCandidates(Map<String, Candidate> result, String name, Collection<Long> exclude,
             Set<String> groups, Map<String, Qualification> catalog) {
@@ -228,11 +239,16 @@ public class RecommendationService {
 
     /**
      * 후보 자격과 같은 직무 분류의 다른 자격(학과 계열에 맞는 직무분야만): 후보 순서대로 분류를 열고,
-     * 분류 안은 최근 연도 1차 응시자 많은 순 → 종목코드 순
+     * 분류 안은 최근 연도 1차 응시자 많은 순 → 종목코드 순.
+     * 분류는 전공 단계 자격의 분류에서만 연다(전공 단계가 없으면 모든 후보의 분류)
      */
     private void jobCategoryCandidates(Map<String, Candidate> result, Set<String> groups,
             Map<String, Qualification> catalog) {
-        List<String> categories = result.keySet().stream()
+        List<String> majorStage = result.values().stream()
+                .filter(c -> STAGE.get(c.basis()) == 0)
+                .map(Candidate::jmcd)
+                .toList();
+        List<String> categories = (majorStage.isEmpty() ? List.copyOf(result.keySet()) : majorStage).stream()
                 .map(jmcd -> category(catalog.get(jmcd)))
                 .flatMap(Optional::stream)
                 .distinct()
@@ -260,7 +276,8 @@ public class RecommendationService {
     }
 
     /**
-     * 단계순 목록에서 RESULT_LIMIT개: 전공 단계는 그대로 넣고, 그 뒤 단계는 같은 직무 분류가 CATEGORY_LIMIT개까지.
+     * 단계순 목록에서 RESULT_LIMIT개: 전공 단계는 그대로 넣고, 그 뒤 단계는 전공 단계 자격과 다른 직무 분류만
+     * CATEGORY_LIMIT개까지(전공과 같은 분류는 제한 없음).
      * 모자라면 남은 계열 맞는 자격, 그다음 계열에 맞지 않는 자격 순으로 채움. 결과도 단계순
      */
     private static List<Scored> diverse(List<Scored> ranked) {
@@ -268,12 +285,17 @@ public class RecommendationService {
         List<Scored> rest = new ArrayList<>();
         List<Scored> off = new ArrayList<>();
         Map<String, Integer> perCategory = new HashMap<>();
+        Set<String> majorCategories = ranked.stream()
+                .filter(s -> s.stage() == 0)
+                .map(s -> Objects.requireNonNullElse(s.qualification().getMdobligfldcd(), ""))
+                .collect(Collectors.toSet());
         for (Scored s : ranked) {
             Optional<String> category = category(s.qualification());
             if (s.stage() == OFF_GROUP_STAGE) {
                 off.add(s);
             } else if (picked.size() < RESULT_LIMIT && (s.stage() == 0
-                    || category.map(c -> perCategory.getOrDefault(c, 0) < CATEGORY_LIMIT).orElse(true))) {
+                    || category.map(c -> majorCategories.contains(c)
+                            || perCategory.getOrDefault(c, 0) < CATEGORY_LIMIT).orElse(true))) {
                 picked.add(s);
                 category.ifPresent(c -> perCategory.merge(c, 1, Integer::sum));
             } else {
