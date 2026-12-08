@@ -1,0 +1,209 @@
+/*
+ * 메인 페이지 (VIEW-01, 담당: 유다연)
+ * 구성: ① 히어로(Target. Track. Triumph. + 조준경 인트로) → ② 스크롤 애니메이션(ScrollShowcase, main-showcase.css) → ③ 인기 자격증
+ * 히어로는 아래로 내려갈 때 흐려지고, 인기 자격증은 들어올 때 진해진다. (--enter, --exit: useScrollScene이 0 ~ 1로 넣어 줌)
+ * 다른 팀원 부품(TrendList)은 파일을 고치지 않고 이 파일 안에서만 모양을 잡는다.
+ */
+
+/* 메인 배너 글자(Target. Track. Triumph.) 폰트: 빗썸 고딕 Original (눈누, 700 이탤릭) */
+@font-face {
+  font-family: 'BithumbGothicOriginal';
+  src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2610082345@original/original/Bithumb%20Gothic%20Original.woff2')
+    format('woff2');
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+/*
+ * 메인 페이지에서만 배경 · 헤더를 분홍(#EBC7D6)으로
+ * body:has(.main-page)는 메인 페이지가 화면에 있을 때만 적용되므로,
+ * 다른 페이지로 가면 원래대로 흰 배경 + 마우스 올리면 분홍 글자 메뉴로 돌아간다.
+ */
+body:has(.main-page),
+body:has(.main-page) .header {
+  background: #ebc7d6;
+}
+
+/* 메인 헤더 메뉴: 마우스 올리면 흰색 */
+body:has(.main-page) .header .header__menu a:hover,
+body:has(.main-page) .header .header__menu a:focus-visible {
+  color: #ffffff;
+  -webkit-text-stroke: 0.3px #ffffff;
+}
+
+/* 메인에서는 공통 .container 폭 제한(1200)을 풀고 화면 전체를 씀 */
+main:has(> .main-page) {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+
+.main-page {
+  --main-bg: #ebc7d6; /* 메인 배경 · 헤더 · 배너 공통 색 */
+  --side-left: 4.9vw; /* 화면 좌우 여백 */
+  display: flex;
+  flex-direction: column;
+}
+
+/* ───────── 1. 히어로: 첫 화면 = 화면 높이 - 헤더(84) ───────── */
+.main-hero {
+  --enter: 0;
+  --exit: 0;
+  position: relative; /* 아래 하얀 선(::after) 기준 */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* 배너 한 칸이 화면 전체 (캘린더 · 오늘의 일정 사이드바 없음) */
+  box-sizing: border-box;
+  height: calc(100vh - 84px);
+  padding: 3.5vh var(--side-left) 8.3vh; /* 위 · 좌우 · 아래 */
+  /* 다음 장면이 올라올 때 흐릿하게 사라짐 */
+  opacity: calc(1 - var(--exit) * 0.9);
+  transform: translateY(calc(var(--exit) * -40px));
+}
+
+/* 히어로 아래쪽 하얀 가로선 (화면 좌우 여백만큼 안쪽, 화면 아래에서 19% 위) */
+.main-hero::after {
+  content: '';
+  position: absolute;
+  right: var(--side-left);
+  bottom: 19vh;
+  left: var(--side-left);
+  height: 3px;
+  background: #ffffff;
+  /* 인트로가 나올 때는 Target. Track. Triumph.와 함께 왼쪽에서 오른쪽으로 그어짐 (hero-intro.css) */
+}
+
+.main-hero__banner {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start; /* 글자는 왼쪽 정렬 */
+  padding: 0 0 22vh 7.2vw; /* 화면 왼쪽에서 12% 지점, 가운데보다 살짝 위 */
+  background: var(--main-bg); /* 배경과 같은 색 */
+}
+
+/* Target. Track. Triumph. : 한 줄에 한 단어씩, 크고 하얀 글자 (빗썸 고딕 Original, 굵게 + 기울임) */
+.main-hero__words {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  font-family: 'BithumbGothicOriginal', sans-serif;
+  font-size: clamp(36px, 4vw, 72px);
+  font-weight: 700; /* 폰트 파일이 700만 있어서 맞춤 */
+  font-style: italic; /* 폰트 파일이 이탤릭만 있어서 맞춤 */
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+}
+
+/* ───────── 2. 기능 소개 스크롤 애니메이션 (ScrollShowcase, main-showcase.css) ───────── */
+/* 애니메이션 모양은 main-showcase.css가 담당. 여기서는 자리만 잡는다. */
+.main-showcase {
+  position: relative;
+}
+
+/* ───────── 3. 인기 자격증: 화면에 들어오면서 아래에서 진하게 나타남 ───────── */
+.main-popular {
+  --enter: 0;
+  position: relative;
+  padding: 96px var(--side-left);
+  opacity: calc(0.2 + var(--enter) * 0.8);
+  transform: translateY(calc((1 - var(--enter)) * 80px));
+}
+
+/* 인기 자격증 제목 왼쪽 세로 막대는 메인에서만 숨김 (이은아님 trend.css는 그대로 두고 메인에서만 덮어씀) */
+.main-popular .trend-list__head h2::before {
+  display: none;
+}
+
+/*
+ * 인기 자격증 카드 쌓기 + 마우스 올린 카드가 살짝 앞으로 나옴 (이은아님 TrendList는 수정하지 않고 메인에서만 덮어씀)
+ * - 평소: 둥근 카드 5개가 간격 없이 딱 붙어 쌓여 있음 (1위가 맨 앞)
+ * - 마우스를 올리면: 그 카드만 2.5% 커지며 앞으로, 나머지는 살짝 흐려짐
+ */
+.main-popular .trend-list__items--rows {
+  gap: 0; /* TrendList 기본 간격(--space-sm)을 없애서 카드끼리 붙임 */
+  padding: 8px 0 0; /* 제목과 첫 카드 사이 숨 쉴 틈 */
+}
+
+.main-popular .trend-list__items--rows > li {
+  position: relative;
+  border-radius: 20px;
+  box-shadow: 0 4px 14px rgba(69, 75, 90, 0.06);
+  transform-origin: center;
+  transition:
+    transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 300ms ease,
+    box-shadow 300ms ease;
+}
+
+/* 위아래 테두리가 두 줄로 겹쳐 보이지 않게 1px만 포개기 */
+.main-popular .trend-list__items--rows > li + li {
+  margin-top: -1px;
+}
+
+/* 평소 쌓이는 순서: 1위가 맨 앞 */
+.main-popular .trend-list__items--rows > li:nth-child(1) {
+  z-index: 5;
+}
+
+.main-popular .trend-list__items--rows > li:nth-child(2) {
+  z-index: 4;
+}
+
+.main-popular .trend-list__items--rows > li:nth-child(3) {
+  z-index: 3;
+}
+
+.main-popular .trend-list__items--rows > li:nth-child(4) {
+  z-index: 2;
+}
+
+.main-popular .trend-list__items--rows > li:nth-child(5) {
+  z-index: 1;
+}
+
+/* 카드 크기: 와이어프레임 기준 높이 = 화면 가로의 약 6.9% (1476 화면에서 101px) · 모든 카드 네 모서리 둥글게 */
+.main-popular .trend-row {
+  box-sizing: border-box;
+  min-height: clamp(88px, 6.9vw, 132px);
+  padding: 0 clamp(24px, 2.6vw, 48px);
+  border: 1px solid #e4e7f5;
+  border-radius: 20px;
+  background: #ffffff;
+}
+
+.main-popular .trend-list__name strong {
+  font-size: clamp(16px, 1.3vw, 22px);
+}
+
+.main-popular .trend-list__name small {
+  font-size: clamp(13px, 1vw, 16px);
+}
+
+/* 목록에 마우스가 올라가 있으면 나머지 카드는 살짝 흐려지기만 함 (크기는 그대로라 틈이 안 생김) */
+.main-popular .trend-list__items--rows:hover > li,
+.main-popular .trend-list__items--rows:focus-within > li {
+  opacity: 0.85;
+}
+
+/* 마우스가 올라간 카드(키보드로 버튼에 포커스한 카드 포함)는 커지며 앞으로 (1.025배 = 2.5% 확대) */
+.main-popular .trend-list__items--rows > li:hover,
+.main-popular .trend-list__items--rows > li:focus-within {
+  z-index: 10;
+  opacity: 1;
+  transform: scale(1.025);
+  box-shadow: 0 14px 30px rgba(69, 75, 90, 0.16);
+}
+
+/* 움직임 줄이기 설정을 켠 사용자는 애니메이션 없이 바로 보여 줌 */
+@media (prefers-reduced-motion: reduce) {
+  .main-hero,
+  .main-popular {
+    --enter: 1 !important;
+    --exit: 0 !important;
+  }
+
+  .main-popular .trend-list__items--rows > li {
+    transition: none;
+  }
+}

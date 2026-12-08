@@ -40,10 +40,11 @@ public class PassStoryController {
             @Parameter(description = "검색어") @RequestParam(name = "keyword", required = false) String keyword,
             @Parameter(description = "자격 종목코드 목록 (추천 페이지 미리보기)") @RequestParam(name = "jmcds", required = false) List<String> jmcds,
             @Parameter(description = "내가 쓴 글만") @RequestParam(name = "mine", defaultValue = "false") boolean mine,
+            @Parameter(description = "내 글 중 true: 숨김·재검토 대기만 / false: 공개만 (비우면 전부)") @RequestParam(name = "hidden", required = false) Boolean hidden,
             @Parameter(description = "정렬 (LATEST 등)") @RequestParam(name = "sort", defaultValue = "LATEST") String sort,
             @Parameter(description = "페이지 (0부터)") @RequestParam(name = "page", defaultValue = "0") int page,
             @Parameter(description = "페이지 크기") @RequestParam(name = "size", defaultValue = "10") int size) {
-        return passStoryService.getPassStories(userId, keyword, jmcds, mine, sort, page, size);
+        return passStoryService.getPassStories(userId, keyword, jmcds, mine, hidden, sort, page, size);
     }
 
     @Operation(summary = "합격수기 상세")

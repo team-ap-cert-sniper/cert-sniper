@@ -1,0 +1,698 @@
+/* 자격증 상세가 화면에 있을 때만 페이지 배경 전체를 연보라로 (카드는 흰색 그대로) */
+body:has(.qualification-page) {
+  background: var(--color-brand-lavender);
+}
+
+.qualification-page {
+  /* 색·테두리·모서리는 추천 페이지와 같은 값 (연보라 바탕 · 흰 영역 · 영역 안 강조 칸은 연보라) */
+  --color-border: #d5d9ee;
+  --color-text-sub: #59535e;
+  --radius: 15px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  color: #1e1b1c;
+}
+
+/* 검색 + 종목 탐색 영역 */
+.qualification-finder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+}
+
+.qualification-button {
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--color-brand-pink);
+  color: #000;
+  font-weight: 500;
+  padding: var(--space-sm) var(--space-lg);
+}
+
+.qualification-button:hover {
+  background: var(--color-brand-pink-dark);
+}
+
+/* 검색창 */
+.qualification-search {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-sm);
+}
+
+.qualification-search input {
+  width: min(480px, 100%);
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-brand-lavender);
+  cursor: pointer;
+}
+
+/* 종목검색 팝업 */
+.qualification-search-modal {
+  width: min(640px, calc(100% - 32px));
+  overflow: hidden;
+  border-radius: 15px;
+  background: var(--color-bg);
+}
+
+.qualification-search-modal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-md) var(--space-lg);
+  background: var(--color-brand-pink);
+}
+
+.qualification-search-modal__head h2 {
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
+.qualification-search-modal__head button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease;
+}
+
+/* 닫기(x): 올리면 돌면서 배경이 생기고, 누르면 살짝 작아짐 */
+.qualification-search-modal__head button:hover {
+  background: rgb(255 255 255 / 50%);
+  transform: rotate(90deg);
+}
+
+.qualification-search-modal__head button:active {
+  transform: rotate(90deg) scale(0.85);
+}
+
+.qualification-search-modal__head svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.6;
+}
+
+.qualification-search-modal__form {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: var(--space-lg) var(--space-lg) 0;
+}
+
+.qualification-search-modal__form label {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.qualification-search-modal__form input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-brand-lavender);
+}
+
+.qualification-search-modal__hint {
+  margin: var(--space-sm) var(--space-lg);
+  color: var(--color-text-sub);
+  font-size: 12px;
+  text-align: right;
+}
+
+.qualification-search-modal__form button {
+  flex-shrink: 0;
+}
+
+.qualification-search-modal__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: var(--space-md) var(--space-lg) 0;
+}
+
+.qualification-search-modal__total {
+  margin: 0 0 0 auto;
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.qualification-search-modal__results {
+  height: 280px;
+  margin: var(--space-md) var(--space-lg) var(--space-lg);
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  background: var(--color-brand-lavender);
+}
+
+.qualification-search-modal__placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-md);
+  padding-top: 110px;
+  color: var(--color-text-sub);
+  text-align: center;
+}
+
+.qualification-search-modal__placeholder p {
+  margin: 0;
+}
+
+.qualification-search-modal__placeholder svg {
+  width: 64px;
+  height: 64px;
+  fill: none;
+  stroke-linecap: round;
+}
+
+.qualification-search-modal__placeholder .target-ring {
+  stroke: var(--color-brand-navy);
+  stroke-width: 2;
+}
+
+.qualification-search-modal__placeholder .target-ring--pink {
+  stroke: var(--color-brand-pink-dark);
+}
+
+.qualification-search-modal__placeholder .target-dot {
+  fill: var(--color-brand-pink-dark);
+}
+
+.qualification-search-modal__placeholder .target-line {
+  stroke: var(--color-brand-navy);
+  stroke-width: 2;
+}
+
+.qualification-search-modal__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.qualification-search-modal__list button {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  width: 100%;
+  padding: var(--space-sm) var(--space-md);
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-bg);
+  text-align: left;
+}
+
+.qualification-search-modal__list button:hover {
+  background: var(--color-brand-pink-light);
+}
+
+.qualification-search-modal__list span {
+  color: var(--color-text-sub);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+.qualification-search-modal__error {
+  margin: 0;
+  padding: var(--space-sm) var(--space-md);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+.qualification-search-modal__more {
+  width: 100%;
+  padding: var(--space-sm) var(--space-md);
+  border: 0;
+  background: none;
+  font-weight: 500;
+}
+
+.qualification-search-modal__more:hover:enabled {
+  background: var(--color-brand-pink-light);
+}
+
+/* 자격증 탐색 */
+.qualification-browser {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 280px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.qualification-browser__tabs,
+.qualification-browser__column {
+  margin: 0;
+  padding: var(--space-sm) 0;
+  list-style: none;
+  border-right: 1px solid var(--color-border);
+  font-size: var(--font-size-sm);
+}
+
+.qualification-browser__tabs {
+  background: var(--color-brand-lavender);
+}
+
+.qualification-browser__column {
+  max-height: 410px;
+  overflow-y: auto;
+  animation: qualification-column-in 0.25s ease;
+}
+
+.qualification-browser__column:last-child {
+  border-right: 0;
+}
+
+.qualification-browser__column.is-wide {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+}
+
+.qualification-browser__column.is-empty {
+  /* 안내 문구는 한 줄로 (칸 폭은 아래 grid-template-columns에서 문구 길이에 맞춤) */
+  white-space: nowrap;
+  background: var(--color-brand-lavender);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-md);
+  color: var(--color-text-sub);
+  text-align: center;
+}
+
+.qualification-browser button {
+  width: 100%;
+  padding: var(--space-sm) var(--space-md);
+  border: 0;
+  background: none;
+  text-align: left;
+  transition: background-color 0.15s;
+}
+
+.qualification-browser button:hover {
+  background: var(--color-brand-pink-light);
+}
+
+.qualification-browser button.is-active {
+  background: var(--color-brand-pink);
+  font-weight: 500;
+}
+
+/* 아직 고르지 않은 칸은 좁게, 고른 칸은 넓게 */
+@media (min-width: 769px) {
+  .qualification-browser {
+    transition: grid-template-columns 0.3s ease;
+  }
+
+  .qualification-browser:has(> :nth-child(4):is(.is-empty, .is-loading)) {
+    grid-template-columns: 150px minmax(0, 2fr) minmax(0, 1.4fr) minmax(224px, 0.7fr);
+  }
+
+  .qualification-browser:has(> :nth-child(3):is(.is-empty, .is-loading)) {
+    grid-template-columns: 150px minmax(0, 3fr) minmax(248px, 0.8fr) minmax(224px, 0.7fr);
+  }
+}
+
+/* 불러오는 중 (스켈레톤) */
+.qualification-browser__column.is-loading,
+.detail-skeleton,
+.detail-skeleton__card,
+.qualification-search-modal__skeleton,
+.qualification-search-modal__skeleton > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.qualification-browser__column.is-loading {
+  gap: 14px;
+  padding: var(--space-md);
+}
+
+.detail-skeleton {
+  gap: var(--space-lg);
+}
+
+.detail-skeleton__card {
+  gap: 12px;
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+}
+
+.detail-skeleton__head {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.detail-skeleton__lines,
+.detail-skeleton__table {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.detail-skeleton__table {
+  gap: 2px;
+}
+
+.qualification-search-modal__skeleton > div {
+  gap: 6px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* 상세 카드 */
+.qualification-card {
+  padding: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+}
+
+.qualification-card__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0 0 var(--space-md);
+  font-size: 20px;
+}
+
+.qualification-card__title::before {
+  content: '';
+  width: 4px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--color-brand-pink);
+}
+
+.qualification-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+
+.qualification-card__head .qualification-card__title,
+.qualification-card__head .qualification-year {
+  margin: 0;
+}
+
+.qualification-card__label {
+  margin: var(--space-lg) 0 var(--space-sm);
+  font-size: var(--font-size-md);
+}
+
+.qualification-card__note {
+  margin: var(--space-sm) 0 0;
+  color: var(--color-text-sub);
+  font-size: var(--font-size-sm);
+}
+
+.qualification-card__year {
+  margin: 0;
+  padding: 2px 12px;
+  border-radius: 9999px;
+  background: var(--color-brand-pink-light);
+  color: inherit;
+  font-size: var(--font-size-sm);
+}
+
+.qualification-table tbody tr.is-selected {
+  background: var(--color-brand-pink-light);
+}
+
+.qualification-card__sub {
+  margin: 0 0 var(--space-md);
+  color: var(--color-text-sub);
+  font-size: var(--font-size-sm);
+}
+
+.qualification-card__sub mark {
+  background: var(--color-brand-pink);
+  color: inherit;
+}
+
+.qualification-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-md) var(--space-lg);
+  border-left: 3px solid var(--color-brand-pink-dark);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--color-brand-lavender);
+}
+
+.qualification-head__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin: 0;
+  font-size: var(--font-size-lg);
+}
+
+.qualification-head__eng {
+  margin: var(--space-xs) 0 0;
+  color: var(--color-text-sub);
+  font-size: var(--font-size-sm);
+}
+
+.qualification-head__meta {
+  display: grid;
+  grid-template-columns: auto auto auto auto;
+  gap: var(--space-sm);
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.qualification-head__meta dt {
+  color: var(--color-text-sub);
+}
+
+.qualification-head__meta dd {
+  margin: 0 var(--space-md) 0 0;
+  font-weight: 700;
+}
+
+.qualification-badge {
+  padding: 2px var(--space-sm);
+  border-radius: 999px;
+  background: var(--color-brand-pink);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.qualification-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  margin: 0;
+  padding: var(--space-md) var(--space-lg);
+  list-style: none;
+  border-radius: var(--radius);
+  background: var(--color-brand-lavender);
+  font-size: var(--font-size-sm);
+}
+
+.qualification-steps p {
+  margin: var(--space-xs) 0 0 var(--space-md);
+  white-space: pre-line;
+}
+
+/* 표 */
+.qualification-table-wrap {
+  overflow-x: auto;
+}
+
+.qualification-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+.qualification-table th,
+.qualification-table td {
+  padding: var(--space-sm);
+  border: 1px solid var(--color-border);
+}
+
+.qualification-table thead th {
+  background: var(--color-brand-lavender);
+}
+
+.qualification-table tbody th {
+  font-weight: 700;
+}
+
+.qualification-table small {
+  display: block;
+  color: var(--color-text-sub);
+}
+
+.qualification-table .is-ended {
+  color: var(--color-text-sub);
+}
+
+.qualification-notes {
+  margin: var(--space-md) 0 0;
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius);
+  background: var(--color-brand-lavender);
+  font-size: var(--font-size-sm);
+}
+
+.qualification-summary,
+.qualification-guide {
+  margin: 0;
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius);
+  background: var(--color-brand-lavender);
+}
+
+.qualification-guide {
+  margin-bottom: var(--space-md);
+  font-size: var(--font-size-sm);
+}
+
+.qualification-description {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  line-height: 1.7;
+}
+
+.qualification-empty {
+  margin: 0;
+  color: var(--color-text-sub);
+  text-align: center;
+}
+
+.qualification-link {
+  display: inline-block;
+  margin-top: var(--space-md);
+  color: var(--color-brand-pink-dark);
+  font-size: var(--font-size-sm);
+  text-decoration: underline;
+}
+
+/* 연도별 통계 */
+.qualification-year {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-md);
+}
+
+.qualification-chart {
+  height: 280px;
+  margin-bottom: var(--space-md);
+  padding: var(--space-md);
+  border-radius: var(--radius);
+  background: var(--color-brand-lavender);
+}
+
+@media (max-width: 768px) {
+  .qualification-search-modal__form {
+    flex-wrap: wrap;
+  }
+
+  .qualification-search-modal__form label {
+    width: 100%;
+  }
+
+  .qualification-browser {
+    grid-template-columns: 1fr;
+  }
+
+  .qualification-browser__tabs,
+  .qualification-browser__column {
+    border-right: 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .qualification-browser__column {
+    max-height: 240px;
+  }
+
+  .qualification-head__meta {
+    grid-template-columns: auto auto;
+  }
+}
+
+@keyframes qualification-list-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes qualification-column-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+/* 상세 카드: 화면에 들어오면 아래에서 올라오며 나타남 (useReveal) */
+@media (prefers-reduced-motion: no-preference) {
+  .qualification-page .qualification-card {
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity 0.6s ease,
+      transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .qualification-page .qualification-card.is-revealed {
+    opacity: 1;
+    transform: none;
+  }
+
+  .qualification-page > .qualification-card:nth-child(3) {
+    transition-delay: 0.08s;
+  }
+
+  .qualification-page > .qualification-card:nth-child(4) {
+    transition-delay: 0.16s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qualification-browser,
+  .qualification-browser button,
+  .qualification-search-modal__head button {
+    transition: none;
+  }
+
+  .qualification-browser__column {
+    animation: none;
+  }
+}

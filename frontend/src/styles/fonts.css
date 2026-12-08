@@ -1,0 +1,102 @@
+/*
+ * 사이트 전체에서 쓰는 글꼴 (눈누 CDN)
+ * - SchoolSafetyRoundedSmile(학교안심 둥근미소): 기본 글꼴 (variables.css의 --font-family 맨 앞)
+ * - MinSans: 헤더 · 푸터 글꼴(--font-family-plain), 기본 글꼴에 없는 글자(한자 등)도 대신 보여 줌
+ * - Hippie(히피체): 오늘의 사자성어와 뜻 (planner.css의 .daily-quote__idiom, .daily-quote__meaning)
+ */
+
+/* ───────── 두 번째 글꼴: MinSans (굵기 100~900) ───────── */
+@font-face {
+  font-family: 'MinSans';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2201-2@1.0/MinSans-Thin.woff') format('woff');
+  font-weight: 100;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'MinSans';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2508-1@1.0/MinSans-ExtraLight.woff2') format('woff2');
+  font-weight: 200;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'MinSans';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2201-2@1.0/MinSans-Light.woff') format('woff');
+  font-weight: 300;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'MinSans';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2201-2@1.0/MinSans-Regular.woff') format('woff');
+  font-weight: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'MinSans';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2201-2@1.0/MinSans-Medium.woff') format('woff');
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'MinSans';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2508-1@1.0/MinSans-Bold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'MinSans';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2201-2@1.0/MinSans-Bold.woff') format('woff');
+  font-weight: 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'MinSans';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2508-1@1.0/MinSans-ExtraBold.woff2') format('woff2');
+  font-weight: 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'MinSans';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2201-2@1.0/MinSans-Black.woff') format('woff');
+  font-weight: 900;
+  font-display: swap;
+}
+
+/* 가변 글꼴: font-family: 'MinSansVariable'; font-variation-settings: "wght" 100; */
+@font-face {
+  font-family: 'MinSansVariable';
+  src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2611030110@font-variable-828/variable-828/MinSansVF.woff2')
+    format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* ───────── 사자성어: Hippie(히피체) ───────── */
+@font-face {
+  font-family: 'Hippie';
+  src: url('https://cdn.jsdelivr.net/gh/Project-Noonnu/2610081905@hippie/hippie/hippie_히피체.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+/* ───────── 기본 글꼴: SchoolSafetyRoundedSmile(학교안심 둥근미소, 보통 · 굵게) ───────── */
+@font-face {
+  font-family: 'SchoolSafetyRoundedSmile';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-5@1.0/HakgyoansimDunggeunmisoTTF-R.woff2') format('woff2');
+  font-weight: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'SchoolSafetyRoundedSmile';
+  src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/2408-5@1.0/HakgyoansimDunggeunmisoTTF-B.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}

@@ -55,5 +55,8 @@ dependencies {
 }
 
 tasks.named('test') {
+    // 추천 테스트가 읽는 etl 파일이 바뀌면 다시 실행
+    inputs.dir('../etl/data')
+    inputs.file('../etl/tests/golden_recommendations.json')
     useJUnitPlatform()
 }

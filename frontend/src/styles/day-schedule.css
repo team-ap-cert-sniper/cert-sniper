@@ -1,0 +1,103 @@
+/* 그날의 일정 목록 (메인·플래너 사이드바 공통 부품) */
+.day-schedule {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+/* 메인 사이드바: 달력 → 사자성어 → 날짜 → 일정 순서 */
+.today-panel .day-schedule {
+  order: 3;
+}
+
+.day-schedule__empty {
+  color: #585e72;
+  font-size: 13px;
+  text-align: center;
+}
+
+.day-schedule__empty.is-error {
+  color: var(--color-error);
+}
+
+.day-schedule__group {
+  padding: 12px 14px;
+  border-left: 4px solid var(--group-color, var(--color-brand-pink));
+  border-radius: 4px;
+  background: #f1f3ff;
+}
+
+/* 불러오는 동안: 일정 묶음 모양 회색 줄 */
+.day-schedule__group--skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.day-schedule__name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 4px;
+  color: #775464;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* 그날이 목표 자격증 시험일이면 이름 옆에 */
+.day-schedule__exam {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--group-color, var(--color-brand-pink));
+  color: var(--group-ink, #ffffff); /* 밝은 색이면 진한 글씨 */
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.day-schedule__items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #151b29;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* 일정바 제목 (항상 보임) 아래에 그날 세부 일정 ◆ */
+.day-schedule__bar-title {
+  font-weight: 500;
+}
+
+.day-schedule__milestones {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 0;
+  padding: 0 0 0 4px;
+  list-style: none;
+  color: #4a4f63;
+  font-size: 13px;
+}
+
+.day-schedule__milestones li {
+  display: flex;
+  gap: 6px;
+}
+
+.day-schedule__milestones li::before {
+  content: '◆';
+  flex: none;
+  color: var(--group-color, var(--color-brand-pink));
+  font-size: 8px;
+  line-height: 19px;
+}

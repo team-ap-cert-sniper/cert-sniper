@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import ConfirmModal from '@/components/common/ConfirmModal';
-import { logout } from '@/api/authApi';
+import { Link } from 'react-router-dom';
+import LogoutModal from '@/components/common/LogoutModal';
 import useAuth from '@/hooks/useAuth';
-import { authStore } from '@/store/authStore';
+import useHideOnScroll from '@/hooks/useHideOnScroll';
+import useLogout from '@/hooks/useLogout';
 
 const MENUS = [
   { to: '/qualifications', label: '자격증 상세' },
@@ -13,23 +13,18 @@ const MENUS = [
 ];
 
 export default function Header() {
-  const navigate = useNavigate();
+  const logout = useLogout();
   const { isLoggedIn, isAdmin } = useAuth();
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const hidden = useHideOnScroll();
 
-  const handleLogout = async () => {
-    const { refreshToken } = authStore.getState();
-    try {
-      if (refreshToken) await logout({ refresh_token: refreshToken });
-    } finally {
-      authStore.logout();
-      setConfirmLogout(false);
-      navigate('/');
-    }
+  const handleLogout = () => {
+    setConfirmLogout(false);
+    logout();
   };
 
   return (
-    <header className="header">
+    <header className={hidden ? 'header header--hidden' : 'header'}>
       <div className="header__inner">
         <Link to="/" className="header__logo">
           저격증
@@ -58,13 +53,7 @@ export default function Header() {
           )}
         </div>
       </div>
-      {confirmLogout && (
-        <ConfirmModal
-          message="로그아웃 하시겠습니까?"
-          onConfirm={handleLogout}
-          onCancel={() => setConfirmLogout(false)}
-        />
-      )}
+      {confirmLogout && <LogoutModal onConfirm={handleLogout} onCancel={() => setConfirmLogout(false)} />}
     </header>
   );
 }

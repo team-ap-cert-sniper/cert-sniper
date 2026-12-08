@@ -25,6 +25,8 @@ import org.springframework.stereotype.Component;
 public class JwtTokenProvider {
 
     private static final String ROLE = "role";
+    /** 같은 로그인(token family): 로그아웃·비밀번호 변경 시 이 값으로 Access Token을 바로 막는다 */
+    private static final String FAMILY = "fam";
 
     private final SecretKey key;
     @Getter
@@ -41,14 +43,15 @@ public class JwtTokenProvider {
         this.refreshTokenValidity = Duration.ofDays(refreshTokenDays);
     }
 
-    public record TokenInfo(Long userId, String role) {
+    public record TokenInfo(Long userId, String role, String family) {
     }
 
-    public String createAccessToken(Long userId, String role) {
+    public String createAccessToken(Long userId, String role, String family) {
         Instant now = Instant.now();
         return Jwts.builder()
                 .subject(String.valueOf(userId))
                 .claim(ROLE, role)
+                .claim(FAMILY, family)
                 .issuedAt(Date.from(now))
                 .expiration(Date.from(now.plus(accessTokenValidity)))
                 .signWith(key)
@@ -58,7 +61,8 @@ public class JwtTokenProvider {
     public TokenInfo parse(String token) {
         try {
             Claims claims = Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
-            return new TokenInfo(Long.valueOf(claims.getSubject()), claims.get(ROLE, String.class));
+            return new TokenInfo(
+                    Long.valueOf(claims.getSubject()), claims.get(ROLE, String.class), claims.get(FAMILY, String.class));
         } catch (JwtException | IllegalArgumentException e) {
             throw new BusinessException(ErrorCode.INVALID_TOKEN);
         }

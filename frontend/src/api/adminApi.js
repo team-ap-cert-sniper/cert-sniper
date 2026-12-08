@@ -12,6 +12,7 @@ export const updateNotice = (noticeId, request) =>
   client.put(`/admin/notices/${noticeId}`, request).then((res) => res.data);
 export const deleteNotice = (noticeId) => client.delete(`/admin/notices/${noticeId}`).then((res) => res.data);
 export const getInquiriesForAdmin = (params = {}) => client.get('/admin/inquiries', { params }).then((res) => res.data);
+export const getInquiryForAdmin = (inquiryId) => client.get(`/admin/inquiries/${inquiryId}`).then((res) => res.data);
 export const answerInquiry = (inquiryId, request) =>
   client.post(`/admin/inquiries/${inquiryId}/answer`, request).then((res) => res.data);
 export const getReports = (params = {}) => client.get('/admin/reports', { params }).then((res) => res.data);
@@ -19,5 +20,6 @@ export const reviewReport = (reportId, request) =>
   client.patch(`/admin/reports/${reportId}`, request).then((res) => res.data);
 export const reReviewPassStory = (storyId, request) =>
   client.patch(`/admin/pass-stories/${storyId}/re-review`, request).then((res) => res.data);
+export const getPassStoryForAdmin = (storyId) => client.get(`/admin/pass-stories/${storyId}`).then((res) => res.data);
 export const getPassStoriesForAdmin = (params = {}) =>
   client.get('/admin/pass-stories', { params }).then((res) => res.data);

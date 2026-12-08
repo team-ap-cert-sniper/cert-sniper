@@ -1,0 +1,183 @@
+/*
+ * 메인 기능 소개 스크롤 애니메이션 (ScrollShowcase, 담당: 유다연)
+ * 카드 자리: 화면 가로 58% · 세로 최대 78% (가로:세로 = 6:5), 좌우 여백 4.9vw
+ *  - right: 오른쪽 정렬 (Recommend, Story)
+ *  - left : 왼쪽 정렬 (Planner, 대칭)
+ * 애니메이션 카드(추천 · 플래너 · 합격수기)는 회색 틀 없이 애니메이션만 보임 (.showcase__card--demo)
+ */
+
+.showcase {
+  --showcase-side: 4.9vw; /* 좌우 여백 (히어로 왼쪽 여백과 같음) */
+  --showcase-card-w: min(58vw, calc(78vh * 6 / 5)); /* 카드 폭: 가로 58%, 단 세로 78%를 넘지 않게 */
+  position: relative;
+}
+
+.showcase__stage {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  height: 100vh;
+  margin-bottom: -100vh;
+  overflow: hidden;
+  pointer-events: none;
+}
+.showcase__word {
+  grid-area: 1 / 1;
+  padding: 0.15em 0; /* 글자 윗부분 · 아랫부분이 mask 밖으로 잘리지 않게 여유 */
+  font-size: clamp(40px, 14vw, 200px); /* 최소 80 → 40: 폰에서 단어가 잘리지 않게 */
+  font-weight: 700;
+  /* 위 Target. Track. Triumph.와 같은 글꼴 (빗썸 고딕 Original, 굵게 + 기울임, main.css에서 불러옴) */
+  font-family: 'BithumbGothicOriginal', var(--font-family-plain);
+  font-style: italic;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #1f2328;
+  opacity: 0;
+  white-space: nowrap;
+  will-change: opacity;
+  /*
+   * 뒤 애니메이션 카드와 겹치는 부분만 반투명: ScrollShowcase.jsx가 매 순간 카드 모양(둥근 모서리 포함)대로
+   * 가리개 그림(mask-image)을 만들어 넣어 줌. 여기서는 그 그림을 단어 크기에 딱 맞게만 깔아 둠
+   */
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+.showcase__step {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 0 var(--showcase-side);
+}
+
+.showcase__step--right {
+  justify-content: flex-end;
+}
+
+.showcase__step--left {
+  justify-content: flex-start;
+}
+
+.showcase__step--center {
+  justify-content: center;
+}
+
+/* 제목 + 설명 + 카드 묶음: 카드 폭에 맞춤 */
+.showcase__item {
+  width: var(--showcase-card-w);
+}
+
+.showcase__title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: #1f2328;
+}
+
+.showcase__desc {
+  margin: 6px 0 16px;
+  font-size: 14px;
+  color: #6b7280;
+}
+/*
+ * 제목 · 설명을 애니메이션이 시작하는 왼쪽 끝에 맞춤 (padding %는 카드 폭 기준)
+ * 플래너 · 합격수기: 흰 카드가 카드 폭의 9% 지점에서 시작 (showcase-demos.css .demo-scene의 inset 9cqw)
+ * 맞춤 자격증 추천: 왼쪽 뒤 카드가 4.92% 지점에서 시작 (50% - 46cqw × (0.56 + 0.42))
+ */
+.showcase__item {
+  --title-indent: 9%;
+}
+
+.showcase__item:has(.demo-rec__track) {
+  --title-indent: 4.92%;
+}
+
+/*
+ * 제목 · 설명을 애니메이션이 시작하는 왼쪽 끝에 맞춤 (padding %는 카드 폭 기준)
+ * 플래너 · 합격수기: 흰 카드가 카드 폭의 9% 지점에서 시작 (showcase-demos.css .demo-scene의 inset 9cqw)
+ * 맞춤 자격증 추천: 왼쪽 뒤 카드가 4.92% 지점에서 시작 (50% - 46cqw × (0.56 + 0.42))
+ * --title-drop: 카드 영역 맨 위에서 애니메이션이 시작되기까지의 빈 공간 (margin %도 카드 폭 기준)
+ */
+.showcase__item {
+  --title-indent: 9%;
+  --title-drop: 5%; /* 흰 카드 위쪽 빈 공간 (inset 5cqw) */
+}
+
+.showcase__item:has(.demo-rec__track) {
+  --title-indent: 4.92%;
+  --title-drop: 11%; /* 추천 카드 위쪽 빈 공간 (.demo-rec__track top 11cqw) */
+}
+
+.showcase__title,
+.showcase__desc {
+  padding-left: var(--title-indent);
+}
+
+/* 카드 영역 위쪽 빈 공간만큼 애니메이션을 끌어올려서, 설명과 애니메이션 사이가 16px만 남게 */
+.showcase__desc {
+  margin-bottom: calc(16px - var(--title-drop));
+}
+
+.showcase__card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 6 / 5;
+  padding: 40px;
+  border-radius: 32px;
+  background: #f8f9fc;
+  color: #c9ccd6;
+  font-size: 24px;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* 미니 애니메이션이 들어간 카드 (ShowcaseDemos.jsx, showcase-demos.css) */
+.showcase__card--demo {
+  position: relative;
+  container-type: size; /* 안쪽 글자·간격을 카드 크기(cqw) 기준으로 */
+  padding: 0;
+  overflow: visible; /* 회색 네모 틀 없이 애니메이션만 보이게 */
+  border-radius: 0;
+  background: transparent;
+  color: #1f2328;
+  font-size: inherit;
+  font-weight: 400;
+  text-align: left;
+}
+
+/* 애니메이션 카드를 누르면 해당 기능 페이지로 이동 (맞춤 자격증 추천 · 플래너 다이어리 · 합격수기) */
+.showcase__card--link {
+  display: block;
+  border-radius: 24px;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 250ms ease;
+}
+
+.showcase__card--link:hover {
+  transform: translateY(-8px);
+}
+
+.showcase__card--link:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .showcase__card--link {
+    transition: none;
+  }
+
+  .showcase__card--link:hover {
+    transform: none;
+  }
+}

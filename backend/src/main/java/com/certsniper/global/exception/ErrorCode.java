@@ -22,6 +22,7 @@ public enum ErrorCode {
     NOT_FOUND(HttpStatus.NOT_FOUND, "대상을 찾을 수 없습니다."),
     // 409
     DUPLICATE(HttpStatus.CONFLICT, "이미 존재합니다."),
+    ALREADY_HIDDEN(HttpStatus.CONFLICT, "이미 숨김 처리되어 검토 중인 글입니다."),
     LIMIT_EXCEEDED(HttpStatus.CONFLICT, "등록 가능한 개수를 초과했습니다."),
     // 429
     TOO_MANY_REQUESTS(HttpStatus.TOO_MANY_REQUESTS, "잠시 후 다시 시도해 주세요."),

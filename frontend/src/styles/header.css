@@ -1,0 +1,155 @@
+/*
+ * 공통 헤더 (담당: 유다연)
+ * 아래로 스크롤하면 헤더가 숨고, 위로 스크롤하면 다시 나타난다. (Header.jsx의 useHideOnScroll)
+ * TODO 표시는 아직 시안 수치를 못 받은 값
+ */
+
+.header {
+  font-family: var(--font-family-plain); /* 헤더는 기본 글꼴 대신 MinSans */
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom: none; /* TODO 시안에 헤더 아래 선이 없는지 확인 */
+  background: #fff;
+  transition: transform 300ms ease;
+}
+
+/* 아래로 스크롤하면 헤더가 위로 부드럽게 올라가 숨고, 위로 스크롤하면 다시 내려온다 */
+.header.header--hidden {
+  transform: translateY(-100%);
+}
+
+/* 로고 | 메뉴(가운데) | 로그인 영역 */
+.header .header__inner {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 0;
+  max-width: none;
+  height: 84px; /* TODO 헤더 높이 */
+  margin: 0;
+  padding: 0 40px; /* TODO 좌우 여백 */
+}
+
+.header .header__logo {
+  justify-self: start;
+  font-size: 32px; /* TODO 로고 이미지로 바꿀 예정 */
+  font-weight: 900;
+  font-style: italic;
+  color: #111;
+}
+
+/* 가운데 메뉴: SemiBold 18px, 간격 40 */
+.header .header__menu {
+  gap: 40px;
+}
+
+.header .header__menu a {
+  font-size: 18px;
+  font-weight: 600;
+  color: #454b5a;
+  transition: color 120ms ease-out;
+}
+
+.header .header__menu a:hover,
+.header .header__menu a:focus-visible {
+  color: #e8bcce;
+  -webkit-text-stroke: 0.3px #f0abc7;
+}
+
+/* 오른쪽: 마이페이지·로그아웃 / 로그인·회원가입, Medium 16px */
+.header .header__user {
+  justify-self: end;
+  gap: 0;
+}
+
+.header .header__user > a,
+.header .header__user > button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 16px;
+  font-weight: 500;
+  color: #454b5a; /* TODO 색 확인 */
+}
+
+/* 항목 사이에 | 구분선 (JSX를 안 고치고 CSS로 넣음) */
+.header .header__user > * + *::before {
+  content: '|';
+  margin: 0 25px; /* TODO | 양옆 간격 */
+  color: #454b5a;
+}
+
+/*
+ * 좁은 화면 (데스크톱 스타일은 위 그대로)
+ * 한 줄 grid에 로고 · 메뉴 4개 · 로그인 영역이 다 안 들어가서 글자가 세로로 꺾이고,
+ * 관리자 로그인 상태에서는 오른쪽 영역이 화면 밖으로 나가 가로 스크롤이 생기던 문제
+ * → 1100px 이하: 윗줄 로고 | 로그인 영역, 아랫줄 메뉴 (두 줄)
+ */
+@media (max-width: 1100px) {
+  .header .header__inner {
+    grid-template-columns: auto 1fr;
+    grid-template-areas:
+      'logo user'
+      'menu menu';
+    row-gap: 12px;
+    height: auto;
+    padding: 16px 24px 14px;
+  }
+
+  .header .header__logo {
+    grid-area: logo;
+  }
+
+  .header .header__user {
+    grid-area: user;
+  }
+
+  .header .header__menu {
+    grid-area: menu;
+    justify-content: center;
+    gap: 28px;
+  }
+
+  .header .header__menu a,
+  .header .header__user > a,
+  .header .header__user > button {
+    white-space: nowrap;
+  }
+}
+
+/* 480px 이하 (폰): 글씨·간격을 줄이고, 그래도 넘치면 메뉴 줄만 옆으로 밀어서 보기 */
+@media (max-width: 480px) {
+  .header .header__inner {
+    row-gap: 10px;
+    padding: 12px 16px 10px;
+  }
+
+  .header .header__logo {
+    font-size: 24px;
+  }
+
+  .header .header__user > a,
+  .header .header__user > button {
+    font-size: 13px;
+  }
+
+  .header .header__user > * + *::before {
+    margin: 0 8px;
+  }
+
+  .header .header__menu {
+    justify-content: flex-start;
+    gap: 20px;
+    overflow-x: auto;
+    scrollbar-width: none; /* Firefox */
+  }
+
+  .header .header__menu::-webkit-scrollbar {
+    display: none; /* Chrome · Safari */
+  }
+
+  .header .header__menu a {
+    font-size: 15px;
+  }
+}

@@ -1,0 +1,131 @@
+.mini-calendar {
+  width: 280px;
+  padding: var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+}
+
+.mini-calendar__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-sm);
+}
+
+.mini-calendar__title {
+  font-weight: 600;
+}
+
+.mini-calendar__nav {
+  /* 다른 페이지 화살표 버튼과 같은 모양: 흰 바탕, 연한 테두리, 둥근 사각형, 선 꺾쇠(global .chevron) */
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid #d5d9ee;
+  border-radius: 11px;
+  background: var(--color-bg);
+  color: #1e1b1c;
+}
+
+.mini-calendar__nav:hover {
+  background: var(--color-bg-sub);
+}
+
+.mini-calendar__grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+
+.mini-calendar__weekday {
+  padding: var(--space-xs) 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-sub);
+}
+
+.mini-calendar__day {
+  position: relative;
+  aspect-ratio: 1;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.mini-calendar__day:hover {
+  background: var(--color-bg-sub);
+}
+
+.mini-calendar__day.is-sunday {
+  color: var(--color-error);
+}
+
+.mini-calendar__day.is-today {
+  background: #ececf1; /* 오늘: 외곽선 없는 연한 회색 동그라미 + 검은 글씨 (일요일 빨간 글씨와 겹치지 않게) */
+  color: #151b29;
+  font-weight: 700;
+}
+
+.mini-calendar__day.is-selected {
+  background: var(--color-primary);
+  color: var(--color-bg);
+}
+
+.mini-calendar__day.has-schedule::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.mini-calendar__day.is-selected.has-schedule::after {
+  background: var(--color-bg);
+}
+
+/* 목표 자격증 시험일: 자격증 색 테두리 (선택한 날이면 안쪽에 흰 테두리를 한 겹 더) */
+.mini-calendar__day.is-exam {
+  box-shadow: inset 0 0 0 2px var(--exam-color, var(--color-primary));
+  font-weight: 700;
+}
+
+.mini-calendar__day.is-exam.is-selected {
+  box-shadow:
+    inset 0 0 0 2px var(--exam-color, var(--color-primary)),
+    inset 0 0 0 4px var(--color-bg);
+}
+
+.mini-calendar__today {
+  width: 100%;
+  margin-top: var(--space-sm);
+  padding: var(--space-xs) 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  font-size: var(--font-size-sm);
+}
+
+/* 불러오는 중 (loading): 실제 달력과 같은 크기의 회색 블록 */
+.mini-calendar__header--skeleton {
+  justify-content: center;
+  min-height: 28px;
+}
+
+.mini-calendar__skeleton-day {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+}
+
+.mini-calendar__skeleton-today {
+  margin-top: var(--space-sm);
+}

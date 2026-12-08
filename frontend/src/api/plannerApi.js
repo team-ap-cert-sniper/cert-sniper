@@ -17,5 +17,5 @@ export const updatePersonalSchedule = (scheduleId, request) =>
   client.patch(`/planner/personal-schedules/${scheduleId}`, request).then((res) => res.data);
 export const deletePersonalSchedule = (scheduleId) =>
   client.delete(`/planner/personal-schedules/${scheduleId}`).then((res) => res.data);
-export const getTodaySchedule = () => client.get('/planner/today').then((res) => res.data);
+export const getTodaySchedule = (date) => client.get('/planner/today', { params: { date } }).then((res) => res.data);
 export const getDailyIdiom = () => client.get('/daily-idiom').then((res) => res.data);

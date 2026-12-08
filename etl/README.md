@@ -2,9 +2,9 @@
 
 공공데이터로 만든 **서비스용 데이터(CSV 9종)** 와 팀이 정한 사자성어 목록(CSV 1종), 그 데이터를 쓰는 **추천·자격증 정보 로직(Python)** 을 담고 있습니다.
 
-* **DB 적재 원천**: `data/*.csv`를 `cert_sniper` 테이블에 적재합니다 (CSV ↔ 테이블 대응은 `docs/DATA_TABLES.md`)
+* **DB 적재 원천**: `data/*.csv`를 공용 DB 테이블에 적재합니다 (CSV ↔ 테이블 대응은 `docs/DATA_TABLES.md`)
 * **백엔드 이식 기준**: `jeogyeokjeung/`의 함수 흐름과 [docs/API_CONTRACT.md](../docs/API_CONTRACT.md)의 입출력을 Spring Boot로 옮깁니다
-* **결과 검증 기준**: `tests/golden_recommendations.json`과 같은 입력을 넣어 Java 결과가 같은지 비교합니다
+* **결과 검증 기준**: `tests/golden_*.json`(전공 맞춤 추천·조건 선택 추천·시험 일정 상태·자격증 상세)과 같은 입력을 넣어 Java 결과가 같은지 비교합니다
 
 Python 3.9 이상, 외부 라이브러리 없음. 담당: 이은아.
 
@@ -20,7 +20,7 @@ Python 3.9 이상, 외부 라이브러리 없음. 담당: 이은아.
 │
 ├─ 📁 jeogyeokjeung/                    추천·자격증 정보 로직 (백엔드 이식 기준)
 │  ├─ 📄 __init__.py
-│  ├─ 📄 service.py                     선택 목록·추천·자격증 상세·트렌드·D-Day·오늘의 사자성어·입력 검증
+│  ├─ 📄 service.py                     선택 목록·추천·자격증 상세·트렌드·오늘의 사자성어·입력 검증
 │  ├─ 📄 eligibility.py                 학교 종류·학년·보유 자격별 응시 가능 시점 판정
 │  └─ 📄 store.py                       data/*.csv 로딩 (DB 사용 시 이 모듈만 교체)
 │
@@ -37,14 +37,14 @@ Python 3.9 이상, 외부 라이브러리 없음. 담당: 이은아.
 │  ├─ 📄 daily_idioms.csv               오늘의 사자성어 50개 (팀 제공, 1~50번 하루 1개씩 순환)
 │  └─ 📄 MANIFEST.json                  행 수·체크섬·빌드 통계
 │
-├─ 📁 tools/
-│  └─ 📄 load_service_data.py           빈 DB 초기 적재 SQL 생성 (CSV 10종, 실행할 때만 만들고 레포에 두지 않음)
-│
 ├─ 📁 tests/                            테스트
 │  ├─ 📄 __init__.py
 │  ├─ 📄 test_data_integrity.py         테이블 PK·FK·행 수·체크섬 검사
-│  ├─ 📄 test_service.py                추천·상세·트렌드·D-Day·입력 검증
-│  └─ 📄 golden_recommendations.json    기준 추천 결과 (Java 이식 결과 비교용)
+│  ├─ 📄 test_service.py                추천·상세·트렌드·입력 검증
+│  ├─ 📄 golden_recommendations.json    기준 전공 맞춤 추천 결과 (Java 이식 결과 비교용)
+│  ├─ 📄 golden_condition_recommendations.json  기준 조건 선택 추천 결과
+│  ├─ 📄 golden_schedule_status.json    기준 시험·접수 상태 (날짜 경계별)
+│  └─ 📄 golden_qualification_details.json  기준 자격증 상세 (일정·합격률·트렌드)
 │
 └─ 📁 docs/
    └─ 📄 DATA_TABLES.md                 테이블 컬럼·PK·FK·출처 (API 명세는 루트 docs/API_CONTRACT.md)
@@ -90,10 +90,10 @@ Python 3.9 이상, 외부 라이브러리 없음. 담당: 이은아.
 추천은 두 가지이고, 결과는 두 추천 모두 **최대 5개**이고, 후보가 적으면 그 수만큼 나옵니다. 추천 페이지에 들어오거나 새로고침하면 ①로 시작하고, 고른 조건은 저장하지 않습니다.
 
 **① 전공 맞춤 추천** (`recommend`, 회원정보의 대학교·전공·학년)
-1. **후보**: 선택한 전공에 연결된 자격증 (`major_qualifications`). 학부 이름을 고르면 소속 학과 연결을 합산
+1. **후보**: 전공 → 학부 → 계열 → 같은 직무 분류 순으로 모음. 전공 = 학과 자체 연결(학부 이름을 고르면 소속 학과 연결 합산), 학부 = 같은 학부 다른 학과 절반 이상의 공통 연결, 계열 = 동계열 공통 + 이름에 같은 계열 단어가 들어간 학과 40% 이상의 공통 연결, 같은 직무 분류 = 전공 단계 자격과 중분류가 같은 자격. 동계열 공통·계열·같은 직무 분류는 학과 계열(이름의 계열 단어로 정한 대학알리미 대계열, 학과 이름에 단어가 없으면 학부 이름)에 맞는 직무분야만, 계열에 맞지 않는 전공·학부 연결은 맨 뒤
 2. **응시 시점**: 학교 종류·학년·등급으로 지금 가능 / N학년부터 / 졸업·경력 후 / 개별 확인 / 제한 없음 판정
-3. **점수**: 학과 연결(+30~40) · 응시 시점(0~+20) · 올해 남은 시험(+10) · 등급 적합(+5 / −20). 희망 직무·관심 분야는 쓰지 않음
-4. **결과**: 점수순 최대 5개(`items`). 학과 연결이 적으면 그 수만큼. 학교 정보가 없는 회원은 `needs_school_info: true`(결과 없음, 조건 선택 안내). 학교 정보는 있는데 학과 연결이 없으면 `needs_school_info: false` + 빈 `items`(학과 연결 없음 안내)
+3. **점수**: 연결 근거(전공 +35~40 / 학부 최대 +25 / 계열 최대 +15 / 같은 직무 분류 +3) · 응시 시점(0~+20) · 올해 남은 시험(+10) · 등급 적합(+5 / −20). 희망 직무·관심 분야는 쓰지 않음
+4. **결과**: 단계순(같은 단계는 점수순)으로 최대 5개(`items`). 전공 단계 뒤로는 전공과 다른 직무 분류 2개까지, 후보가 적으면 그 수만큼. 학교 정보가 없는 회원은 `needs_school_info: true`(결과 없음, 조건 선택 안내). 학교 정보는 있는데 학과 연결이 없으면 `needs_school_info: false` + 빈 `items`(학과 연결 없음 안내)
 
 **② 조건 선택 추천** (`recommend_by_condition`, 추천 페이지에서 고른 자격 구분·관심 분야·희망 직무)
 * 점수: 희망 직무 +30 · 관심 분야 +20 · 남은 시험 +10 · 응시 조건 없음 +5, 학교·전공·학년 제외
@@ -123,7 +123,7 @@ python run.py options majors --university-id <대학교 ID>   # 선택 목록
 python run.py check
 ```
 
-* 골든 결과(`tests/golden_recommendations.json`)가 달라지면 의도한 변경인지 확인한 뒤 갱신합니다
+* 골든 결과(`tests/golden_*.json`)가 달라지면 의도한 변경인지 확인한 뒤 갱신합니다
 * 자격증 한 줄 소개를 고칠 때는 원천 프로젝트 `tools/qualification_texts.csv`의 `summary`만 바꾸고 다시 빌드합니다
 
 ---
@@ -137,16 +137,8 @@ python run.py check
 
 ## MySQL 초기 적재
 
-팀 DB는 `docker compose up -d` 때 자동으로 적재됩니다. Docker 없이 넣을 때만 아래를 씁니다 (`V1__create_tables.sql`을 적용한 빈 DB, 한 트랜잭션).
+공용 DB 적재는 DB 관리자가 합니다.
 
-```powershell
-mysql --login-path=cert_sniper_local --execute="CREATE DATABASE IF NOT EXISTS cert_sniper CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
-mysql --login-path=cert_sniper_local --default-character-set=utf8mb4 cert_sniper --execute="source db/migration/V1__create_tables.sql"
-python etl/tools/load_service_data.py --output service_data.sql
-mysql --login-path=cert_sniper_local --skip-force --default-character-set=utf8mb4 cert_sniper --execute="source service_data.sql"
-```
-
-* `service_data.sql`은 실행할 때 만들어지는 파일이라 커밋하지 않습니다
 * CSV의 원천 ID는 DB ID(1부터)로 바꿔 넣고, 합격률(`pass_rate_pct`)은 생성 컬럼이라 넣지 않습니다
 
 ## 트렌드와 시험 단계

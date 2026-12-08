@@ -38,6 +38,12 @@ public class AdminInquiryController {
         return inquiryService.getInquiriesForAdmin(status, targetUserId, page, size);
     }
 
+    @Operation(summary = "문의 상세")
+    @GetMapping("/{inquiryId}")
+    public InquiryResponse getInquiryForAdmin(@Parameter(description = "문의 ID") @PathVariable Long inquiryId) {
+        return inquiryService.getInquiryForAdmin(inquiryId);
+    }
+
     @Operation(summary = "문의 답변 등록")
     @PostMapping("/{inquiryId}/answer")
     @ResponseStatus(HttpStatus.CREATED)

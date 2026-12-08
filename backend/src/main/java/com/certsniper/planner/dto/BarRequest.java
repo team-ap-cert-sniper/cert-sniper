@@ -10,7 +10,7 @@ import java.time.LocalDate;
 public record BarRequest(
         @Schema(description = "목표 자격증 ID") Long targetExamId,
         @Schema(description = "개인 일정 ID") Long personalScheduleId,
-        @Schema(description = "일정명") @NotBlank @Size(max = 100) String title,
+        @Schema(description = "일정명 (최대 30자)") @NotBlank @Size(max = 30) String title,
         @Schema(description = "시작일") @NotNull LocalDate startDate,
         @Schema(description = "종료일") @NotNull LocalDate endDate,
         @Schema(description = "당일 일정 여부") boolean isSingleDay

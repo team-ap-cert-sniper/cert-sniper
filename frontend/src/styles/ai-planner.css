@@ -1,0 +1,448 @@
+/* AI 플래너 설문 (VIEW-08). 피그마 "ai플래너 생성하기" 구조를 플래너 다이어리와 같은 밝은 테마로. 값은 이 화면 안에서만 사용 */
+.ai-planner {
+  --ai-bg: var(--color-brand-lavender);
+  --ai-card: #ffffff;
+  --ai-line: #dde2f4;
+  --ai-ink: #151b29;
+  --ai-ink-sub: #585e72;
+  --ai-pill: #eef1ff;
+  --ai-pink: var(--color-brand-pink);
+  --ai-pink-dark: var(--color-brand-pink-dark);
+  --ai-plum: #775464;
+  --ai-pink-ink: #2a1520;
+
+  /* 본문 폭(.container) 밖 양옆까지, 헤더 아래 화면 끝까지 연한 파랑 배경 (플래너 다이어리와 같게) */
+  min-height: calc(100vh - 84px);
+  margin: calc(-1 * var(--space-lg)) calc(50% - 50vw);
+  padding: 24px var(--space-md) 48px;
+  background: var(--ai-bg);
+  color: var(--ai-ink);
+}
+
+/* 배경을 화면 끝까지 넓힌 만큼 가로 스크롤이 생기지 않게 (AI 플래너 화면에 있을 때만) */
+html:has(.ai-planner) body {
+  overflow-x: clip;
+}
+
+.ai-planner p,
+.ai-planner h1,
+.ai-planner h2 {
+  margin: 0;
+}
+
+.ai-planner__inner {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.ai-planner__top {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 16px;
+}
+
+.ai-planner__direct {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border: 1px solid var(--ai-line);
+  border-radius: 14px;
+  background: var(--ai-card);
+  color: var(--ai-ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ai-planner__direct:hover {
+  background: var(--ai-pill);
+}
+
+.ai-planner__card {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  padding: 32px 36px;
+  border: 1px solid var(--ai-line);
+  border-radius: 20px;
+  background: var(--ai-card);
+}
+
+.ai-planner__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 0 20px 14px;
+  border-bottom: 1px solid var(--ai-line);
+  border-left: 4px solid var(--ai-pink);
+}
+
+.ai-planner__title {
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.ai-planner__subtitle {
+  margin-top: 4px;
+  color: var(--ai-ink-sub);
+  font-size: 14px;
+}
+
+.ai-planner__badge {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--ai-pill);
+  color: var(--ai-plum);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* 제목 줄 오른쪽: 설문 입력 표시 · 나가기 버튼 */
+.ai-planner__head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ai-planner__leave {
+  padding: 5px 14px;
+  border: 1px solid var(--ai-line);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--ai-ink);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ai-planner__leave:hover {
+  background: var(--ai-pill);
+}
+
+/* 설문 한 단계 */
+.survey-step {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* 설문 스켈레톤: 제목 · 부제 두 줄 */
+.ai-planner__skeleton-title {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.survey-step__title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.survey-step__number {
+  color: var(--ai-plum);
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+}
+
+.survey-step__description {
+  margin-top: -4px;
+  color: var(--ai-ink-sub);
+  font-size: 13px;
+}
+
+.ai-planner__input {
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--ai-line);
+  border-radius: 12px;
+  background: var(--ai-card);
+  color: var(--ai-ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.ai-planner__input:focus,
+.ai-planner__date:focus {
+  border-color: var(--ai-pink-dark);
+  outline: none;
+}
+
+.ai-planner__input:disabled {
+  background: #f7f8ff;
+  color: var(--ai-ink-sub);
+}
+
+.ai-planner__results {
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--ai-line);
+  border-radius: 12px;
+  background: #f7f8ff;
+}
+
+.ai-planner__results button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ai-ink);
+  font-size: 15px;
+  text-align: left;
+}
+
+.ai-planner__results button:hover {
+  background: var(--ai-pill);
+}
+
+.ai-planner__results small {
+  margin-left: 8px;
+  color: var(--ai-ink-sub);
+  font-size: 12px;
+}
+
+.ai-planner__selected {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--ai-pink-dark);
+  border-radius: 12px;
+  background: #fdf3f7;
+  font-size: 16px;
+}
+
+.ai-planner__tag {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--ai-pink);
+  color: var(--ai-pink-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ai-planner__link {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--ai-plum);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.ai-planner__notice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--ai-pill);
+  font-size: 14px;
+}
+
+.ai-planner__notice-title {
+  color: var(--ai-plum);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.ai-planner__inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.ai-planner__date {
+  padding: 8px 12px;
+  border: 1px solid var(--ai-line);
+  border-radius: 8px;
+  background: var(--ai-card);
+  color: var(--ai-ink);
+  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+}
+
+.ai-planner__radios {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ai-planner__radios--row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 12px 48px;
+}
+
+.ai-planner__radio {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.ai-planner__radio input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--ai-plum);
+}
+
+.ai-planner__radio span {
+  color: var(--ai-ink-sub);
+}
+
+.ai-planner__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ai-planner__day {
+  padding: 12px 0;
+  border: 1px solid var(--ai-line);
+  border-radius: 999px;
+  background: var(--ai-card);
+  color: var(--ai-ink-sub);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ai-planner__day.is-selected {
+  border-color: transparent;
+  background: var(--ai-pink);
+  color: var(--ai-pink-ink);
+}
+
+.ai-planner__hint {
+  color: var(--ai-ink-sub);
+  font-size: 13px;
+}
+
+.ai-planner__results .ai-planner__hint {
+  padding: 10px 14px;
+}
+
+.ai-planner__error {
+  color: var(--color-error);
+  font-size: 14px;
+}
+
+.ai-planner__error--submit {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #fff1f1;
+}
+
+.ai-planner__submit {
+  padding: 18px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--ai-pink);
+  color: var(--ai-pink-ink);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.ai-planner__submit:hover:not(:disabled) {
+  background: var(--ai-pink-dark);
+}
+
+.ai-planner__submit:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* 생성 중 화면 */
+.ai-planner__loading {
+  position: fixed;
+  /* 헤더(50)는 덮고, 뒤로가기 때 뜨는 확인 팝업(100)은 위에 보이게 */
+  z-index: 90;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: rgba(241, 243, 255, 0.94);
+  text-align: center;
+}
+
+.ai-planner__spinner {
+  width: 56px;
+  height: 56px;
+  border: 5px solid var(--ai-pill);
+  border-top-color: var(--ai-plum);
+  border-radius: 50%;
+  animation: ai-planner-spin 0.9s linear infinite;
+}
+
+.ai-planner__loading-title {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.ai-planner__loading-sub {
+  color: var(--ai-ink-sub);
+  font-size: 14px;
+}
+
+/* 지금 하고 있는 일 안내 (문구가 바뀔 때마다 살짝 떠오름) */
+.ai-planner__loading-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ai-plum);
+  font-size: 16px;
+  font-weight: 600;
+  animation: ai-planner-step-in 0.4s ease-out;
+}
+
+.ai-planner__loading-count {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ai-pill);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@keyframes ai-planner-step-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-planner__loading-step {
+    animation: none;
+  }
+}
+
+@keyframes ai-planner-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 720px) {
+  .ai-planner__card {
+    padding: 24px 20px;
+  }
+
+  .ai-planner__days {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

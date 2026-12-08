@@ -2,7 +2,7 @@
 
 패키지 하나가 기능 하나입니다. 엔티티·리포지토리·DTO·컨트롤러 URL·서비스 메서드 이름까지 만들어져 있고, 담당자는 서비스 메서드 안을 채웁니다. [← 처음으로](../README.md)
 
-* 테이블 정의: [docs/ERD.md](../docs/ERD.md) · [db/migration](../db/migration)
+* 테이블 정의: [docs/ERD.md](../docs/ERD.md)
 * 기능 ID → 화면 → API → 패키지 → 테이블: [docs/TRACEABILITY.md](../docs/TRACEABILITY.md)
 * 화면 흐름: [docs/FLOWCHART.md](../docs/FLOWCHART.md)
 * 표시: `★` 뼈대에서 동작하게 만들어 둔 공통 파일, `[이름]` 패키지 담당, 오른쪽 끝은 기능 ID / 테이블
@@ -50,24 +50,28 @@
    │  ├─ 📄 WebConfig.java            ★ CORS (프론트 주소 허용)
    │  ├─ 📄 SwaggerConfig.java        ★ Swagger 문서 (/swagger-ui.html), JWT 인증 버튼
    │  ├─ 📄 JpaConfig.java            ★ 생성·수정 시각 자동 기록 (@EnableJpaAuditing)
-   │  └─ 📄 AiClientConfig.java       ★ Qwen2.5(Ollama) 호출 RestClient, 읽기 타임아웃 60초      CF-06-03
+   │  └─ 📄 AiClientConfig.java       ★ Qwen2.5(Ollama) 호출 RestClient, 읽기 타임아웃 180초     CF-06-03
    ├─ 📁 security/
    │  ├─ 📄 JwtTokenProvider.java     ★ Access·Refresh 토큰 발급·검증                           AUTH-02
    │  ├─ 📄 JwtAuthenticationFilter.java ★ 요청마다 토큰 확인, 정지 계정 차단                  AUTH-02, ADMIN-07
+   │  ├─ 📄 LoginUserCache.java       ★ 토큰 확인용 회원 권한·상태 메모리 보관 (최대 1분)
+   │  ├─ 📄 UserChangeListener.java   ★ 회원 정보 수정·삭제 커밋 후 LoginUserCache에서 제거
    │  ├─ 📄 LoginUser.java            ★ @LoginUser Long userId (컨트롤러에서 로그인 회원 받기)
    │  ├─ 📄 LoginUserArgumentResolver.java ★ @LoginUser 값 채우기
    │  └─ 📄 SecurityErrorHandler.java ★ 401(미인증)·403(권한 없음) JSON 응답                    CF-00-03
    ├─ 📁 exception/
-   │  ├─ 📄 ErrorCode.java            ★ VALIDATION_ERROR · NOT_FOUND · DUPLICATE · LIMIT_EXCEEDED · FORBIDDEN …
+   │  ├─ 📄 ErrorCode.java            ★ VALIDATION_ERROR · LOGIN_FAILED · FORBIDDEN · NOT_FOUND · DUPLICATE · ALREADY_HIDDEN · LIMIT_EXCEEDED · TOO_MANY_REQUESTS …
    │  ├─ 📄 BusinessException.java    ★ 서비스에서 던지는 예외 (ErrorCode 포함)
    │  ├─ 📄 ErrorResponse.java        ★ 공통 오류 본문 {code, message, timestamp}
-   │  └─ 📄 GlobalExceptionHandler.java ★ 예외 → 400·401·403·404·409·500, 구현 전 501
+   │  └─ 📄 GlobalExceptionHandler.java ★ 예외 → 400·401·403·404·409·429·500, 구현 전 501
    ├─ 📁 common/
    │  ├─ 📄 HealthController.java     ★ GET /api/v1/health 서버 상태 확인
    │  ├─ 📄 BaseTimeEntity.java       ★ created_at (가입·작성·등록 일시가 있는 엔티티가 상속, updated_at 없음)
    │  └─ 📄 PageResponse.java         ★ 목록 응답 {items, total, page, size}
    └─ 📁 util/
       ├─ 📄 DateUtils.java            ★ 오늘 날짜(Asia/Seoul), LocalDate 변환                   CF-03-04
+      ├─ 📄 LoadOnce.java             ★ 기준 데이터를 처음 쓸 때 한 번만 읽어 두기 (원격 DB 왕복 줄이기)
+      ├─ 📄 PercentUtils.java         ★ 비율(%) 계산                                        CF-01-10, CF-02-04·08
       └─ 📄 HtmlSanitizer.java        ★ 메모·게시글 허용 태그만 남기기 (XSS 방지)               CF-04-17, CF-05-06
 ```
 
@@ -78,8 +82,9 @@
 ├─ 📁 controller/
 │  └─ 📄 AuthController.java              /api/v1/auth/** (register, nickname-check, email-code, email-verify, login, token-refresh, logout, password-reset, password)
 ├─ 📁 service/
-│  ├─ 📄 AuthService.java                 가입·로그인·로그아웃·토큰 재발급
-│  ├─ 📄 EmailVerificationService.java    6자리 코드 발급·검증 (3분, 5회, 1일 제한)
+│  ├─ 📄 AuthService.java                 가입·로그인·로그아웃·토큰 재발급. 탈퇴 대기 중 로그인하면 탈퇴 신청이 자동 철회됨 (UserService.cancelWithdrawal 호출)
+│  ├─ 📄 AuthRules.java                   이메일(허용 도메인 9개)·비밀번호·닉네임 공통 규칙과 안내 문구 (가입·재설정·변경에서 같이 사용)
+│  ├─ 📄 EmailVerificationService.java    6자리 코드 발급·검증 (3분 유효, 5회 틀리면 무효, 하루 최대 10회 발송)
 │  ├─ 📄 EmailCodeStore.java              인증코드·인증 완료·실패 제한 메모리 저장 (ConcurrentHashMap, 키 = 용도:이메일, DB 저장 없음)
 │  ├─ 📄 MailService.java                 인증 메일 발송
 │  └─ 📄 PasswordService.java             비밀번호 재설정(로그인 전)·변경(마이페이지)
@@ -103,9 +108,9 @@
 │  └─ 📄 UserController.java              /api/v1/users/me (조회·수정·탈퇴 신청·철회)
 ├─ 📁 service/
 │  ├─ 📄 UserService.java                 회원정보 조회·수정·재검증
-│  └─ 📄 WithdrawalService.java           탈퇴 대기·철회
+│  └─ 📄 WithdrawalService.java           탈퇴 대기·철회 (현재 비밀번호 확인, 모든 기기 로그아웃)·유예 끝난 계정 정리
 ├─ 📁 scheduler/
-│  └─ 📄 WithdrawalCleanupScheduler.java  7일 유예 끝난 계정 삭제·비식별 처리 (매일 1회)
+│  └─ 📄 WithdrawalCleanupScheduler.java  매일 04:00 실행. 7일 유예 끝난 계정 정리 (합격수기·닉네임만 남기고 개인 데이터 삭제·개인정보 비식별)
 ├─ 📁 repository/
 │  ├─ 📄 UserRepository.java
 │  ├─ 📄 UserCertificateRepository.java
@@ -123,13 +128,15 @@
 ├─ 📁 controller/
 │  └─ 📄 OptionController.java            GET /api/v1/options/{kind} (universities, majors, job_categories, interest_fields, qualifications, grades)
 ├─ 📁 service/
-│  └─ 📄 OptionService.java               university·job·qualification 리포지토리 조회, 부분 일치·가나다순·페이지
+│  └─ 📄 OptionService.java               부분 일치·가나다순·페이지. include_etc=true면 분야 없는 종목을 기타(ETC)로 묶음
 └─ 📁 dto/
    ├─ 📄 OptionItem.java
    ├─ 📄 OptionResponse.java
    └─ 📄 SchoolInfoResponse.java
 
 📁 university/  [이은아]                   대학·학부·전공 (조회 전용, ETL 적재)           CF-01-01·07
+├─ 📁 service/
+│  └─ 📄 UniversityCatalog.java           대학·학부·전공 (처음 조회할 때 한 번만 읽음)
 ├─ 📁 repository/
 │  ├─ 📄 UniversityRepository.java
 │  ├─ 📄 CollegeRepository.java
@@ -151,12 +158,12 @@
 ├─ 📁 controller/
 │  └─ 📄 RecommendationController.java    POST /api/v1/recommendations(전공 맞춤) · /recommendations/conditions(조건 선택)
 ├─ 📁 service/
-│  ├─ 📄 RecommendationService.java       전공 맞춤 추천(대학교·전공·학년)·최대 5개, 0개면 needs_school_info로 안내 구분  CF-01-05
+│  ├─ 📄 RecommendationService.java       전공 맞춤 추천(대학교·전공·학년): 전공 → 학부 → 계열 → 같은 직무 분류 단계순·최대 5개, 0개면 needs_school_info로 안내 구분  CF-01-05
 │  ├─ 📄 ConditionRecommendationService.java 조건 선택 추천(학교·전공·학년 제외)        CF-01-09
-│  ├─ 📄 CandidateMatcher.java            후보 만들기 (전공 맞춤: 학과 연결 / 조건 선택: 직무·관심, 보유 자격 하위 제외)  CF-01-03
-│  ├─ 📄 EligibilityCalculator.java       응시 시점 판정·학년 시작 등급 (etl eligibility.py 이식)  CF-01-04
-│  ├─ 📄 ScoreCalculator.java             점수표(상수) 합산·정렬                    CF-01-04
-│  └─ 📄 RecommendationCardAssembler.java 카드 정보 (한 줄 소개·최근 합격률·다음 접수·시험일)  CF-01-10
+│  ├─ 📄 ExamWindowRules.java             응시 시점 판정·학년 시작 등급·하위 등급 (etl eligibility.py와 같은 규칙)  CF-01-04
+│  ├─ 📄 RecommendationCards.java         카드 정보 (한 줄 소개·최근 합격률·다음 접수·시험일·찜)  CF-01-10
+│  ├─ 📄 MajorLinkCatalog.java            학과-자격증 연결 (처음 조회할 때 한 번만 읽음)
+│  └─ 📄 RelatedMajorCatalog.java         학부·계열 단계 후보(같은 학부 학과·같은 계열 학과)·학과 계열에 맞는 직무분야 판정  CF-01-03
 ├─ 📁 repository/
 │  └─ 📄 MajorQualificationLinkRepository.java
 ├─ 📁 entity/
@@ -174,6 +181,8 @@
 │  ├─ 📄 QualificationController.java     GET /api/v1/qualifications/{jmcd}
 │  └─ 📄 TrendController.java             GET /api/v1/trends
 ├─ 📁 service/
+│  ├─ 📄 QualificationCatalog.java        자격증 613종·직무분야 이름 (처음 조회할 때 한 번만 읽음)
+│  ├─ 📄 QualificationStatisticsCatalog.java 연도별 시험 통계 (처음 조회할 때 한 번만 읽음)
 │  ├─ 📄 QualificationService.java        기본정보·시험과목·응시자격·합격률
 │  └─ 📄 TrendService.java                최근 완결 연도 1차 응시자 순위·5년 증감
 ├─ 📁 repository/
@@ -190,10 +199,9 @@
    ├─ 📄 PassRateResponse.java
    └─ 📄 TrendResponse.java
 
-📁 examschedule/  [이은아]                 시험일정·회차 상태·D-Day                        CF-02-10, CF-03-04
-├─ 📁 controller/
-│  └─ 📄 ExamScheduleController.java      GET /api/v1/exam-schedules/{id}/dday
+📁 examschedule/  [이은아]                 시험일정·회차 상태·D-Day 계산                   CF-02-10, CF-03-04
 ├─ 📁 service/
+│  ├─ 📄 ExamScheduleCatalog.java         시험일정 (처음 조회할 때 한 번만 읽음)
 │  ├─ 📄 ExamScheduleService.java         회차 상태(정기·빈자리 접수 포함)·다음 회차
 │  └─ 📄 DdayCalculator.java              D-n · D-Day · 종료 (planner·targetexam도 사용)
 ├─ 📁 repository/
@@ -201,8 +209,7 @@
 ├─ 📁 entity/
 │  └─ 📄 QualificationExamSchedule.java   qualification_exam_schedules (정기·빈자리 접수)
 └─ 📁 dto/
-   ├─ 📄 ExamScheduleResponse.java
-   └─ 📄 DdayResponse.java
+   └─ 📄 ExamScheduleResponse.java
 ```
 
 ### 4. 기능 패키지 (개인화 · 저격왕 · 고객센터 · 관리자)
@@ -217,22 +224,22 @@
 
 📁 targetexam/  [박준성]                   목표 자격증·목표 시험일                         CF-03-03, CF-04-04~06·09~11
 ├─ 📁 controller/  📄 TargetExamController.java     /api/v1/target-exams
-├─ 📁 service/     📄 TargetExamService.java        추가·수정(시험일·색상 중복 금지)·삭제(일정·메모 같이)
+├─ 📁 service/     📄 TargetExamService.java        추가·수정(시험 회차·시험일·색상, 색은 다른 목표·개인 일정과 중복 금지, 중복·색·개수는 목록을 한 번 읽어 메모리에서 검사)·삭제(일정·메모 같이)·AI 플랜용 목표 자동 추가(안 쓰는 색)
 ├─ 📁 repository/  📄 TargetExamRepository.java
 ├─ 📁 entity/      📄 TargetExam.java               target_exams
 └─ 📁 dto/
    ├─ 📄 TargetExamRequest.java
    └─ 📄 TargetExamResponse.java
 
-📁 planner/  [박준성]                      플래너 다이어리                                 CF-04-03·07·12~16·18·19, CF-00-04
+📁 planner/  [박준성]                      플래너 다이어리                                 CF-04-03·07·12~16·18·19
 ├─ 📁 controller/
-│  ├─ 📄 PlannerController.java           /api/v1/planner (모드·일정바·당일 일정·개인 일정)
-│  ├─ 📄 TodayScheduleController.java     GET /api/v1/planner/today (메인 오늘의 일정)
-│  └─ 📄 DailyIdiomController.java        GET /api/v1/daily-idiom (오늘의 사자성어, 로그인 무관)  CF-00-04, CF-04-19
+│  ├─ 📄 PlannerController.java           /api/v1/planner (타임라인 조회·일정바·당일 일정·세부 일정·개인 일정, 모드 전환 API는 화면에서 사용 안 함)
+│  ├─ 📄 TodayScheduleController.java     GET /api/v1/planner/today (플래너 사이드바 그날의 일정)
+│  └─ 📄 DailyIdiomController.java        GET /api/v1/daily-idiom (오늘의 사자성어, 로그인 무관)  CF-04-19
 ├─ 📁 service/
-│  ├─ 📄 PlannerService.java              타임라인 조회·일정 등록·수정·삭제·모드 전환
-│  ├─ 📄 ScheduleLimitValidator.java      6개 제한 (aiplanner도 사용)              CF-04-16
-│  └─ 📄 DailyIdiomService.java           오늘의 사자성어 (기준일부터 1~50번 하루 1개씩 순환, etl daily_idiom 이식)  CF-00-04, CF-04-19
+│  ├─ 📄 PlannerService.java              타임라인 조회·일정바·세부 일정·개인 일정 등록·수정·삭제(같은 자격증 기간 겹침 금지·개인 일정 같은 날 5개까지), 그날의 일정(일정바 제목 + 그날 세부 일정, 목표 자격증 시험일 표시, 개인 일정 → 자격증 순·시험일 자격증 맨 위), AI 플랜 저장(그 자격증 일정 전체 교체)
+│  ├─ 📄 ScheduleLimitValidator.java      목표 자격증 최대 5개 + 개인 일정 1개 (targetexam도 사용, 이미 읽은 개수로도 검사)  CF-04-16
+│  └─ 📄 DailyIdiomService.java           오늘의 사자성어 (기준일부터 1~50번 하루 1개씩 순환, etl daily_idiom 이식, 처음 한 번만 읽어 메모리에 둠)  CF-04-19
 ├─ 📁 repository/
 │  ├─ 📄 PlannerRepository.java
 │  ├─ 📄 PersonalScheduleRepository.java
@@ -240,22 +247,23 @@
 │  ├─ 📄 PlannerMilestoneRepository.java
 │  └─ 📄 DailyIdiomRepository.java
 ├─ 📁 entity/
-│  ├─ 📄 Planner.java                     planners (모드·6개 제한 잠금)
+│  ├─ 📄 Planner.java                     planners (모드 칸은 화면에서 사용 안 함)
 │  ├─ 📄 PersonalSchedule.java            personal_schedules
 │  ├─ 📄 PlannerBar.java                  planner_bars (일정바·당일 일정)
-│  ├─ 📄 PlannerMilestone.java            planner_milestones (세부 일정·AI 일일 항목·휴식)
+│  ├─ 📄 PlannerMilestone.java            planner_milestones (세부 일정·AI 일일 항목·공부하지 않는 날 표시)
 │  └─ 📄 DailyIdiom.java                  daily_idioms (사자성어 50개, display_order 순서로 순환)
 └─ 📁 dto/
    ├─ 📄 PlannerResponse.java
    ├─ 📄 BarRequest.java
    ├─ 📄 MilestoneRequest.java
    ├─ 📄 PersonalScheduleRequest.java
+   ├─ 📄 IdResponse.java                  새로 만든 일정바·개인 일정 ID
    ├─ 📄 TodayScheduleResponse.java
    └─ 📄 DailyIdiomResponse.java
 
 📁 memo/  [박준성]                         자격증별 메모                                   CF-04-01·08·17
 ├─ 📁 controller/  📄 MemoController.java           /api/v1/target-exams/{id}/memo
-├─ 📁 service/     📄 MemoService.java              500자·서식 검증
+├─ 📁 service/     📄 MemoService.java              500자·30줄·서식 검증
 ├─ 📁 repository/  📄 MemoRepository.java
 ├─ 📁 entity/      📄 Memo.java                     memos (목표당 1개)
 └─ 📁 dto/
@@ -265,16 +273,18 @@
 📁 aiplanner/  [박준성]                    AI 플래너 (엔티티 없음)                         CF-06-01~05
 ├─ 📁 controller/  📄 AiPlannerController.java      POST /api/v1/ai-planner
 ├─ 📁 service/
-│  ├─ 📄 AiPlannerService.java            진입 검사·저장·기존 일정 교체
-│  ├─ 📄 QwenClient.java                  Qwen2.5 API 호출·프롬프트
-│  └─ 📄 AiPlanValidator.java             JSON·날짜·기간·연속성·참조 검증
+│  ├─ 📄 AiPlannerService.java            진입 검사·Qwen 초안 요청·저장(그 자격증 일정 전체 교체), 과목 최대 5개
+│  ├─ 📄 QwenClient.java                  Qwen2.5(Ollama) 호출·프롬프트 (과목 초안: 제목·일수·주제, 같은 설문이면 같은 결과가 나오게 프롬프트로 seed 고정)
+│  ├─ 📄 DailyPointPlanner.java           과목 기간을 공부하는 날 기준으로 나눠 날짜 배정, 날마다 주제·복습 (공부하지 않는 날은 휴식 표시)
+│  └─ 📄 AiPlanValidator.java             설문 검사·AI 초안 다듬기(과목 최대 5개)·서버 플랜 검증(기간·연속성)
 └─ 📁 dto/
-   ├─ 📄 SurveyRequest.java               7단계 설문
+   ├─ 📄 SurveyRequest.java               설문 7항목
+   ├─ 📄 AiDraft.java                     Qwen 초안 (과목 제목·일수·주제)
    └─ 📄 AiPlanResponse.java              meta · timelineBars · dailyPoints
 
 📁 passstory/  [최기완]                    저격왕 합격수기                                 CF-05-01~08·10·11
-├─ 📁 controller/  📄 PassStoryController.java      /api/v1/pass-stories (?jmcds= 추천 페이지 미리보기 포함)
-├─ 📁 service/     📄 PassStoryService.java         목록·검색·상세·등록·수정(재검토 대기)·Soft Delete
+├─ 📁 controller/  📄 PassStoryController.java      /api/v1/pass-stories (?jmcds= 종목별 공개 글: 추천 미리보기, ?keyword= 자격증 이름 검색, ?mine=true 내 글(keyword와 함께 가능), &hidden=true 숨김·재검토 대기 / false 공개만)
+├─ 📁 service/     📄 PassStoryService.java         목록·상세·등록·수정(재검토 대기)·Soft Delete, 자격증별 1개 제한(삭제 글 제외)
 ├─ 📁 repository/  📄 PassStoryRepository.java
 ├─ 📁 entity/      📄 PassStory.java                   pass_stories
 └─ 📁 dto/
@@ -283,8 +293,8 @@
    └─ 📄 PassStoryDetailResponse.java
 
 📁 report/  [최기완]                       신고·즉시 숨김·내 신고내역                      CF-05-09·13
-├─ 📁 controller/  📄 ReportController.java         /api/v1/pass-stories/{id}/reports, /api/v1/users/me/reports
-├─ 📁 service/     📄 ReportService.java
+├─ 📁 controller/  📄 ReportController.java         /api/v1/pass-stories/{id}/reports, /api/v1/users/me/reports (?status=PENDING·CONFIRMED·DISMISSED, 비우면 전부)
+├─ 📁 service/     📄 ReportService.java            공개 글만 신고(숨김·재검토 대기 글은 ALREADY_HIDDEN), 기각된 신고는 재신고 시 검토 대기로
 ├─ 📁 repository/
 │  ├─ 📄 PassStoryReportRepository.java
 │  └─ 📄 PassStoryModerationLogRepository.java
@@ -358,22 +368,58 @@
 
 ### 5. 테스트
 
-기능을 구현하면서 담당자가 추가합니다. 아래는 정해 둔 이름입니다.
+기능을 구현하면서 담당자가 추가합니다.
 
 ```
 📁 test/java/com/certsniper/
-├─ 📄 CertSniperApplicationTests.java      앱이 뜨는지
-├─ 📁 recommendation/
-│  ├─ 📄 RecommendationGoldenTest.java     etl/tests/golden_recommendations.json과 결과 비교
-│  ├─ 📄 EligibilityCalculatorTest.java    학교 종류·학년·등급별 응시 시점·시작 등급
-│  └─ 📄 ScoreCalculatorTest.java
-├─ 📁 qualification/
-│  ├─ 📄 QualificationServiceTest.java     합격률 계산(응시자 0 → 빈값)
-│  └─ 📄 TrendServiceTest.java
-├─ 📁 examschedule/
-│  └─ 📄 DdayCalculatorTest.java           D-n · D-Day · 종료, 회차 상태
+├─ 📁 auth/  [유다연]
+│  └─ 📄 PasswordServiceTest.java          비밀번호 변경 규칙·현재 비밀번호 확인·같은 비밀번호 거절·변경 후 모든 기기 로그아웃
+├─ 📁 global/security/  [이은아]
+│  ├─ 📄 LoginUserCacheTest.java           회원 상태 한 번만 조회·변경 시 다시 조회·정지 기간
+│  └─ 📄 TokenRevocationStoreTest.java     끊은 로그인의 Access Token 차단·재사용된 Refresh Token 감지
+├─ 📁 global/util/  [이은아]
+│  └─ 📄 PercentUtilsTest.java             비율 반올림
+├─ 📁 qualification/  [이은아]
+│  ├─ 📄 dto/PassRateResponseTest.java     상세 합격률·응시율 계산
+│  └─ 📄 service/QualificationServiceTest.java  etl 기준 사례와 일정·합격률·트렌드 비교
+├─ 📁 examschedule/dto/  [이은아]
+│  └─ 📄 ExamScheduleResponseTest.java     etl 기준 사례와 일정 상태 비교
+├─ 📁 recommendation/service/  [이은아]
+│  ├─ 📄 ConditionRecommendationServiceTest.java  조건 선택 추천 기준 사례 77개 (후보 수·종목·점수·순서)
+│  ├─ 📄 EtlData.java                      etl CSV를 읽는 테스트 데이터
+│  ├─ 📄 ExamWindowRulesTest.java          학년·보유 자격별 응시 시점
+│  ├─ 📄 RecommendationCardsTest.java      추천 카드 합격률
+│  └─ 📄 RecommendationServiceTest.java    기준 사례 30개·보유 자격·학부 합산·계열 단계·계열에 맞지 않는 연결 뒤로
+├─ 📁 user/  [최기완]
+│  ├─ 📄 UserServiceTest.java              정지 자동 해제·정지 검증·닉네임 중복
+│  └─ 📄 WithdrawalServiceTest.java        탈퇴 신청(비밀번호·대기·토큰 폐기)·중복·철회·유예 끝난 계정 정리
+├─ 📁 favorite/  [최기완]
+│  └─ 📄 FavoriteServiceTest.java          찜 등록·중복·없는 종목·해제·목록·추천 카드용 코드·탈퇴 시 전체 삭제
+├─ 📁 passstory/  [최기완]
+│  ├─ 📄 PassStoryRequestValidationTest.java  합격 점수·응시일 입력 검증
+│  └─ 📄 PassStoryServiceTest.java         수정 잠금·재검토 대기·권한·삭제·숨김 글 조회·자격증별 1개·관리자 상태 변경
+├─ 📁 report/  [최기완]
+│  └─ 📄 ReportServiceTest.java            본인 글·중복·기각 후 재신고·즉시 숨김·숨김 글 신고 불가
+├─ 📁 rank/  [최기완]
+│  └─ 📄 RankServiceTest.java              자격증 수별 등급 경계·승급 판정
+├─ 📁 targetexam/  [박준성]
+│  └─ 📄 TargetExamServiceTest.java        추가·수정(시험일·색)·삭제·색 중복(대소문자 무시)·5개 제한·AI 플랜용 자동 추가, 검사용 조회 횟수
+├─ 📁 planner/  [박준성]
+│  ├─ 📄 PlannerServiceTest.java           일정바·세부 일정·개인 일정, 기간 겹침·개인 일정 5개 제한, AI 플랜 저장(전체 교체), 그날의 일정(일정바별 세부 일정·휴식 제외·시험일·순서)
+│  ├─ 📄 ScheduleLimitValidatorTest.java   목표 자격증 5개·개인 일정 1개 제한
+│  └─ 📄 DailyIdiomServiceTest.java        사자성어 순환, 처음 한 번만 DB에서 읽기, 데이터 없으면 404
+├─ 📁 memo/  [박준성]
+│  └─ 📄 MemoServiceTest.java              500자·30줄·서식 정리·버전 충돌·삭제 후 다시 쓰기·권한
+├─ 📁 aiplanner/service/  [박준성]
+│  ├─ 📄 AiPlannerServiceTest.java         생성·저장, AI 실패 시 저장 안 함, 중복 요청 429
+│  ├─ 📄 AiPlanValidatorTest.java          설문 날짜·요일, 초안 다듬기(최대 5과목), 플랜 연속성
+│  ├─ 📄 DailyPointPlannerTest.java        공부하는 날 기준 기간 배분·휴식·복습 반복
+│  ├─ 📄 QwenClientTest.java               응답 JSON 읽기·프롬프트·seed
+│  └─ 📄 QwenConsistencyManualTest.java    같은 설문으로 여러 번 생성해 결과 비교 (실제 AI 호출, AI_MANUAL=true일 때만 실행)
 └─ 📁 (각 패키지)/                          담당자가 같은 구조로 추가 (예: planner/ScheduleLimitValidatorTest.java)
 ```
+
+추천 테스트는 DB 없이 `etl/data`와 `etl/tests/golden_recommendations.json`을 바로 읽습니다. etl 규칙이나 데이터를 바꾸면 `./gradlew test`로 Java 결과도 확인합니다.
 
 > 엔티티 31개 = auth 1 · user 3 · university 3 · job 2 · recommendation 1 · qualification 3 · examschedule 1 · favorite 1 · targetexam 1 · planner 5 · memo 1 · passstory 1 · report 2 · rank 1 · support 4 · admin 1
 
@@ -384,9 +430,10 @@
 | `@LoginUser`, `SecurityConfig` | 회원 전용 API 전부 (CF-00-03) |
 | `ErrorResponse`, `GlobalExceptionHandler` | 전부 (오류 응답 `code`·`message`·`timestamp`) |
 | `BaseTimeEntity` | user, favorite, targetexam, planner, passstory, report, support, admin (created_at이 있는 테이블) |
-| `PageResponse` | option, passstory, report, support, admin |
-| `DateUtils` | examschedule(D-Day·회차 상태), planner(오늘의 일정), recommendation(남은 시험) |
-| `HtmlSanitizer` | memo, passstory |
+| `PageResponse` | passstory, report, support, admin |
+| `DateUtils` | examschedule(D-Day·회차 상태), planner(오늘의 일정·사자성어), recommendation(남은 시험), qualification(최근 완결 연도), auth(토큰 만료), user(정지·탈퇴 신청), passstory(숨김 확정 일시), targetexam(시험일 검증·D-Day), aiplanner(학습 시작일 검증) |
+| `PercentUtils` | qualification, recommendation |
+| `HtmlSanitizer` | memo, passstory, support(공지사항) |
 | `spring.mail` (application.yml, JavaMailSender 자동 설정) | auth |
 | `AiClientConfig` | aiplanner |
 
@@ -399,32 +446,38 @@
 | auth | `UserService.createUser` · `findByEmail` · `updatePassword` · `isNicknameAvailable` (최기완) | 가입 저장, 로그인·재설정 회원 조회, 비밀번호 저장, 닉네임 중복 | AUTH-01·02·05·06 |
 | auth | `EmailVerificationService.checkVerified` (유다연) | 가입·재설정·변경 전 이메일 인증 완료 확인 | AUTH-01·05·06 |
 | auth, user | `OptionService.validateSchoolInfo` (이은아) | 대학·학부·전공·학년 묶음 검증 | CF-01-01 |
+| auth | `QualificationCatalog.owned` (이은아) | 가입할 때 보유 자격 검증 | AUTH-01 |
 | global/security | `UserRepository` (최기완) | 정지·탈퇴 계정 차단 (필터에서 직접 조회) | AUTH-02, ADMIN-07 |
 | user | `RankService.getCurrentRank` (최기완) | 회원정보의 저격 등급 | AUTH-03 |
-| recommendation | `UserService.getRecommendationProfile` (최기완) | 전공 맞춤 추천에 회원 학력·보유 자격 | CF-01-03 |
-| recommendation | `QualificationService` · `ExamScheduleService.getSchedules` (이은아) | 카드의 한 줄 소개·최근 합격률·다음 접수·가까운 시험일 | CF-01-10 |
-| recommendation | `FavoriteService.getFavoriteJmcds` (최기완) | 카드의 찜 상태 | CF-03-01·02 |
-| qualification | `ExamScheduleService.getSchedules` (이은아) | 상세의 시험일정 | CF-02-10 |
+| user, report | `QualificationService.getInfo` (이은아) | 보유 자격증·신고내역의 자격증 이름 | AUTH-03, CF-05-13 |
+| option | `UniversityCatalog`, `QualificationCatalog.all` · `interestFields` · `jobCategories` (이은아) | 선택 목록 | CF-01-01·02·07, CF-02-09 |
+| recommendation | `OptionService.validateSchoolInfo` (이은아) | 학력 묶음 검증 | CF-01-03 |
+| recommendation | `QualificationCatalog.all` · `owned` · `interestFieldName` · `jobCategoryName`, `TrendService.latestYear` · `firstStageExaminees`, `UniversityCatalog`, `ExamScheduleCatalog`, `QualificationStatisticsCatalog` (이은아) | 보유 자격 검증, 후보·점수·카드 정보 | CF-01-03~10 |
+| recommendation | `FavoriteRepository.findByUserId` (최기완) | 카드의 찜 상태 | CF-03-01·02 |
+| qualification | `ExamScheduleService.getSchedules`, `QualificationStatisticsCatalog` (이은아) | 상세의 시험일정, 직무분야 이름 | CF-02-01·10 |
 | favorite, passstory, aiplanner | `QualificationService.getInfo` (이은아) | 자격증 이름·등급·한 줄 소개·시험과목 | CF-03-09, CF-05-06, CF-06-02 |
-| targetexam, planner, aiplanner | `ExamScheduleService.getSchedules`, `DdayCalculator.daysRemaining` · `label` (이은아) | 시험일 회차 선택·D-Day | CF-03-03·04, CF-04-05·06, CF-06-02 |
-| targetexam | `OptionService.getOptions("qualifications", …)` (이은아) | 목표 자격증 종목명 검색 | CF-04-09 |
-| targetexam, planner, aiplanner | `ScheduleLimitValidator.validateCanAdd` (박준성) | 일정 6개 제한 | CF-04-16, CF-06-01 |
-| aiplanner | `TargetExamService.getOrCreateTargetExam`, `PlannerService.replaceAiSchedule` (박준성) | 플랜 저장, 기존 AI 일정 교체 | CF-06-05 |
+| targetexam | `QualificationService.getInfo` (이은아) | 종목 확인·자격증 이름 | CF-03-03, CF-04-04·09·10, CF-06-05 |
+| targetexam | `ExamScheduleService.getSchedules`, `DdayCalculator.label` (이은아) | 시험일 회차 선택·D-Day | CF-03-03·04, CF-04-05·06, CF-06-02 |
+| targetexam, planner | `ScheduleLimitValidator.validateCanAddTargetExam` · `validateCanAddPersonalSchedule` (박준성) | 목표 자격증 5개 · 개인 일정 1개 제한 (AI 플랜으로 새 목표를 만들 때도 targetexam이 검사) | CF-04-16, CF-06-01 |
+| aiplanner | `TargetExamService.validateBeforeAiPlan` · `getOrCreateTargetExam`, `PlannerService.replaceAiSchedule` (박준성) | AI 부르기 전 검사, 플랜 저장 (그 자격증 일정 전체 교체) | CF-06-01·05 |
 | auth | `MailService.sendVerificationCode` (유다연) | 인증 메일 발송 | AUTH-01·05·06 |
 | passstory, admin | `RankService.recalculate` (최기완) | 등록·삭제·숨김 확정·재검토 후 등급 계산·승급 알림 | CF-05-06·12 |
 | report | `PassStoryService.hideByReport` (최기완) | 신고 즉시 숨김 | CF-05-09 |
-| admin | `PassStoryService.changeStatus`, `UserService.getUser` (최기완) | 신고 검토·재검토, 회원 상세 | ADMIN-02·05·06·07 |
+| admin | `PassStoryService.changeStatus` · `getPassStoryForAdmin` · `getPassStoriesForAdmin`, `UserService.getUser` (최기완) | 신고 검토·재검토, 숨김·삭제 글 상세·전체 글 목록, 회원 상세 | ADMIN-02·05·06·07·11 |
 | admin | `UserService.countUsers`, `ReportService.countPending` (최기완), `NoticeService.countNotices`, `InquiryService.countUnanswered` (황정규), `QualificationService.countQualifications` (이은아) | 대시보드 건수 | ADMIN-10 |
 | admin | `AuditLogService.record` (황정규) | 관리자 변경 이력 | ADMIN-02~07 |
-| auth 로그인 | `UserService.releaseExpiredSuspension` (최기완) | 정지 기간이 끝난 계정 되돌리기 | AUTH-02, ADMIN-07 |
+| auth 로그인·토큰 재발급 | `UserService.releaseExpiredSuspension` (최기완) | 정지 기간이 끝난 계정 되돌리기 | AUTH-02, ADMIN-07 |
+| auth 로그인 | `UserService.cancelWithdrawal` (최기완) | 탈퇴 대기 계정이 로그인하면 자동 철회 | AUTH-02·04 |
+| auth 토큰 재발급·비밀번호 변경 | `UserService.getUser` (최기완) | 회원 조회 (변경은 현재 비밀번호 확인) | AUTH-02·06 |
 | user 탈퇴·비밀번호 변경, admin 정지 | `AuthService.revokeAllTokens` (유다연) | 로그인 토큰 전체 폐기 | AUTH-04·05·06, ADMIN-07 |
-| user 탈퇴 확정 | `FavoriteService.deleteAllByUser` (최기완), `TargetExamService.deleteAllByUser` · `PlannerService.deleteAllByUser` (박준성) | 개인 데이터 삭제 (회원 행은 비식별 처리, 글·문의는 남음) | AUTH-04 |
+| user 탈퇴 확정 (매일 04:00 스케줄러) | `FavoriteService.deleteAllByUser` (최기완), `TargetExamService.deleteAllByUser` · `PlannerService.deleteAllByUser` (박준성), `InquiryService.deleteAllByUser` (황정규) | 개인 데이터 삭제 (회원 행은 닉네임만 남기고 비식별 처리, 합격수기·신고 이력·저격 등급은 남음) | AUTH-04 |
 | user 회원정보 | `OptionService.getSchoolNames` (이은아) | 대학·학부·학과 표시명 | AUTH-03 |
 | planner, memo | `TargetExamService.validateOwner` (박준성) | 내 목표 자격증인지 확인 | CF-04-01·07·14 |
-| planner | `TargetExamService.countByUser` (박준성) | 일정 6개 제한 계산 | CF-04-16 |
-| passstory, support, admin 목록 | `UserService.getNicknames` (최기완), `RankService.getCurrentRanks` (최기완) | 작성자 닉네임·등급 한 번에 조회 | CF-05-01·05, ADMIN-02·04·11 |
+| planner (`ScheduleLimitValidator`) | `TargetExamRepository.countByUserId` (박준성) | 목표 자격증 5개 제한 계산 | CF-04-16 |
+| passstory, support 목록 | `UserService.getNicknames` (최기완), `RankService.getCurrentRanks` (최기완, passstory만) | 작성자 닉네임·등급 한 번에 조회 (admin 전체 글은 `getPassStoriesForAdmin`이 채움) | CF-05-01·05, ADMIN-04·11 |
 | passstory, admin | `ReportService.recordModeration` (최기완) | 수정·삭제·숨김·재검토 상태 변경 이력 | CF-05-07·08·10, ADMIN-05·06 |
-| admin | `ReportService.getReportsForAdmin` · `resolve` (최기완), `UserService.addConfirmedHidden` · `searchUsers` · `correctProfile` · `suspend` · `unsuspend` (최기완) | 신고 목록·처리, 누적 숨김 횟수 증가(정지는 관리자가 직접), 회원 관리 | ADMIN-02·05·07 |
+| admin | `ReportService.getReportsForAdmin` · `getReport` · `resolve` (최기완), `UserService.addConfirmedHidden` · `searchUsers` · `correctProfile` · `suspend` · `unsuspend` (최기완) | 신고 목록·상세·처리, 누적 숨김 횟수 증가(정지는 관리자가 직접), 회원 관리 | ADMIN-02·05·07 |
+| admin 재검토 숨김 기각 | `ReportService.dismissLatestConfirmed`, `UserService.subtractConfirmedHidden` (최기완) | 마지막 숨김 확정 신고를 기각으로 바꾸고 누적 숨김 −1 (마이페이지 숨김 확정 횟수와 맞춤) | ADMIN-06, CF-05-13 |
 
 ## 이름 규칙
 
@@ -434,16 +487,17 @@
 | 클래스 | 대문자로 시작, 역할을 뒤에 붙임 | `PassStoryController`, `PassStoryService` |
 | 엔티티 | 테이블 이름의 단수형 | `pass_stories` → `PassStory` |
 | DTO | 요청 `~Request`, 응답 `~Response` | `RegisterRequest`, `RecommendationResponse` |
-| API 경로 | `/api/v1/` + 복수형 소문자, 단어 사이 `-` | `/api/v1/pass-stories`, `/api/v1/exam-schedules` |
+| API 경로 | `/api/v1/` + 복수형 소문자, 단어 사이 `-` | `/api/v1/pass-stories`, `/api/v1/target-exams` |
 
 ## 뼈대 사용법
 
-1. 루트에서 `docker compose up -d` (DB·데이터 자동 적재)
+1. DB는 팀 공용 DB를 씁니다. 따로 설치·실행하지 않습니다
 2. 백엔드 설정은 레포 루트 `.env`를 그대로 읽습니다. 따로 만들 설정 파일은 없습니다
 
    | `.env` 칸 | 넣을 값 |
    |---|---|
-   | `DB_ROOT_PASSWORD` · `DB_MIGRATOR_PASSWORD` · `DB_APP_PASSWORD` · `JWT_SECRET` | 개발용 값이 채워져 있어 그대로 씁니다 (내 노트북 DB 전용) |
+   | `DB_HOST` · `DB_PORT` · `DB_NAME` · `DB_USERNAME` · `DB_PASSWORD` | 공용 DB 접속 정보 (카톡으로 받음). 비어 있으면 백엔드가 실행되지 않습니다 |
+   | `JWT_SECRET` | 카톡으로 받음 |
    | `MAIL_USERNAME` · `MAIL_PASSWORD` | 팀 프로젝트용 Gmail 계정·앱 비밀번호 (카톡으로 받음). 비워 두면 인증 메일만 안 가고 나머지는 실행됩니다 |
 3. `./gradlew bootRun` (Windows `gradlew.bat bootRun`) → http://localhost:8080/swagger-ui.html 에서 전체 API 확인
 4. 각자 `feature/{파트}/{작업}` 브랜치에서 자기 서비스 메서드의 `throw new BusinessException(ErrorCode.NOT_IMPLEMENTED)`를 지우고 구현합니다. 구현 전 API는 501 `NOT_IMPLEMENTED`로 응답합니다
@@ -461,6 +515,6 @@
 ## 지켜 주세요
 
 * 다른 기능 패키지의 클래스를 고치지 않습니다. 여러 기능이 같이 쓰는 것은 `global/`에 둡니다
-* DB 구조는 루트 `db/migration`의 SQL 파일로만 바꾸고, DB 관리자(이은아)만 추가합니다. 엔티티는 테이블에 맞추고(`ddl-auto: validate`), 컬럼이 필요하면 이슈로 요청합니다
+* DB 구조는 DB 관리자(이은아)만 공용 DB에 반영합니다. 엔티티는 테이블에 맞추고(`ddl-auto: validate`), 컬럼이 필요하면 이슈로 요청합니다
 * DB 비밀번호·JWT 키·SMTP 앱 비밀번호·AI API 키는 루트 `.env`에 둡니다 (커밋 금지)
 * 추천·자격증 로직(`recommendation`, `qualification`, `examschedule`)의 기준 구현은 [etl/](../etl/README.md)에 있습니다. 같은 입력에 같은 결과가 나와야 합니다

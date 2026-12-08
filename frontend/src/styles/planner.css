@@ -1,0 +1,1722 @@
+/* 플래너 다이어리 (VIEW-07). Figma "플래너 다이어리" 밝은 테마 시안 기준. 값은 이 화면 안에서만 사용 */
+.planner {
+  --planner-bg: var(--color-brand-lavender);
+  --planner-card: #ffffff;
+  --planner-line: #dde2f4;
+  --planner-ink: #151b29;
+  --planner-ink-sub: #585e72;
+  --planner-pill: #eef1ff;
+  --planner-pill-line: #cdd5f2;
+  --planner-pink: var(--color-brand-pink);
+  --planner-pink-dark: var(--color-brand-pink-dark);
+  --planner-pink-ink: #2a1520;
+  --planner-plum: #775464;
+
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 84px); /* 헤더(84px) 아래 화면을 꽉 채운다 (아래 여백 없이) */
+  /* 본문 폭(.container) 밖 양옆까지 배경을 깐다 (화면 끝까지 연한 파랑) */
+  margin: calc(-1 * var(--space-lg)) calc(50% - 50vw);
+  padding: 16px var(--space-md) 24px;
+  background: var(--planner-bg);
+  color: var(--planner-ink);
+}
+
+/* 플래너에 있는 동안만: 맥북 두 손가락 가로 스와이프로 뒤로·앞으로 가기 막기 (PlannerPage가 html에 붙인다) */
+html.is-planner-page,
+html.is-planner-page body {
+  overscroll-behavior-x: none;
+}
+
+/* 배경을 화면 끝까지 넓힌 만큼 가로 스크롤이 생기지 않게 */
+html.is-planner-page body {
+  overflow-x: clip;
+}
+
+.planner h2,
+.planner p {
+  margin: 0;
+}
+
+.planner__inner {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 280px; /* 사이드바는 좁게(캘린더·사자성어가 답답하지 않을 만큼), 본문은 넓게 */
+  gap: 20px;
+  align-items: stretch; /* 두 열의 아래 끝을 맞춘다 */
+  width: 100%;
+  max-width: calc(var(--content-width) + 80px);
+  margin: 0 auto;
+}
+
+.planner__main,
+.planner__side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+}
+
+.planner-card {
+  border: 1px solid var(--planner-line);
+  border-radius: 16px;
+  background: var(--planner-card);
+}
+
+.planner__error,
+.planner__empty {
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--planner-pill);
+  color: var(--planner-ink-sub);
+  font-size: 14px;
+}
+
+.planner__error {
+  color: var(--color-error);
+}
+
+/* 상단 바 */
+.planner-top {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  padding: 12px 20px;
+}
+
+/* 상단 바 스켈레톤: 실제 상단 바와 같은 배치 (AI 버튼 자리는 오른쪽 끝) */
+.planner-top__skeleton {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  gap: 16px;
+}
+
+.planner-top__skeleton > .skeleton:last-child {
+  margin-left: auto;
+}
+
+.planner-top__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.planner-top__label {
+  color: var(--planner-ink-sub);
+  font-size: 13px;
+}
+
+.planner-top__ai {
+  /* 잔여일자·시험일 칸과 같은 높이(42px)·모서리로, 칸 아래쪽 선에 맞춰 정렬 */
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  margin-left: auto;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--planner-pink);
+  color: var(--planner-pink-ink);
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.planner-top__ai:hover {
+  background: var(--planner-pink-dark);
+}
+
+/* 목표 자격증 드롭다운 */
+.exam-dropdown {
+  position: relative;
+}
+
+.exam-dropdown__button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 200px;
+  height: 42px;
+  padding: 0 12px 0 14px;
+  border: 1px solid var(--planner-line);
+  border-radius: 10px;
+  background: var(--planner-card);
+  color: var(--planner-ink);
+  font-size: 16px;
+  text-align: left;
+}
+
+.exam-dropdown__button:disabled {
+  color: var(--planner-ink-sub);
+  cursor: default;
+}
+
+.exam-dropdown__name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 드롭다운 꺾쇠: 닫혀 있으면 ›, 열면 아래(⌄)로 돌아간다 — 추천 페이지 토글과 같은 선 꺾쇠 · 같은 움직임 */
+.exam-dropdown__arrow {
+  flex: none;
+  margin: 0 4px 0 auto;
+  color: #1e1b1c;
+  transition:
+    transform 0.2s,
+    margin 0.2s;
+}
+
+.exam-dropdown__button.is-open .exam-dropdown__arrow {
+  margin: -4px 4px 0 auto;
+  transform: rotate(135deg);
+}
+
+.exam-dropdown__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.exam-dropdown__list {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 100%;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--planner-line);
+  border-radius: 12px;
+  background: var(--planner-card);
+  box-shadow: 0 8px 24px rgba(21, 27, 41, 0.08);
+}
+
+.exam-dropdown__option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--planner-ink);
+  font-size: 15px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.exam-dropdown__option:hover,
+.exam-dropdown__option.is-selected {
+  background: var(--planner-pill);
+}
+
+.exam-dropdown__item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.exam-dropdown__delete {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--planner-plum);
+  opacity: 0.6;
+}
+
+.exam-dropdown__delete:hover {
+  background: var(--planner-pink);
+  opacity: 1;
+}
+
+.exam-dropdown__option--add {
+  color: var(--planner-plum);
+  font-weight: 600;
+}
+
+/* 잔여일자·시험일 */
+.dday-badge {
+  display: flex;
+  gap: 16px;
+}
+
+.dday-badge__item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dday-badge__value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 110px;
+  height: 42px;
+  border: 1px solid var(--planner-pill-line);
+  border-radius: 10px;
+  background: var(--planner-pill);
+  color: var(--planner-plum);
+  font-variant-numeric: tabular-nums;
+  font-size: 16px;
+}
+
+.dday-badge__value--dday {
+  color: #b8457a;
+}
+
+/* 메모 */
+.planner-memo {
+  --memo-bar-height: 65px; /* 수정 중에만 생기는 줄의 높이 */
+  overflow: hidden;
+}
+
+.planner-memo__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 30px; /* 수정 버튼이 있을 때와 숨었을 때 제목 줄 높이를 같게 */
+  padding: 7px 12px 7px 20px;
+  background: var(--planner-pink);
+}
+
+/* 보기 중 제목 줄 오른쪽 끝 수정 버튼: 흰 바탕 검은 글씨 */
+.planner-memo__edit {
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: #ffffff;
+  color: var(--planner-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.planner-memo__edit:hover {
+  background: #f7f8ff;
+}
+
+/* 보기 중 제목 줄 오른쪽: 삭제 · 수정 */
+.planner-memo__header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* 메모 저장·삭제 알림: 화면 아래 가운데에 잠깐 떴다 사라진다 */
+.planner-toast {
+  position: fixed;
+  bottom: 40px;
+  left: 50%;
+  z-index: 1000;
+  padding: 12px 22px;
+  border-radius: 999px;
+  background: rgba(21, 27, 41, 0.88);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(21, 27, 41, 0.18);
+  transform: translateX(-50%);
+  animation: planner-toast-in 0.2s ease-out;
+  pointer-events: none;
+}
+
+@keyframes planner-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planner-toast {
+    animation: none;
+  }
+}
+
+.planner-memo__title {
+  font-size: 17px;
+  font-weight: 400;
+}
+
+/* 수정 중에만 생기는 줄 (제목 줄과 입력 칸 사이): 왼쪽 서식 도구, 오른쪽 끝 글자 수 · 버튼 */
+.planner-memo__bar {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--memo-bar-height);
+  padding: 8px 20px;
+  border-bottom: 1px solid var(--planner-line);
+}
+
+/* 메모 칸: 항상 펼쳐 두고 높이 고정, 길면 이 안에서만 스크롤.
+   보기 중에는 수정 줄이 없으니 그만큼 메모 칸이 길어져서, 수정을 눌러도 메모 전체 높이는 그대로다 */
+.planner-memo__area {
+  display: flex;
+  height: calc(140px + var(--memo-bar-height));
+  padding: 12px 20px 16px;
+}
+
+.planner-memo.is-editing .planner-memo__area {
+  height: 140px;
+}
+
+.planner-memo__area > * {
+  flex: 1;
+  min-width: 0;
+}
+
+.planner-memo__toolbar {
+  display: flex;
+  gap: 6px;
+}
+
+.planner-memo__tool {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--planner-pill);
+  color: var(--planner-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.planner-memo__tool:hover {
+  background: var(--planner-pill-line);
+}
+
+/* 커서 위치 글자에 적용된 서식: 버튼을 진하게 */
+.planner-memo__tool.is-active {
+  background: var(--planner-pink-dark);
+  color: #ffffff;
+}
+
+.planner-memo__tool.is-active:hover {
+  filter: brightness(0.95);
+}
+
+.planner-memo__tool--italic {
+  font-style: italic;
+  font-family: Georgia, serif;
+}
+
+.planner-memo__tool--underline > span:first-child {
+  text-decoration: underline;
+}
+
+/* 서식 버튼 말풍선: 마우스를 올리거나 키보드로 옮기면 버튼 아래에 바로 뜬다 */
+.planner-memo__tip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #4a4a4f;
+  color: #ffffff;
+  font-family: var(--font-family);
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-decoration: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -2px);
+  transition:
+    opacity 0.12s ease,
+    transform 0.12s ease,
+    visibility 0.12s;
+  pointer-events: none;
+}
+
+.planner-memo__tip-key {
+  color: #d6d6dc;
+  font-weight: 400;
+}
+
+.planner-memo__tool:hover .planner-memo__tip,
+.planner-memo__tool:focus-visible .planner-memo__tip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+}
+
+.planner-memo__editor,
+.planner-memo__view {
+  overflow-y: auto;
+  padding: 12px 16px;
+  border: 1px solid var(--planner-line);
+  border-radius: 4px;
+  line-height: 1.6;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.planner-memo__editor {
+  background: #f7f8ff;
+  outline: none;
+}
+
+.planner-memo__editor:focus {
+  border-color: var(--planner-pink-dark);
+}
+
+.planner-memo__view {
+  border-color: transparent;
+  background: #f7f8ff;
+}
+
+.planner-memo__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.planner-memo__editor p,
+.planner-memo__content p {
+  margin: 0;
+}
+
+.planner-memo__editor ul,
+.planner-memo__editor ol,
+.planner-memo__content ul,
+.planner-memo__content ol {
+  margin: 0;
+  padding-left: 22px;
+}
+
+.planner-memo__empty {
+  color: var(--planner-ink-sub);
+  font-size: 14px;
+}
+
+.planner-memo__message {
+  margin: 0;
+  color: var(--color-error);
+  font-size: 13px;
+}
+
+.planner-memo__view .planner-memo__message {
+  margin-bottom: 6px;
+}
+
+.planner-memo__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.planner-memo__count {
+  color: var(--planner-ink-sub);
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+
+/* 500자가 다 찼을 때 */
+.planner-memo__count.is-full {
+  color: var(--color-error);
+}
+
+.planner-memo__button {
+  padding: 6px 14px;
+  border: 1px solid var(--planner-line);
+  border-radius: 10px;
+  background: var(--planner-card);
+  color: var(--planner-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.planner-memo__button--primary {
+  border-color: transparent;
+  background: var(--planner-pink);
+  color: var(--planner-pink-ink);
+  font-weight: 700;
+}
+
+.planner-memo__button--primary:hover:not(:disabled) {
+  background: var(--planner-pink-dark);
+}
+
+.planner-memo__button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* 타임라인 (1주) */
+.planner-card.timeline {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  max-height: max-content; /* 줄이 상한에 닿으면 카드도 거기서 멈춘다 (빈 칸이 카드 안에 남지 않게) */
+  overflow: hidden auto; /* 개인 일정이 여러 층 쌓여 줄이 늘어나면 타임라인 안에서 위아래 스크롤 */
+}
+
+.timeline__grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 200px minmax(0, 1fr);
+  /*
+   * 날짜 줄 + 개인 일정 1줄(맨 위) + 목표 자격증 5줄. 화면이 크면 줄이 같이 높아진다 (최소 48px, 개인 일정 60px, 최대 72px).
+   * 개인 일정이 쌓이면 Timeline이 --personal-row(늘린 높이) · --exam-row(쌓이기 전 높이 그대로)를 넣는다
+   */
+  grid-template-rows: 56px var(--personal-row, minmax(60px, 84px)) repeat(5, var(--exam-row, minmax(48px, 72px)));
+  touch-action: pan-y; /* 세로 스크롤은 그대로, 가로는 주 넘기기 */
+  overscroll-behavior-x: contain; /* 트랙패드 가로 스와이프로 브라우저 뒤로 가기 방지 */
+}
+
+/*
+ * 끌기·스크롤로 날짜 넘기기: 날짜 칸·일정바는 보이는 7일 앞뒤로 7일씩 더한 21일 띠(.timeline__strip)로 그리고
+ * 가운데 7일만 보이게 왼쪽으로 옮겨 둔다. 칸 중간에서 멈추면(--strip-shift) 그만큼 더 옮긴다
+ */
+.timeline__days,
+.timeline__track {
+  overflow-x: clip;
+}
+
+/* 날짜 칸 양 끝 ‹ › (끌어서 넘기는 걸 모르는 사용자용) */
+.timeline__days {
+  position: relative;
+}
+
+.timeline__nav {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  /* 다른 페이지(추천·상세) 화살표 버튼과 같은 모양: 흰 바탕, 연한 테두리, 둥근 사각형, 선 꺾쇠(global .chevron) */
+  border: 1px solid #d5d9ee;
+  border-radius: 13px;
+  background: var(--planner-card);
+  color: #1e1b1c;
+  transform: translateY(-50%);
+}
+
+.timeline__nav:hover {
+  background: var(--planner-pill);
+}
+
+.timeline__nav--prev {
+  left: 6px;
+}
+
+.timeline__nav--next {
+  right: 6px;
+}
+
+.timeline__strip {
+  display: grid;
+  grid-template-columns: repeat(21, minmax(0, 1fr));
+  width: 300%;
+  transform: translateX(calc(-100% / 3 - var(--strip-shift, 0) * 100% / 21));
+}
+
+/* 개인 일정이 쌓였을 때: 줄 높이를 고정해 두었으니 줄어들지 않고 카드 안에서 스크롤 */
+.timeline__grid.is-stacked {
+  flex: 1 0 auto;
+}
+
+.timeline__grid.is-dragging {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.timeline__grid.is-dragging .timeline-bar__popup,
+.timeline__grid.is-dragging .timeline-ms__bubble {
+  display: none;
+}
+
+.timeline__head-title {
+  position: sticky; /* 타임라인 안에서 위아래로 스크롤해도 날짜 줄은 위에 고정 */
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  height: 56px;
+  padding: 0 16px;
+  border-right: 1px solid var(--planner-line);
+  border-bottom: 1px solid var(--planner-line);
+  border-top-left-radius: 16px;
+  background: #f7f8ff;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.timeline__days {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  border-bottom: 1px solid var(--planner-line);
+  border-top-right-radius: 16px;
+  background: #f7f8ff;
+}
+
+.timeline__day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--planner-ink-sub);
+  font-variant-numeric: tabular-nums;
+}
+
+.timeline__day:last-child {
+  border-top-right-radius: 16px;
+}
+
+.timeline__month {
+  min-height: 14px;
+  color: var(--planner-plum);
+  font-family: var(--font-family);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.timeline__date {
+  font-size: 14px;
+}
+
+.timeline__day.is-sunday .timeline__date {
+  color: #d14b55;
+}
+
+.timeline__day.is-saturday .timeline__date {
+  color: #4b6bd1;
+}
+
+.timeline__day.is-today .timeline__date {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.timeline__day.is-selected {
+  background: var(--planner-pink);
+}
+
+.timeline__day.is-selected .timeline__date {
+  color: var(--planner-pink-ink);
+  font-weight: 700;
+}
+
+.timeline__row {
+  display: contents;
+}
+
+.timeline__row-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 10px 0 16px;
+  border-right: 1px solid var(--planner-line);
+  border-bottom: 1px solid var(--planner-line);
+}
+
+.timeline__row-title {
+  flex: 1;
+  overflow: hidden;
+  font-size: 15px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.timeline__row--personal .timeline__row-head {
+  background: #f7f8ff;
+  color: var(--planner-ink-sub);
+}
+
+/* 목표 자격증 줄: 왼쪽 색 점 + 자격증 이름, 오른쪽 아래 ✎ 🗑 */
+.timeline__row-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.timeline__row-actions {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  align-self: flex-end;
+  margin-bottom: 5px;
+}
+
+/* 이름 칸(색 점 + 이름): 누르면 그 자격증 선택 */
+.timeline__row-select {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  align-self: stretch;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.timeline__row-select:focus-visible {
+  outline: 2px solid var(--planner-pink-dark);
+  outline-offset: -2px;
+  border-radius: 4px;
+}
+
+.timeline__row--exam:not(.is-selected) .timeline__row-head:has(.timeline__row-select:hover) {
+  background: #f7f8ff;
+}
+
+/* 드롭다운에서 고른 자격증 줄: 이름 칸만 강조 (잔여일자·시험일·메모가 이 자격증 기준) */
+.timeline__row--exam.is-selected .timeline__row-head {
+  background: var(--color-brand-pink-light);
+  box-shadow: inset 3px 0 0 var(--planner-pink-dark);
+}
+
+.timeline__row--exam.is-selected .timeline__row-title {
+  font-weight: 700;
+}
+
+.timeline__row-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: var(--planner-pill);
+  color: var(--planner-plum);
+  line-height: 1;
+}
+
+.timeline__row-action--delete {
+  background: var(--planner-pink);
+}
+
+.timeline__row-action:hover {
+  filter: brightness(0.95);
+}
+
+.timeline__track {
+  position: relative;
+  border-bottom: 1px solid var(--planner-line);
+}
+
+/* 일정을 불러오는 동안 줄 가운데 깔리는 일정바 모양 스켈레톤 (보이는 7일 폭 기준 위치) */
+.timeline__track-skeleton {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+/* 마우스를 올린 줄을 맨 위 층으로 (말풍선·팝업이 위·아래 줄 일정바에 가려지지 않게) */
+.timeline__track:hover,
+.timeline__track:focus-within {
+  z-index: 6;
+}
+
+/* 빈 줄과 + (피그마 '플래너 다이어리(첫화면)') */
+.timeline__row--empty .timeline__row-head {
+  justify-content: center;
+}
+
+.timeline__row-add {
+  display: grid;
+  place-items: center; /* + 아이콘을 점선 상자 정가운데에 */
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px dashed var(--planner-pink-dark);
+  border-radius: 10px;
+  background: var(--planner-card);
+  color: var(--planner-plum);
+}
+
+.timeline__row-add:hover {
+  background: var(--planner-pink);
+}
+
+.timeline__track .timeline__strip {
+  height: 100%;
+  grid-template-rows: 1fr;
+  align-items: center;
+  background-image: linear-gradient(to right, var(--planner-line) 1px, transparent 1px);
+  background-size: calc(100% / 21) 100%;
+}
+
+.timeline__row:last-child .timeline__row-head {
+  border-bottom: 0;
+  border-bottom-left-radius: 16px;
+}
+
+.timeline__row:last-child .timeline__track {
+  border-bottom: 0;
+}
+
+.timeline__today-line {
+  grid-row: 1 / -1; /* 개인 일정이 여러 층이어도 위아래 끝까지 */
+  align-self: stretch;
+  justify-self: center;
+  width: 2px;
+  background: var(--planner-pink-dark);
+  opacity: 0.6;
+}
+
+/* 목표 자격증 시험일 표시: 그 날짜 칸 위쪽 가운데 (일정바보다 위, 말풍선보다는 아래) */
+.timeline__exam-day {
+  position: relative;
+  z-index: 2;
+  grid-row: 1;
+  align-self: start;
+  justify-self: center;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center; /* 글자를 알약 세로 가운데에 */
+  height: 18px;
+  margin-top: 3px;
+  padding: 1px 8px 0; /* 한글이 글꼴상 위로 붙어 보여서 1px 내림 */
+  border-radius: 999px;
+  background: var(--exam-color, var(--planner-pink-dark));
+  color: var(--exam-ink, #ffffff); /* 밝은 색(모래 · 연두 등)이면 진한 글씨 */
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.timeline-bar__wrap {
+  position: relative;
+  top: 6px; /* 칸 세로 가운데보다 조금 아래 */
+  grid-row: 1;
+  z-index: 1;
+  min-width: 0;
+  height: 14px;
+}
+
+.timeline-bar__wrap:hover,
+.timeline-bar__wrap:focus-within {
+  z-index: 5;
+}
+
+.timeline-bar {
+  height: 14px;
+  margin: 0 4px;
+  border-radius: 12px;
+  outline: none;
+  cursor: default;
+}
+
+.timeline-bar:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--planner-card),
+    0 0 0 4px var(--planner-plum);
+}
+
+.timeline-bar.is-cut-start {
+  margin-left: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.timeline-bar.is-cut-end {
+  margin-right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.timeline__row--personal .timeline__row-head {
+  min-height: 60px;
+}
+
+/* 개인 일정 줄: 층(일정바)이 줄 세로 가운데에 모인다 (Timeline이 grid-template-rows를 넣는다) */
+.timeline__row--personal .timeline-bar__wrap {
+  top: 0;
+}
+
+/* 자격증 줄 일정바 바로 위에 적는 일정 이름 (10자 넘으면 '…', 바가 짧으면 바 폭에 맞춰 줄임) */
+.timeline-bar__label {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  overflow: hidden;
+  color: var(--planner-ink-sub);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+/* 일정바에 마우스를 올리면 뜨는 간단한 정보 (◆ 위에서는 ◆ 말풍선만) */
+.timeline-bar__popup {
+  position: absolute;
+  z-index: 20;
+  bottom: calc(100% + 6px);
+  left: 8px;
+  display: none;
+  min-width: 180px;
+  max-width: 260px;
+  pointer-events: none;
+  padding: 8px 12px;
+  border: 1px solid var(--planner-line);
+  border-radius: 10px;
+  background: var(--planner-card);
+  box-shadow: 0 8px 24px rgba(21, 27, 41, 0.12);
+  color: var(--planner-ink);
+  font-size: 13px;
+  text-align: left;
+}
+
+.timeline-bar__wrap:hover .timeline-bar__popup,
+.timeline-bar:focus-visible + .timeline-bar__popup {
+  display: block;
+}
+
+.timeline-bar__wrap:has(.timeline-ms:hover) .timeline-bar__popup {
+  display: none;
+}
+
+.timeline-bar__popup-title {
+  font-weight: 700;
+}
+
+.timeline-bar__popup-meta {
+  margin-top: 2px;
+  color: var(--planner-ink-sub);
+  font-size: 12px;
+}
+
+/* 세부 일정 ◆ */
+.timeline-ms {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  transform: translate(-50%, -50%);
+  outline: none;
+  cursor: default;
+}
+
+.timeline-ms__shape {
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--planner-card);
+  transform: rotate(45deg);
+  filter: brightness(0.82);
+  box-shadow: 0 1px 2px rgba(21, 27, 41, 0.25);
+}
+
+.timeline-bar__wrap.is-single .timeline-ms__shape {
+  width: 10px;
+  height: 10px;
+  filter: none;
+}
+
+.timeline-ms:hover .timeline-ms__shape,
+.timeline-ms:focus-visible .timeline-ms__shape {
+  transform: rotate(45deg) scale(1.25);
+}
+
+/* ◆ 말풍선: 아래쪽, 꼬리는 위로 */
+.timeline-ms__bubble {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  left: 50%;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 140px;
+  max-width: 240px;
+  pointer-events: none;
+  padding: 8px 10px;
+  border: 1px solid var(--planner-ink);
+  border-radius: 4px;
+  background: var(--planner-card);
+  color: var(--planner-ink);
+  font-size: 12px;
+  text-align: left;
+  transform: translateX(-12px);
+}
+
+.timeline-ms__bubble::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: var(--tail-x, 8px);
+  width: 9px;
+  height: 9px;
+  border-top: 1px solid var(--planner-ink);
+  border-left: 1px solid var(--planner-ink);
+  background: var(--planner-card);
+  transform: rotate(45deg);
+}
+
+.timeline-ms:hover .timeline-ms__bubble,
+.timeline-ms:focus-visible .timeline-ms__bubble {
+  display: flex;
+}
+
+/* 오른쪽 끝에서는 팝업·말풍선을 왼쪽으로 펼친다 (타임라인 밖으로 잘리지 않게) */
+.timeline-bar__wrap.is-right .timeline-bar__popup {
+  right: 8px;
+  left: auto;
+}
+
+.timeline-ms.is-right .timeline-ms__bubble {
+  right: 50%;
+  left: auto;
+  transform: translateX(12px);
+}
+
+.timeline-ms.is-right .timeline-ms__bubble::before {
+  right: 8px;
+  left: auto;
+}
+
+.timeline-ms__date {
+  color: var(--planner-ink-sub);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+}
+
+.timeline-ms__item {
+  overflow-wrap: anywhere;
+}
+
+.timeline__message {
+  padding: 24px 16px;
+  border-top: 1px solid var(--planner-line);
+  color: var(--planner-ink-sub);
+  font-size: 14px;
+  text-align: center;
+}
+
+.timeline__message--error {
+  color: var(--color-error);
+}
+
+/* 오른쪽: 작은 캘린더 · 그날의 일정 */
+.planner__side .mini-calendar {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--planner-line);
+  border-radius: 16px;
+}
+
+/* 그날의 일정: 남는 높이를 채우고, 일정이 많으면 이 안에서만 스크롤 */
+.planner-today {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 220px;
+  overflow-y: auto;
+  padding: 16px 14px;
+  text-align: center;
+  /* 한글을 글자 중간이 아니라 띄어쓰기에서 줄바꿈 (아주 긴 낱말만 넘칠 때 잘라서) */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.planner-today__title {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.planner-today .daily-quote {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--planner-line);
+}
+
+.daily-quote--skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.planner-today .daily-quote__label {
+  display: none;
+}
+
+/* 한글 사자성어는 크게(22px), 아래 한자는 작게(13px) */
+.planner-today .daily-quote__idiom {
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+/* 사자성어 글자와 뜻은 히피체 (fonts.css) */
+.daily-quote__idiom,
+.daily-quote__meaning {
+  font-family: 'Hippie', var(--font-family);
+}
+
+.planner-today .daily-quote__idiom span {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+}
+
+.planner-today .daily-quote__meaning {
+  margin-top: 6px;
+  color: var(--planner-ink-sub);
+  font-size: 14px;
+}
+
+/* 일정바 관리 창: 화면 안에 고정된 크기. 위(자격증·날짜·색)와 아래(저장·취소)는 그대로, 가운데만 스크롤 */
+.modal-backdrop.schedule-modal__backdrop {
+  align-items: center;
+  padding: 24px 16px;
+}
+
+/* 일정 관리 창 안의 입력칸(날짜·회차 선택 포함)도 사이트 기본 글씨로 */
+.schedule-modal input,
+.schedule-modal select {
+  font-family: var(--font-family);
+}
+
+.schedule-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(1040px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow: hidden;
+  border: 1px solid #dde2f4;
+  border-radius: 16px;
+  background: #ffffff;
+  color: #151b29;
+  text-align: left;
+}
+
+.schedule-modal.is-tall {
+  min-height: min(540px, calc(100vh - 48px));
+}
+
+.schedule-modal__body {
+  flex: 1;
+  min-height: 0;
+  padding: 0 24px 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.schedule-modal__top {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 24px 24px 16px;
+  border-bottom: 1px solid #dde2f4;
+}
+
+.schedule-modal__exam {
+  min-width: 240px;
+  padding: 12px 16px;
+  border: 1px solid #dde2f4;
+  border-radius: 12px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.schedule-modal__field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.schedule-modal__name {
+  min-width: 260px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  color: #151b29;
+}
+
+.schedule-modal__field:last-child {
+  margin-left: auto;
+}
+
+.schedule-modal__label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.schedule-modal__date {
+  padding: 8px 14px;
+  border: 1px solid #cdd5f2;
+  border-radius: 12px;
+  background: #eef1ff;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+
+/* 목표 자격증 수정 창: 시험 날짜 '변경' · '변경 취소' */
+.schedule-modal__date-toggle {
+  padding: 7px 12px;
+  border: 1px solid #cdd5f2;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--planner-ink, #151b29);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.schedule-modal__date-toggle:hover {
+  background: #eef1ff;
+}
+
+.schedule-modal__chip {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--color-brand-pink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.schedule-modal__colors {
+  display: flex;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid #dde2f4;
+  border-radius: 999px;
+  background: #eef1ff;
+}
+
+.schedule-modal__color {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid #b9b4c4;
+  border-radius: 50%;
+}
+
+.schedule-modal__color.is-selected {
+  outline: 2px solid #775464;
+  outline-offset: 1px;
+}
+
+.schedule-modal__color:disabled {
+  opacity: 0.25;
+  cursor: not-allowed;
+}
+
+.schedule-modal__title {
+  margin: 28px 0 18px;
+  padding-left: 14px;
+  border-left: 3px solid var(--color-brand-pink);
+  font-size: 20px;
+}
+
+.schedule-modal__cards {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.schedule-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px 24px;
+  border: 1px solid #dde2f4;
+  border-radius: 16px;
+  background: #f1f3ff;
+}
+
+.schedule-card.is-editing {
+  border-color: var(--color-brand-pink-dark);
+}
+
+.schedule-card__name-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.schedule-card__name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.schedule-card__input,
+.schedule-card__milestone-text {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid #dde2f4;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #151b29;
+  font: inherit;
+  font-size: 14px;
+}
+
+.schedule-card__milestones {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.schedule-card__milestone {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  border: 1px solid #dde2f4;
+  background: #ffffff;
+}
+
+.schedule-card__milestone .schedule-card__milestone-text {
+  border-color: transparent;
+}
+
+.schedule-card__date {
+  padding: 7px 10px;
+  font-family: var(--font-family); /* 날짜 입력칸도 다른 글씨와 같은 글씨로 */
+  border: 1px solid #dde2f4;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #151b29;
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+
+.schedule-card__milestone .schedule-card__date {
+  background: #eef1ff;
+}
+
+.schedule-card input:disabled {
+  color: #151b29;
+  opacity: 1;
+}
+
+.schedule-card__remove {
+  border: 0;
+  background: none;
+  font-size: 14px;
+}
+
+/* 세부 일정 추가: 아래 "+ 일정 추가"의 작은 버전 (카드 폭 가득, 점선 테두리) */
+.schedule-card__add-milestone {
+  width: 100%;
+  padding: 10px;
+  border: 1px dashed var(--color-brand-pink-dark);
+  border-radius: 10px;
+  background: #ffffff;
+  color: #775464;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.schedule-card__add-milestone:disabled {
+  border-color: #cdd5f2;
+  color: #9aa0b4;
+  cursor: not-allowed;
+}
+
+.schedule-card__add-milestone:hover:not(:disabled) {
+  background: var(--color-brand-pink-light);
+}
+
+.schedule-card__hint {
+  margin: 0;
+  color: #585e72;
+  font-size: 13px;
+}
+
+.schedule-card__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.schedule-card__field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.schedule-card__check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 14px;
+}
+
+.schedule-card__check input {
+  accent-color: #6b3a5a;
+}
+
+.schedule-card__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid #dde2f4;
+  border-radius: 4px;
+  background: #ffffff;
+  color: var(--planner-plum);
+}
+
+.schedule-card__icon:hover {
+  background: #f7f8ff;
+}
+
+/* 휴지통: 마우스를 올리면 빨간색 */
+.schedule-card__icon--delete:hover,
+.timeline__row-action--delete:hover,
+.exam-dropdown__delete:hover {
+  color: var(--color-error);
+}
+
+/* 일정명 · 세부 일정 글자 수 (수정 중에만) */
+.schedule-card__count {
+  flex: none;
+  color: var(--planner-ink-sub, #585e72);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule-card__count.is-over {
+  color: var(--color-error);
+}
+
+.schedule-modal__add {
+  width: 100%;
+  margin: 16px 0 8px;
+  padding: 14px;
+  border: 1px dashed #a9a3b8;
+  border-radius: 12px;
+  background: #f1f3ff;
+  color: #151b29;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.schedule-modal__message {
+  margin: 12px 0 8px;
+  color: var(--color-error);
+  font-size: 14px;
+}
+
+.schedule-modal__actions {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 24px 20px;
+  border-top: 1px solid #dde2f4;
+}
+
+/* 목표 자격증 추가: 자격증 검색 · 시험 회차 */
+.schedule-modal__search {
+  position: relative;
+}
+
+.schedule-modal__results {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 4px);
+  left: 0;
+  width: 100%;
+  max-height: min(280px, calc(100vh - 260px));
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  border: 1px solid #dde2f4;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(21, 27, 41, 0.1);
+}
+
+.schedule-modal__results button {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #151b29;
+  font-size: 15px;
+  text-align: left;
+}
+
+.schedule-modal__results button:hover:not(:disabled) {
+  background: #eef1ff;
+}
+
+.schedule-modal__results button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.schedule-modal__results small,
+.schedule-modal__result-hint {
+  color: #585e72;
+  font-size: 12px;
+}
+
+.schedule-modal__result-hint {
+  padding: 10px 12px;
+}
+
+.schedule-modal__picked {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.schedule-modal__change {
+  margin-left: auto;
+  border: 0;
+  background: none;
+  color: var(--planner-ink, #151b29);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.exam-round-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.schedule-modal__date-input {
+  /* 시험 회차 드롭박스(공통 Select)와 같은 높이·모양 */
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--color-brand-lavender);
+  color: #151b29;
+  font: inherit;
+  font-size: 14px;
+}
+
+/* 시험 회차: 공통 드롭박스. 항목 글자가 길면 목록만 글자 길이만큼 넓어진다 */
+.exam-round-picker__select {
+  width: 340px;
+}
+
+.exam-round-picker__select .select__trigger > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.exam-round-picker__select .select__list {
+  right: auto;
+  width: max-content;
+  min-width: 100%;
+  max-width: 480px;
+}
+
+.schedule-modal__inline-error {
+  color: var(--color-error);
+  font-size: 12px;
+}
+
+.schedule-modal__date-input.is-invalid {
+  border-color: var(--color-error);
+  background: #fff5f5;
+}
+
+.schedule-modal__button {
+  padding: 12px 18px;
+  border: 1px solid #dde2f4;
+  border-radius: 14px;
+  background: #eef1ff;
+  color: #151b29;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.schedule-modal__button.is-primary {
+  border-color: transparent;
+  background: var(--color-brand-pink);
+}
+
+.schedule-modal__button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (max-width: 960px) {
+  .planner__inner {
+    grid-template-columns: 1fr;
+  }
+
+  .planner-top {
+    flex-wrap: wrap;
+  }
+
+  .planner-top__ai {
+    margin-left: 0;
+  }
+}

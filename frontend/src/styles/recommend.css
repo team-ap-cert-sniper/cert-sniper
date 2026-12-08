@@ -1,0 +1,907 @@
+/* 디자인 값 (추천 화면 안에서만 사용) */
+/* 추천 화면에서는 화면 전체 바탕을 연보라로 */
+body:has(.recommend) {
+  background: var(--color-brand-lavender);
+}
+
+.recommend {
+  --color-brand-line: #d5d9ee;
+  --color-brand-ink: #1e1b1c;
+  --color-brand-ink-sub: #59535e;
+  --color-brand-ink-pink: #2a1520;
+  --color-brand-plum: #6d3b5e;
+  --radius-brand: 15px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  margin: calc(-1 * var(--space-lg)) calc(-1 * var(--space-md));
+  padding: 32px 24px;
+  background: var(--color-brand-lavender);
+  color: var(--color-brand-ink);
+}
+
+/* 머리말 */
+.recommend__intro h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 38px;
+}
+
+.recommend__intro p {
+  margin: 6px 0 0;
+  color: var(--color-brand-ink-sub);
+  font-size: 16px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 화면에 들어오면 아래에서 올라오며 나타남 (useReveal) */
+  .recommend [data-reveal] {
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+      opacity 0.6s ease,
+      transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .recommend [data-reveal].is-revealed {
+    opacity: 1;
+    transform: none;
+  }
+
+  .recommend > [data-reveal]:nth-child(2) {
+    transition-delay: 0.08s;
+  }
+
+  .recommend > [data-reveal]:nth-child(3) {
+    transition-delay: 0.16s;
+  }
+}
+
+/* 불러오는 중 (RecommendSkeleton) */
+.recommend-skeleton,
+.recommend-skeleton__intro,
+.recommend-skeleton__card {
+  display: flex;
+  flex-direction: column;
+}
+
+.recommend-skeleton {
+  gap: 32px;
+}
+
+.recommend-skeleton__intro {
+  gap: 8px;
+}
+
+/* 추천 카드 자리: 회전목마처럼 가운데 카드 + 양옆에 작게 겹친 카드 */
+.recommend-skeleton__carousel {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 24px;
+  overflow: hidden;
+}
+
+.recommend-skeleton__carousel > .skeleton:last-child {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
+.recommend-skeleton__stage {
+  display: grid;
+  padding: 40px 0 16px;
+}
+
+.recommend-skeleton__card {
+  grid-area: 1 / 1;
+  justify-self: center;
+  gap: 14px;
+  width: min(480px, 100%);
+  padding: 24px;
+  border: 2px solid var(--color-brand-line);
+  border-radius: var(--radius-brand);
+  background: var(--color-bg);
+}
+
+/* 양옆 카드는 transform 때문에 위로 그려지므로 가운데 카드를 위로 올림 */
+.recommend-skeleton__card.is-center {
+  position: relative;
+  z-index: 1;
+}
+
+.recommend-skeleton__card.is-left,
+.recommend-skeleton__card.is-right {
+  opacity: 0.6;
+}
+
+.recommend-skeleton__card.is-left {
+  transform: translateX(-60%) scale(0.86);
+}
+
+.recommend-skeleton__card.is-right {
+  transform: translateX(60%) scale(0.86);
+}
+
+/* 주목 자격증·합격수기 자리 */
+.recommend-skeleton__section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.recommend-skeleton__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.recommend-skeleton__story {
+  pointer-events: none;
+}
+
+/* 흰 박스 섹션 공통 */
+.recommend-box {
+  padding: 24px;
+  border: 1px solid var(--color-brand-line);
+  border-radius: var(--radius-brand);
+  background: var(--color-bg);
+}
+
+.recommend-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.recommend-pill--pink {
+  background: var(--color-brand-pink);
+  color: var(--color-brand-ink-pink);
+}
+
+.recommend__section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.recommend__section-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 22px;
+  line-height: 30px;
+}
+
+.recommend__section-head h2::before {
+  content: '';
+  width: 4px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--color-brand-pink);
+}
+
+.recommend__section-head a {
+  padding: 8px 16px;
+  border-radius: var(--radius-brand);
+  background: var(--color-brand-lavender);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.recommend__note {
+  margin: 16px 0 0;
+  color: var(--color-brand-ink-sub);
+  font-size: 14px;
+  text-align: right;
+}
+
+/* 합격수기 미리보기: 배치·글자는 합격수기 목록 카드(PassStoryCard)와 같고 색은 추천 화면 색 */
+.story-preview {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-brand-ink);
+}
+
+.story-preview__item {
+  border-radius: var(--radius-brand);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  padding: 20px 22px;
+  background: var(--color-brand-lavender);
+  overflow-wrap: anywhere;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.story-preview__writer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-brand-ink-sub);
+  font-size: 12px;
+}
+
+.story-preview__title {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.story-preview__body {
+  color: var(--color-brand-ink-sub);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.story-preview__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.story-preview__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.story-preview__tags span {
+  padding: 2px 10px;
+  border: 1px solid var(--color-brand-line);
+  border-radius: 9999px;
+  background: var(--color-bg);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.story-preview__date {
+  margin-left: auto;
+  color: var(--color-brand-ink-sub);
+  font-size: 12px;
+}
+
+/* 주목 자격증·합격수기 카드: 마우스를 올리면 살짝 떠오름 */
+.recommend .trend-card {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.recommend .trend-card:hover,
+.story-preview__item:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgb(69 75 90 / 12%);
+}
+
+/* 현재 선택 조건 (표시만) · 관심 분야·희망 직무 검색 */
+.condition-bar {
+  /* 현재 선택 조건 안의 분홍(라벨·고른 칩·검색칸 칩·검색 버튼)은 이 색으로 통일 */
+  --color-brand-pink: #e8d0da;
+
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.condition-bar__summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 24px;
+  border-radius: var(--radius-brand);
+  background: var(--color-brand-lavender);
+  cursor: pointer;
+}
+
+.condition-bar__current {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  color: var(--color-brand-ink-sub);
+}
+
+.condition-bar__current > strong {
+  color: var(--color-brand-ink);
+  font-weight: 500;
+}
+
+.condition-bar__current span strong {
+  color: var(--color-brand-ink);
+}
+
+.condition-bar__divider {
+  color: #9e9db3;
+}
+
+.condition-bar__toggle {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--color-brand-line);
+  border-radius: var(--radius-brand);
+  background: var(--color-bg);
+}
+
+/* 접힘: 오른쪽(›), 펼침: 아래(⌄) */
+.condition-bar__chevron {
+  transition:
+    transform 0.2s,
+    margin 0.2s;
+}
+
+.condition-bar__toggle.is-open .condition-bar__chevron {
+  margin: -4px 0 0;
+  transform: rotate(135deg);
+}
+
+/* 검색 줄: 자격 구분 | 관심 분야 | 희망 직무 | 검색, 칩은 각 입력칸 아래 */
+.condition-bar__form {
+  animation: recommend-panel-open 0.3s ease;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+}
+
+.condition-bar__search {
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--color-brand-line);
+  border-radius: var(--radius-brand);
+  background: var(--color-bg);
+  color: var(--color-brand-ink);
+  font-size: 15px;
+}
+
+/* 검색칸: 고른 칩(x로 빼기) + 검색어 입력 */
+.condition-bar__search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  height: auto;
+  min-height: 40px;
+  padding: 4px 10px;
+  cursor: text;
+}
+
+.condition-bar__search:focus-within {
+  border-color: var(--color-brand-pink-dark);
+}
+
+.condition-bar__search input {
+  flex: 1;
+  min-width: 120px;
+  height: 30px;
+  padding: 0 4px;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.condition-bar__search input::placeholder {
+  color: var(--color-brand-ink-sub);
+}
+
+.condition-bar__token {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 2px 12px;
+  border: 1px solid var(--color-brand-pink);
+  border-radius: 9999px;
+  background: var(--color-brand-pink);
+  color: var(--color-brand-ink-pink);
+  font-size: 14px;
+  line-height: 22px;
+  white-space: nowrap;
+  animation: recommend-token-in 0.15s ease;
+}
+
+.condition-bar__token button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease;
+}
+
+.condition-bar__token button:hover {
+  background: rgb(255 255 255 / 50%);
+  transform: rotate(90deg);
+}
+
+.condition-bar__token button:active {
+  transform: rotate(90deg) scale(0.85);
+}
+
+.condition-bar__submit {
+  /* '검색'↔'찾는 중'으로 글자가 바뀌어도 폭이 같아야 옆 칸·칩이 움직이지 않음 */
+  width: 88px;
+  height: 40px;
+  padding: 0;
+  white-space: nowrap;
+  border: 0;
+  border-radius: var(--radius-brand);
+  background: var(--color-brand-pink);
+  color: #000;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.condition-bar__chips {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.condition-bar__chips--fields {
+  grid-column: 2;
+}
+
+.condition-bar__chips--jobs {
+  grid-column: 3;
+}
+
+.condition-bar__chips p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.condition-bar__chips .condition-bar__chips-empty {
+  color: var(--color-brand-ink-sub);
+  font-weight: 400;
+}
+
+.condition-bar__chips small {
+  color: var(--color-brand-ink-sub);
+  font-weight: 400;
+}
+
+.condition-bar__chips > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.condition-bar__chips .chip {
+  padding: 4px 12px;
+  border-color: var(--color-brand-line);
+  font-size: 14px;
+}
+
+.condition-bar__chips .chip--selected {
+  border-color: var(--color-brand-pink);
+  background: var(--color-brand-pink);
+  color: var(--color-brand-ink-pink);
+}
+
+.condition-bar__footer {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.condition-bar__error {
+  margin: 0 auto 0 0;
+  color: var(--color-error);
+  font-size: 14px;
+}
+
+.condition-bar__reset {
+  border: 0;
+  background: none;
+  color: var(--color-brand-plum);
+  font-size: 14px;
+  text-decoration: underline;
+}
+
+/* 추천 카드: 커버플로우 */
+.recommend-carousel {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 24px;
+  overflow: hidden;
+}
+
+/* 화살표 버튼: 현재 선택 조건 접기 버튼과 같은 모양 (둥근 네모 + 선 꺾쇠) */
+.recommend-carousel__arrow {
+  position: relative;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--color-brand-line);
+  border-radius: var(--radius-brand);
+  background: var(--color-bg);
+  color: var(--color-brand-ink);
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+}
+
+/* 화살표는 박스 양 끝에 */
+.recommend-carousel__arrow:first-child {
+  justify-self: start;
+}
+
+.recommend-carousel__arrow:hover {
+  border-color: var(--color-brand-pink);
+  background: var(--color-brand-pink-light);
+}
+
+.coverflow {
+  grid-column: 2;
+  display: grid;
+  /* 카드 앞뒤 순서(z-index)가 이 안에서만 비교되게 → 스크롤할 때 헤더 위로 올라오지 않음 */
+  isolation: isolate;
+  padding: 40px 0 16px;
+}
+
+.coverflow__slide {
+  /* 같은 칸에 겹친 카드는 가장 긴 카드 높이로 늘어남 → 카드 높이를 모두 같게 */
+  display: flex;
+  grid-area: 1 / 1;
+  justify-self: center;
+  width: min(480px, 100%);
+  cursor: pointer;
+  /* 위치·크기·투명도는 RecommendCarousel이 원 위 각도로 계산해 넣음.
+     will-change를 두면 처음 크기(옆 카드 0.86배)로 그린 그림을 키워 써서 가운데 왔을 때 글자가 번짐 → 두지 않음 */
+  /* 책장처럼 90도를 넘게 접히면 뒷면(거울 글자)이 보이지 않게 */
+  backface-visibility: hidden;
+}
+
+.coverflow__card {
+  display: flex;
+  flex: 1;
+}
+
+.coverflow__slide.is-center {
+  cursor: default;
+}
+
+.recommend-pair {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 32px;
+  padding: 40px 24px;
+}
+
+.recommend-pair__item {
+  display: flex;
+  flex: 0 1 480px;
+  min-width: min(320px, 100%);
+}
+
+.recommend-carousel__dots {
+  position: relative;
+  grid-column: 1 / -1;
+  justify-self: center;
+  display: flex;
+  gap: 8px;
+}
+
+/* 지금 위치 표시. 점 폭 + 간격(16px)씩 옮기며 카드 넘김과 같은 시간·속도로 미끄러짐 */
+.recommend-carousel__dot-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-brand-pink-dark);
+  pointer-events: none;
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.recommend-carousel__dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-brand-line);
+}
+
+.recommend-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+  border: 2px solid var(--color-brand-pink);
+  border-radius: var(--radius-brand);
+  background: var(--color-bg);
+}
+
+.recommend-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.recommend-card__head .favorite-button {
+  gap: 8px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.recommend-card__head .favorite-button svg {
+  width: 44px;
+  height: 44px;
+}
+
+.recommend-card__rank {
+  margin: 0;
+  color: var(--color-brand-ink-sub);
+  font-size: 13px;
+}
+
+.recommend-card__name {
+  margin: 2px 0 6px;
+  font-size: 22px;
+  line-height: 30px;
+}
+
+.recommend-card__type {
+  margin: 0;
+  color: var(--color-brand-plum);
+  font-size: 14px;
+}
+
+.recommend-card__summary {
+  margin: 0;
+  font-size: 15px;
+}
+
+.recommend-card__tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.recommend-card__tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  background: var(--color-brand-lavender);
+  font-size: 14px;
+}
+
+.recommend-card__tile > span,
+.recommend-card__tile small {
+  color: var(--color-brand-ink-sub);
+  font-size: 13px;
+}
+
+.recommend-card__tile > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.recommend-card__icon {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.4;
+}
+
+.recommend-card__tile strong {
+  font-weight: 500;
+}
+
+.recommend-card__people {
+  margin-left: 6px;
+  white-space: nowrap;
+  color: var(--color-brand-ink-sub);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.recommend-card__reason summary {
+  color: var(--color-brand-plum);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.recommend-card__reason[open] summary {
+  margin-bottom: 8px;
+}
+
+.recommend-card__actions {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.recommend-card__detail {
+  color: var(--color-brand-plum);
+  font-size: 14px;
+}
+
+.recommend-card__planner {
+  padding: 10px 16px;
+  border-radius: var(--radius-brand);
+  background: var(--color-brand-pink);
+  color: var(--color-brand-ink-pink);
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.recommend-card__detail:hover {
+  text-decoration: underline;
+}
+
+.recommend-card__planner {
+  transition: background-color 0.2s;
+}
+
+.recommend-card__planner:hover {
+  background: var(--color-brand-pink-dark);
+}
+
+/* 추천 근거 */
+.score-reason {
+  padding: 12px 16px;
+  background: var(--color-brand-lavender);
+  font-size: 13px;
+}
+
+.score-reason__total {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 4px;
+}
+
+.score-reason__date {
+  margin-left: auto;
+  color: var(--color-brand-ink-sub);
+}
+
+.score-reason__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.score-reason__list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.score-reason__points {
+  font-weight: 700;
+}
+
+.score-reason__points.is-minus {
+  color: var(--color-error);
+}
+
+@media (max-width: 900px) {
+  .condition-bar__form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .condition-bar__chips--fields,
+  .condition-bar__chips--jobs {
+    grid-column: 1;
+  }
+
+  .coverflow__slide:not(.is-center),
+  .recommend-skeleton__card:not(.is-center) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .recommend-carousel,
+  .recommend-skeleton__carousel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .coverflow {
+    grid-column: 1;
+  }
+
+  .recommend-carousel__arrow,
+  .recommend-skeleton__carousel > .skeleton:not(:last-child) {
+    display: none;
+  }
+
+  .recommend-card__tiles {
+    grid-template-columns: 1fr;
+  }
+}
+
+@keyframes recommend-token-in {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+
+@keyframes recommend-panel-open {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recommend .trend-card,
+  .story-preview__item,
+  .recommend-carousel__dot-indicator {
+    transition: none;
+  }
+
+  .recommend .trend-card:hover,
+  .story-preview__item:hover {
+    transform: none;
+  }
+
+  .condition-bar__form,
+  .condition-bar__token {
+    animation: none;
+  }
+
+  .condition-bar__token button {
+    transition: none;
+  }
+}

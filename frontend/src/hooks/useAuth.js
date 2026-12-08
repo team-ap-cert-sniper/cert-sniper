@@ -8,5 +8,6 @@ export default function useAuth() {
     isLoggedIn: Boolean(state.accessToken),
     isAdmin: state.user?.role === 'ADMIN',
     loginRequired: state.loginRequired,
+    suspended: state.suspended,
   };
 }
